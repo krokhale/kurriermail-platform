@@ -29,7 +29,7 @@ is follow-up work. No account password is shared between users.
 Application builds and focused checks run against the pinned dependencies. The
 independent Auth suite passed8 cases (including local TLS SMTP and exact registered
 logout confirmation policy); SDK fixtures passed
-6 cases including stream framing/bounds; real PostgreSQL product tests exercised
+8 cases including stream framing/bounds and conditional DAV transport; real PostgreSQL product tests exercised
 one-use/concurrent invitation handling, tenant/role bounds, owner protection,
 two-user grants, durable actor intent, removal and rejoin without restored grants.
 The queued-outage regression covers a delayed old grant, delayed removal and rejoin
@@ -50,5 +50,28 @@ complete JMAP implementation. Keep the PR draft until final-head peer review and
 published visual evidence are complete.
 
 See [local setup](../../docs/local-development.md), the owning package tests and
-[architecture status](../../docs/architecture.md). Contacts and Calendar are newly
-selected scope; their actual implemented capabilities will be documented separately.
+[architecture status](../../docs/architecture.md). Contacts and Calendar are described below.
+
+## Contacts and Calendar preview
+
+Real delegated engine APIs back collection creation, contact list/detail/create/edit,
+calendar month/phone agenda and conditional event create/edit/delete. All-day dates
+have exclusive ends; timed events use an explicit IANA timezone. Simple recurrence
+can be edited as a complete series. Complex imported resources remain view-only.
+
+Contact edits send only changed properties. Unchanged grouped email/phone fields
+and unknown TYPE/custom metadata are retained; unsupported replacements reject
+rather than flattening them. Collection state polling uses the current product
+session and grants, and offers a refresh hint while an editor is open to preserve
+drafts. There is no separate product contacts/calendar database.
+
+Actual browser checks passed contact create/edit and persistence after reload,
+timed event create/edit, all-day exclusive-end creation, recurrence rendering and
+phone agenda and contact reader/back navigation. A real SDK/PostgreSQL test passed exact raw vCard import, custom
+labels/grouped properties surviving a note-only edit, stale ETag rejection, separate
+collection grants/read-only denial, tombstones, all-day range projection and
+removal/rejoin without restored collection access. Permanent-delete UI confirmation
+was not clicked in the browser; disposable test records were deleted through the
+SDK. Native hosted DAV, invitations/RSVP, scheduling, photos/groups editing and
+advanced recurrence editing remain outside the preview. Views currently scan the
+first100 resources and show a notice if more are available.

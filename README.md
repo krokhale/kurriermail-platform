@@ -22,8 +22,9 @@ invitations, explicit mailbox access assignments, real engine-backed mail readin
 read/star state, moving messages to Trash and authenticated update hints. The engine
 mail API is explicitly a capability-discovered preview. Internet sending, SES/DNS
 provisioning, production billing and native-client PostgreSQL parity are unfinished.
-Contacts and Calendar are now selected follow-up scope; UI/API integration will be
-recorded as implemented only after actual engine-backed behavior is verified.
+Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit
+grants, conditional editors, durable changes, a month grid and phone agenda.
+Native hosted CalDAV/CardDAV and scheduling are not implied by this preview.
 
 No customer migration, production deployment or main-branch merge is performed by
 this development slice. All local users/messages are synthetic and isolated.

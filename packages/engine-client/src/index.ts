@@ -1,6 +1,7 @@
 import { type KeyObject, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { z } from "zod";
+import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
 import {
   type Actor,
@@ -15,6 +16,7 @@ import {
   type Protocol,
 } from "./types";
 
+export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
 export * from "./types";
 
 const uuid = z.uuid();
@@ -123,10 +125,7 @@ export function createEngineClient(config: EngineConfig) {
       .setExpirationTime(now + 60)
       .sign(selected.key);
   }
-  async function request(
-    path: string,
-    options: { actor?: Actor; method?: "GET" | "PUT" | "POST"; body?: unknown; key?: string } = {},
-  ): Promise<unknown> {
+  async function request(path: string, options: RequestOptions = {}): Promise<unknown> {
     const destination = new URL(path, origin);
     if (destination.origin !== origin.origin || destination.username || destination.password)
       throw new EngineError("invalidDestination");
@@ -149,6 +148,17 @@ export function createEngineClient(config: EngineConfig) {
           Accept: "application/json",
           ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...(options.key ? { "Idempotency-Key": options.key } : {}),
+          ...(options.condition && "create" in options.condition ? { "If-None-Match": "*" } : {}),
+          ...(options.condition && "match" in options.condition
+            ? {
+                "If-Match": z
+                  .string()
+                  .min(2)
+                  .max(256)
+                  .regex(/^"[^"\r\n]+"$/)
+                  .parse(options.condition.match),
+              }
+            : {}),
         },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
@@ -189,6 +199,10 @@ export function createEngineClient(config: EngineConfig) {
               "idempotencyConflict",
               "tooLarge",
               "unavailable",
+              "invalidData",
+              "preconditionFailed",
+              "unsupportedEdit",
+              "rateLimited",
             ]),
           }),
         })
@@ -333,6 +347,30 @@ export function createEngineClient(config: EngineConfig) {
         mutate(`${tenantPath(tenant)}/credentials/${uuid.parse(id)}/revoke`, {}, operation, "POST"),
       list: (tenant: string, options?: PageOptions) =>
         list(`${tenantPath(tenant)}/credentials`, options),
+    },
+    collections: {
+      list: (tenant: string, options?: PageOptions) =>
+        list(`${tenantPath(tenant)}/collections`, options),
+      access: {
+        list: (tenant: string, collection: string, options?: PageOptions) =>
+          list(`${tenantPath(tenant)}/collections/${uuid.parse(collection)}/grants`, options),
+        replace: (
+          tenant: string,
+          collection: string,
+          principal: string,
+          grant: { read: boolean; modify: boolean },
+          operation: string,
+        ) =>
+          mutate(
+            `${tenantPath(tenant)}/collections/${uuid.parse(collection)}/grants/${uuid.parse(principal)}`,
+            z
+              .object({ read: z.boolean(), modify: z.boolean() })
+              .strict()
+              .refine((v) => !v.modify || v.read)
+              .parse(grant),
+            operation,
+          ),
+      },
     },
     operations: { get: (id: string) => request(`/v1/operations/${uuid.parse(id)}`) },
   };
@@ -496,6 +534,10 @@ export function createEngineClient(config: EngineConfig) {
       controller.abort();
     }
   }
-  return { management, mail: { session, call, upload, download, subscribe } };
+  return {
+    management,
+    mail: { session, call, upload, download, subscribe },
+    dav: createDavClient(request),
+  };
 }
 export type EngineClient = ReturnType<typeof createEngineClient>;

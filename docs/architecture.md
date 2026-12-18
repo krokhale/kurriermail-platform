@@ -62,10 +62,14 @@ JMAP data. No event ID is used as a durable mail cursor.
 
 ## Remaining boundaries
 
-Contacts and Calendar have now been authorized. Their engine-owned collection,
-permission and API contracts are being agreed; DAV behavior from the old engine
-is not evidence that the new hosted runtime already supports it. Calendar timezone,
-all-day and recurrence semantics must be explicit.
+Contacts and Calendar now use delegated `/dav/v1` preview APIs and engine-owned
+PostgreSQL collections with immutable RFC vCard/iCalendar blobs. Explicit collection
+grants are independent of mail and workspace administration. The web app supports
+collection creation, contacts and calendar event editors with ETags, date-only
+all-day events with exclusive ends, explicit IANA time zones and simple recurrence.
+Complex imported resources remain view-only; unknown fields are retained. Changes
+polling refreshes ordinary views and offers a refresh hint while editors are open.
+Hosted native DAV protocol adapters, scheduling and DAV push are not implemented.
 
 SES submission/receiving, DNS readiness, durable provider jobs, permanent S3 storage,
 CloudFront's purpose, external-client hosted parity, production billing, quotas,

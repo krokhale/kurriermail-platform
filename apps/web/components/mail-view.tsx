@@ -36,7 +36,7 @@ export function MailView({
     ?.map((part) => selected.bodyValues?.[part.partId]?.value ?? "")
     .join("\n\n");
   return (
-    <div className="flex h-[calc(100svh-3.5rem)] min-h-0 flex-1 flex-col">
+    <div className="flex h-[calc(100svh-3.5rem)] max-h-[calc(100svh-3.5rem)] min-h-0 flex-1 flex-col">
       <MailLiveUpdates workspaceId={workspaceId} />
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div className="flex items-center gap-3">

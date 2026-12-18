@@ -5,7 +5,9 @@ const config: NextConfig = {
   output: "standalone",
   distDir: process.env.KURRIER_NEXT_DIST_DIR ?? ".next",
   outputFileTracingRoot: path.resolve(import.meta.dirname, "../.."),
-  logging: { incomingRequests: { ignore: [/\/invitations\//, /\/api\/auth\//] } },
+  logging: {
+    incomingRequests: { ignore: [/\/invitations\//, /\/api\/auth\//, /\/api\/workspaces\//] },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: [

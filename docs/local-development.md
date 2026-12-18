@@ -53,10 +53,17 @@ named `Acme Development`. Then:
 ```sh
 pnpm dev:seed
 pnpm dev:seed-mail
+pnpm dev:seed-pim
 ```
 
 The guarded seed enables only this synthetic workspace, explicitly assigns its
 owner Alice and Support mail accounts, and imports twelve synthetic MIME messages.
+The Contacts/Calendar seed creates five fictional contacts and five sample events
+through actual delegated APIs, including all-day dates and weekly recurrence.
+If the optional synthetic Bob walkthrough fixture exists and Bob has joined, he
+creates the collections and Alice receives an explicit collection grant; otherwise
+the synthetic workspace owner creates them. Existing seeded resources are preserved.
+
 The operator fixture does not represent payment, free mail eligibility or Internet
 sending. Repeated mail seeding uses an ignored local record to avoid duplication.
 Do not seed customer mail or real recipient addresses.
@@ -75,6 +82,7 @@ pnpm test:auth
 pnpm test:engine-client
 pnpm test:workspaces
 pnpm test:operations
+pnpm test:pim
 ```
 
 Database tests target the isolated product test database and their own synthetic

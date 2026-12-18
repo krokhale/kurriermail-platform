@@ -156,3 +156,76 @@ test("discovery cannot redirect signed requests to another origin", async () => 
     (error: unknown) => error instanceof EngineError && error.code === "invalidDestination",
   );
 });
+
+test("DAV edits preserve partial intent, carry exact conditional ETags and delegated credentials", async () => {
+  const actor = {
+    tenantId: randomUUID(),
+    authIssuer: "http://auth.example.invalid",
+    authSubject: "bob",
+  };
+  const collection = randomUUID(),
+    object = randomUUID();
+  let keys: Awaited<ReturnType<typeof fixture>>;
+  keys = await fixture(async (input, init) => {
+    assert(String(input).endsWith(`/dav/v1/collections/${collection}/objects/${object}`));
+    assert.equal(init?.method, "PATCH");
+    const headers = new Headers(init?.headers);
+    assert.equal(headers.get("If-Match"), '"previous-etag"');
+    assert.equal(headers.get("Idempotency-Key"), null);
+    const bearer = headers.get("Authorization");
+    assert(bearer);
+    const verified = await jwtVerify(bearer.slice(7), keys.delegation.publicKey, {
+      audience: "urn:kurriermail:engine:data",
+      algorithms: ["EdDSA"],
+    });
+    assert.equal(verified.payload.sub, actor.authSubject);
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      contact: { note: "Synthetic updated note" },
+    });
+    return json({
+      object: {
+        id: object,
+        name: `${object}.vcf`,
+        uid: object,
+        etag: '"new-etag"',
+        kind: "addressbook",
+        editable: true,
+        contact: { fullName: "Synthetic contact", note: "Synthetic updated note" },
+      },
+    });
+  });
+  const result = await keys.client.dav.objects.update(
+    actor,
+    collection,
+    object,
+    '"previous-etag"',
+    { contact: { note: "Synthetic updated note" } },
+  );
+  assert.equal(result.etag, '"new-etag"');
+});
+test("DAV precondition conflicts are explicit and never automatically replay writes", async () => {
+  let attempts = 0;
+  const { client } = await fixture(async () => {
+    attempts++;
+    return json(
+      { error: { code: "preconditionFailed", message: "PRIVATE_SYNTHETIC_RESOURCE" } },
+      412,
+    );
+  });
+  await assert.rejects(
+    client.dav.objects.remove(
+      { tenantId: randomUUID(), authIssuer: "https://auth.example.invalid", authSubject: "alice" },
+      randomUUID(),
+      randomUUID(),
+      '"stale"',
+    ),
+    (error: unknown) => {
+      assert(error instanceof EngineError);
+      assert.equal(error.status, 412);
+      assert.equal(error.code, "preconditionFailed");
+      assert(!String(error).includes("PRIVATE_SYNTHETIC"));
+      return true;
+    },
+  );
+  assert.equal(attempts, 1);
+});

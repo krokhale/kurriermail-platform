@@ -12,7 +12,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@kurrier/ui/components/sidebar";
-import { LayoutDashboard, Mail, SunMoon, Users } from "lucide-react";
+import { CalendarDays, ContactRound, LayoutDashboard, Mail, SunMoon, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
@@ -21,17 +21,26 @@ export function AppSidebar({
   workspace,
   user,
   navigation,
+  canManage,
 }: {
   workspace: { id: string; name: string };
   user: { name: string };
   navigation: Dictionary["navigation"];
+  canManage: boolean;
 }) {
   const pathname = usePathname();
   const base = `/en/w/${workspace.id}/dashboard`;
   const items = [
     { path: base, label: navigation.overview, icon: LayoutDashboard },
-    { path: `${base}/kurrier-mail`, label: navigation.kurrierMail, icon: Mail },
+    ...(canManage
+      ? [{ path: `${base}/kurrier-mail`, label: navigation.kurrierMail, icon: Mail }]
+      : []),
     { path: `${base}/members`, label: navigation.members, icon: Users },
+  ];
+  const tools = [
+    { path: `${base}/mail`, label: navigation.mail, icon: Mail },
+    { path: `${base}/contacts`, label: navigation.contacts, icon: ContactRound },
+    { path: `${base}/calendar`, label: navigation.calendar, icon: CalendarDays },
   ];
   function toggleTheme() {
     const dark = !document.documentElement.classList.contains("dark");
@@ -51,15 +60,17 @@ export function AppSidebar({
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                render={<Link href={`${base}/mail`} />}
-                isActive={pathname.startsWith(`${base}/mail`)}
-              >
-                <Mail aria-hidden />
-                <span>{navigation.mail}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {tools.map((tool) => (
+              <SidebarMenuItem key={tool.path}>
+                <SidebarMenuButton
+                  render={<Link href={tool.path} />}
+                  isActive={pathname.startsWith(tool.path)}
+                >
+                  <tool.icon aria-hidden />
+                  <span>{tool.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>

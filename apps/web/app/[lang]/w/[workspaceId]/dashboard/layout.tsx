@@ -22,7 +22,12 @@ async function WorkspaceLayout({
   const dictionary = await getDictionary();
   return (
     <SidebarProvider>
-      <AppSidebar workspace={context.workspace} user={user} navigation={dictionary.navigation} />
+      <AppSidebar
+        workspace={context.workspace}
+        user={user}
+        navigation={dictionary.navigation}
+        canManage={context.member.role !== "member"}
+      />
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
           <SidebarTrigger aria-label={dictionary.navigation.toggleSidebar} />

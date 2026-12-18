@@ -31,3 +31,11 @@ is introduced in product PostgreSQL.
 binding, transport uncertainty, secret-free diagnostics and capability/destination
 checks. These fixtures do not prove real engine or external-client interoperability;
 record actual integration evidence separately.
+
+The `dav` client follows the independent Contacts/Calendar preview contract: explicit
+collections, JSON summaries over canonical RFC resources, exact conditional ETags,
+partial typed PATCH, raw creation, durable collection changes and bounded calendar
+windows. Read labels retain arbitrary imported TYPE strings; typed replacements
+accept the initial known labels. Valid raw events without explicit DTEND have a
+nullable read summary and remain view-only; typed writes require an explicit end.
+No native DAV/scheduling or DAV push capability is inferred.
