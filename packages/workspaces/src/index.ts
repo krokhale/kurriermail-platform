@@ -9,6 +9,7 @@ export * from "./schema";
 export const operationIntentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("workspace.sync") }).strict(),
   z.object({ kind: z.literal("member.sync"), userId: z.uuid() }).strict(),
+  z.object({ kind: z.literal("member.remove"), userId: z.uuid() }).strict(),
   z
     .object({
       kind: z.literal("grant.replace"),
@@ -42,10 +43,14 @@ async function enqueue(
   workspaceId: string,
   intent: OperationIntent,
   actorId?: string,
+  memberGeneration = 0,
 ) {
-  await tx
-    .insert(engineOperations)
-    .values({ workspaceId, intent: operationIntentSchema.parse(intent), actorId });
+  await tx.insert(engineOperations).values({
+    workspaceId,
+    intent: operationIntentSchema.parse(intent),
+    actorId,
+    memberGeneration,
+  });
 }
 async function membership(db: Database | Transaction, actorId: string, workspaceId: string) {
   const [row] = await db
@@ -250,7 +255,13 @@ export function createWorkspaces(db: Database) {
           .update(workspaceInvitations)
           .set({ status: "accepted" })
           .where(eq(workspaceInvitations.id, invitation.id));
-        await enqueue(tx, invitation.workspaceId, { kind: "member.sync", userId: actor }, actor);
+        await enqueue(
+          tx,
+          invitation.workspaceId,
+          { kind: "member.sync", userId: actor },
+          actor,
+          existing?.generation ?? 0,
+        );
         return invitation.workspaceId;
       });
     },
@@ -276,13 +287,24 @@ export function createWorkspaces(db: Database) {
         if (!member || member.role === "owner") throw new WorkspaceError("ownerProtected");
         if (member.role === "admin" && context.member.role !== "owner")
           throw new WorkspaceError("forbidden");
-        await tx
+        const [removed] = await tx
           .update(workspaceMembers)
-          .set({ active: false })
+          .set({
+            active: false,
+            generation: sql`${workspaceMembers.generation}+1`,
+            engineGeneration: null,
+          })
           .where(
             and(eq(workspaceMembers.workspaceId, workspace), eq(workspaceMembers.userId, target)),
-          );
-        await enqueue(tx, workspace, { kind: "member.sync", userId: target }, actor);
+          )
+          .returning();
+        await enqueue(
+          tx,
+          workspace,
+          { kind: "member.remove", userId: target },
+          actor,
+          removed.generation,
+        );
       });
     },
     async assignAccess(actor: string, workspace: string, input: unknown) {
@@ -293,8 +315,8 @@ export function createWorkspaces(db: Database) {
         const context = await membership(tx, actor, workspace);
         requireAdmin(context.member.role);
         if (context.workspace.subscription !== "active") throw new WorkspaceError("forbidden");
-        await membership(tx, intent.userId, workspace);
-        await enqueue(tx, workspace, intent, actor);
+        const target = await membership(tx, intent.userId, workspace);
+        await enqueue(tx, workspace, intent, actor, target.member.generation);
       });
     },
     async pendingOperations(actor: string, workspace: string) {
@@ -306,7 +328,7 @@ export function createWorkspaces(db: Database) {
         .where(
           and(
             eq(engineOperations.workspaceId, workspace),
-            sql`${engineOperations.status} <> 'succeeded'`,
+            sql`${engineOperations.status} IN ('pending','failed')`,
           ),
         );
       return count?.count ?? 0;

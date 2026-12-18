@@ -1,6 +1,6 @@
 import { MailPage } from "@/components/mail-page";
-export default async function Page({
+export default function Page({
   params,
 }: PageProps<"/[lang]/w/[workspaceId]/dashboard/mail/[accountId]">) {
-  return <MailPage route={await params} />;
+  return <MailPage route={params} />;
 }

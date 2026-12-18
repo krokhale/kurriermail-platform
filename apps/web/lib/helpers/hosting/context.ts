@@ -8,7 +8,11 @@ export async function hostingContext(workspaceId: string, admin = true) {
   if (!user) throw new WorkspaceError("forbidden");
   const context = await workspaceServices().membership(user.id, workspaceId);
   if (admin && context.member.role === "member") throw new WorkspaceError("forbidden");
-  if (context.workspace.subscription !== "active" || !context.workspace.engineTenantId)
+  if (
+    context.workspace.subscription !== "active" ||
+    !context.workspace.engineTenantId ||
+    context.member.engineGeneration !== context.member.generation
+  )
     throw new WorkspaceError("invalid");
   return {
     user,

@@ -13,8 +13,13 @@ export async function GET(request: Request, context: { params: Promise<{ workspa
     const user = await sessionUser(sessionToken);
     if (!user) return null;
     try {
-      const { workspace } = await workspaceServices().membership(user.id, workspaceId);
-      if (workspace.subscription !== "active" || !workspace.engineTenantId) return null;
+      const { workspace, member } = await workspaceServices().membership(user.id, workspaceId);
+      if (
+        workspace.subscription !== "active" ||
+        !workspace.engineTenantId ||
+        member.engineGeneration !== member.generation
+      )
+        return null;
       return {
         authIssuer: user.authIssuer,
         authSubject: user.authSubject,

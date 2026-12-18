@@ -129,6 +129,117 @@ test("real product outbox projects current membership, records grant actor and d
         and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, owner)),
       );
     assert(retained.active);
+
+    // An engine outage can leave an old grant and a removal in backoff while the
+    // person rejoins. Rejoin must not erase the immutable removal barrier or
+    // make either old grants or old device secrets usable again.
+    await services.assignAccess(owner, workspaceId, {
+      kind: "grant.replace",
+      userId: bob,
+      accountId: account.resource.id,
+      read: true,
+      modify: true,
+      sendAsAddressIds: [],
+    });
+    await drain();
+    const [bobRecord] = await db.select().from(users).where(eq(users.id, bob));
+    assert(bobRecord.enginePrincipalId);
+    const prepared = engine.management.credentials.prepare();
+    const credential = await engine.management.credentials.create(
+      tenantId,
+      prepared.externalKey,
+      {
+        principalId: bobRecord.enginePrincipalId,
+        label: "Synthetic pre-removal device",
+        protocols: ["imap"],
+        secret: prepared.secret,
+      },
+      prepared.operationId,
+    );
+    await services.assignAccess(owner, workspaceId, {
+      kind: "grant.replace",
+      userId: bob,
+      accountId: account.resource.id,
+      read: true,
+      modify: true,
+      sendAsAddressIds: [],
+    });
+    const [oldGrant] = await db
+      .select()
+      .from(engineOperations)
+      .where(
+        and(eq(engineOperations.workspaceId, workspaceId), eq(engineOperations.status, "pending")),
+      )
+      .orderBy(engineOperations.sequence)
+      .limit(1);
+    assert(oldGrant);
+    await db
+      .update(engineOperations)
+      .set({ status: "failed", nextAttemptAt: new Date(Date.now() + 3600000) })
+      .where(eq(engineOperations.id, oldGrant.id));
+    await services.removeMember(owner, workspaceId, bob);
+    const [removal] = await db
+      .select()
+      .from(engineOperations)
+      .where(
+        and(eq(engineOperations.workspaceId, workspaceId), eq(engineOperations.status, "pending")),
+      )
+      .orderBy(engineOperations.sequence)
+      .limit(1);
+    assert(
+      removal &&
+        typeof removal.intent === "object" &&
+        removal.intent &&
+        "kind" in removal.intent &&
+        removal.intent.kind === "member.remove",
+    );
+    await db
+      .update(engineOperations)
+      .set({ status: "failed", nextAttemptAt: new Date(Date.now() + 3600000) })
+      .where(eq(engineOperations.id, removal.id));
+    const queuedRejoin = await services.invite(owner, workspaceId, {
+      email: `bob-${suffix}@example.invalid`,
+      role: "member",
+    });
+    await services.acceptInvitation(bob, queuedRejoin);
+    const waiting = await services.membership(bob, workspaceId);
+    assert.equal(
+      waiting.member.engineGeneration,
+      null,
+      "Rejoined product user cannot delegate engine data until the removal barrier and new generation are acknowledged",
+    );
+    assert(
+      await reconcileWorkspace(workspaceId),
+      "Obsolete delayed grant retires without restoring rights",
+    );
+    const [superseded] = await db
+      .select()
+      .from(engineOperations)
+      .where(eq(engineOperations.id, oldGrant.id));
+    assert.equal(superseded.status, "superseded");
+    assert.equal(
+      await reconcileWorkspace(workspaceId),
+      false,
+      "Backed-off removal cannot be skipped by a later rejoin",
+    );
+    await db
+      .update(engineOperations)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(engineOperations.id, removal.id));
+    await drain();
+    assert(
+      !(await engine.mail.session(actor("bob"))).accounts[account.resource.id],
+      "Outage plus queued rejoin restores no stale mailbox grant",
+    );
+    const credentials = await engine.management.credentials.list(tenantId);
+    assert.equal(
+      credentials.list.find((c) => c.id === credential.resource.id)?.active,
+      false,
+      "Pre-removal device credential remains revoked after queued rejoin",
+    );
+    const ready = await services.membership(bob, workspaceId);
+    assert.equal(ready.member.engineGeneration, ready.member.generation);
+    assert((await engine.mail.session(actor("owner"))).accounts[account.resource.id]);
   } finally {
     if (tenantId && workspaceId)
       await engine.management.tenants.upsert(

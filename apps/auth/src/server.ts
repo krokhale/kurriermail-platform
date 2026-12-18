@@ -26,6 +26,7 @@ import {
   logRequestFailure,
   markAuthFailure,
 } from "./logging.js";
+import { logoutConfirmationPolicy } from "./logout.js";
 import { notificationSender } from "./notifications.js";
 import { loadPresentation } from "./ui/config.js";
 import { type Field, type Form, renderPage, type Screen } from "./ui/screens.js";
@@ -82,6 +83,26 @@ async function main() {
       },
     });
     await auth.$context;
+    const apiHandler = toNodeHandler(async (request) => {
+      const response = await auth.handler(request);
+      const url = new URL(request.url);
+      if (
+        request.method === "GET" &&
+        url.pathname === "/api/auth/oauth2/end-session" &&
+        response.headers.get("content-type")?.startsWith("text/html")
+      ) {
+        const clientId = url.searchParams.get("client_id");
+        const redirect = url.searchParams.get("post_logout_redirect_uri");
+        const [client] = clientId
+          ? await database.sql`SELECT post_logout_redirect_uris FROM auth.ba_oauth_client WHERE client_id=${clientId} AND NOT disabled AND enable_end_session`
+          : [];
+        response.headers.set(
+          "Content-Security-Policy",
+          logoutConfirmationPolicy(redirect, client?.post_logout_redirect_uris ?? []),
+        );
+      }
+      return response;
+    });
     const app = express();
     app.disable("x-powered-by");
     app.set("trust proxy", config.trustedProxies);
@@ -324,7 +345,7 @@ async function main() {
         return;
       }
       await database.ready();
-      await toNodeHandler(auth)(req, res);
+      await apiHandler(req, res);
     });
     app.use(
       express.urlencoded({

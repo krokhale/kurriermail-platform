@@ -37,6 +37,10 @@ grants/Send-as and revoke tenant device credentials. Reactivation restores none 
 those rights. Tenant suspension preserves assignments. Product membership changes
 and grant requests create a durable typed outbox intent before engine requests;
 reconciliation uses stable idempotency keys and records pending failures honestly.
+Removal is an immutable outbox barrier. Member generations fence earlier grant/sync
+intents; a rejoined user cannot delegate engine data until the current generation
+is acknowledged after removal. Monotonic operation ordering also respects retry
+backoff, so a rejoin cannot overtake a failed removal.
 
 ## Implemented application slice
 

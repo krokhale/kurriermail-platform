@@ -1,5 +1,6 @@
 import { users } from "@kurrier/db/schema";
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -16,7 +17,12 @@ import {
 export const workspaceRole = pgEnum("workspace_role", ["owner", "admin", "member"]);
 export const subscriptionState = pgEnum("subscription_state", ["pending", "active", "suspended"]);
 export const invitationState = pgEnum("invitation_state", ["pending", "accepted", "revoked"]);
-export const operationState = pgEnum("operation_state", ["pending", "succeeded", "failed"]);
+export const operationState = pgEnum("operation_state", [
+  "pending",
+  "succeeded",
+  "failed",
+  "superseded",
+]);
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -36,6 +42,8 @@ export const workspaceMembers = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     role: workspaceRole("role").default("member").notNull(),
     active: boolean("active").default(true).notNull(),
+    generation: integer("generation").default(0).notNull(),
+    engineGeneration: integer("engine_generation"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -71,6 +79,8 @@ export const engineOperations = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     intent: jsonb("intent").$type<unknown>().notNull(),
     actorId: uuid("actor_id").references(() => users.id),
+    memberGeneration: integer("member_generation").default(0).notNull(),
+    sequence: bigint("sequence", { mode: "bigint" }).generatedAlwaysAsIdentity().notNull(),
     status: operationState("status").default("pending").notNull(),
     attempts: integer("attempts").default(0).notNull(),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).defaultNow().notNull(),

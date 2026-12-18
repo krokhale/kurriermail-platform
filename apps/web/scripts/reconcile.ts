@@ -1,4 +1,5 @@
 import { setTimeout } from "node:timers/promises";
+import { closeProductDatabase } from "../lib/helpers/database";
 import { reconcilePending } from "../lib/helpers/engine/reconcile";
 
 let stopping = false;
@@ -16,3 +17,4 @@ while (!stopping) {
   }
   await setTimeout(1000);
 }
+await closeProductDatabase();

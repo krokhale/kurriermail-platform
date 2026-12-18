@@ -27,18 +27,27 @@ is follow-up work. No account password is shared between users.
 ## Verification checkpoint
 
 Application builds and focused checks run against the pinned dependencies. The
-independent Auth suite passed7 cases (including local TLS SMTP); SDK fixtures passed
+independent Auth suite passed8 cases (including local TLS SMTP and exact registered
+logout confirmation policy); SDK fixtures passed
 6 cases including stream framing/bounds; real PostgreSQL product tests exercised
 one-use/concurrent invitation handling, tenant/role bounds, owner protection,
 two-user grants, durable actor intent, removal and rejoin without restored grants.
+The queued-outage regression covers a delayed old grant, delayed removal and rejoin
+before recovery: the removal barrier persists, old intents are superseded, web
+delegation waits for the acknowledged membership generation, and the old device
+credential remains permanently revoked while the peer retains access.
 
 The actual local browser completed sign-up/verification/sign-in/OIDC, workspace
 creation, Members navigation, shared Support account reading, read/star persistence,
-dark theme and390px phone list/reader navigation. Twelve synthetic messages were
+dark theme and390px phone list/reader navigation. A separate SDK mutation updated
+the open browser reader through the authenticated live broker without navigation
+or manual refresh. Synthetic Bob completed intended-recipient invitation acceptance,
+initially saw no mailbox from membership alone, and completed OP logout back to
+the product home. Twelve synthetic messages were
 uploaded/imported into two real engine accounts. These observations do not prove
 SES delivery, hosted native protocol parity, billing, recovery/federation or a
-complete JMAP implementation. Live broker, logout and broader forms have separate
-follow-up checks; keep the PR draft until required review/evidence is complete.
+complete JMAP implementation. Keep the PR draft until final-head peer review and
+published visual evidence are complete.
 
 See [local setup](../../docs/local-development.md), the owning package tests and
 [architecture status](../../docs/architecture.md). Contacts and Calendar are newly

@@ -12,7 +12,7 @@ export const mailboxSchema = z.object({
 });
 export const emailSchema = z.object({
   id: z.string(),
-  subject: z.string().nullable(),
+  subject: z.string().nullable().default(null),
   from: z.array(address).nullable(),
   to: z.array(address).nullable().optional(),
   receivedAt: z.string(),

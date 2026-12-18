@@ -38,15 +38,41 @@ export async function reconcileWorkspace(workspaceId: string) {
           and(
             eq(engineOperations.workspaceId, workspaceId),
             or(eq(engineOperations.status, "pending"), eq(engineOperations.status, "failed")),
-            lte(engineOperations.nextAttemptAt, new Date()),
           ),
         )
-        .orderBy(engineOperations.createdAt, engineOperations.id)
+        .orderBy(engineOperations.sequence)
         .limit(1)
         .for("update");
       if (!operation) return false;
       operationId = operation.id;
       const intent = operationIntentSchema.parse(operation.intent);
+      const [targetMember] =
+        intent.kind === "workspace.sync"
+          ? []
+          : await tx
+              .select()
+              .from(workspaceMembers)
+              .where(
+                and(
+                  eq(workspaceMembers.workspaceId, workspace.id),
+                  eq(workspaceMembers.userId, intent.userId),
+                ),
+              )
+              .limit(1);
+      if (
+        intent.kind !== "workspace.sync" &&
+        intent.kind !== "member.remove" &&
+        (!targetMember || targetMember.generation !== operation.memberGeneration)
+      ) {
+        await tx
+          .update(engineOperations)
+          .set({ status: "superseded", lastCode: "membershipChanged" })
+          .where(eq(engineOperations.id, operation.id));
+        return true;
+      }
+      // Obsolete lifetime intents can be retired without remote work even during
+      // backoff. A live delayed head remains a barrier to later activation.
+      if (operation.nextAttemptAt > new Date()) return false;
       const engine = await engineClient();
       const tenantInput = {
         displayName: workspace.name,
@@ -61,7 +87,11 @@ export async function reconcileWorkspace(workspaceId: string) {
         .update(workspaces)
         .set({ engineTenantId: tenant.resource.id })
         .where(eq(workspaces.id, workspace.id));
-      if (intent.kind === "member.sync" || intent.kind === "grant.replace") {
+      if (
+        intent.kind === "member.sync" ||
+        intent.kind === "member.remove" ||
+        intent.kind === "grant.replace"
+      ) {
         const [user] = await tx.select().from(users).where(eq(users.id, intent.userId)).limit(1);
         if (!user) throw Error("Reconciliation identity unavailable");
         const principalInput = {
@@ -88,7 +118,7 @@ export async function reconcileWorkspace(workspaceId: string) {
             ),
           )
           .limit(1);
-        const active = Boolean(member?.active);
+        const active = intent.kind !== "member.remove" && Boolean(member?.active);
         await engine.management.members.set(
           tenant.resource.id,
           principal.resource.id,
@@ -130,6 +160,16 @@ export async function reconcileWorkspace(workspaceId: string) {
             cursor = page.nextCursor ?? undefined;
           } while (cursor);
         }
+        if (active && member)
+          await tx
+            .update(workspaceMembers)
+            .set({ engineGeneration: member.generation })
+            .where(
+              and(
+                eq(workspaceMembers.workspaceId, workspace.id),
+                eq(workspaceMembers.userId, user.id),
+              ),
+            );
       }
       await tx
         .update(engineOperations)

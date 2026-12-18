@@ -20,7 +20,8 @@ export type MailRoute = {
   mailboxId?: string;
   emailId?: string;
 };
-async function MailContent({ route }: { route: MailRoute }) {
+async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise<MailRoute> }) {
+  const route = await pendingRoute;
   const user = await currentUser();
   if (!user) redirect("/en/auth/sign-in");
   const context = await workspaceServices().membership(user.id, route.workspaceId);
@@ -32,7 +33,10 @@ async function MailContent({ route }: { route: MailRoute }) {
         <p className="mt-4">{dictionary.workspace.subscriptionRequired}</p>
       </section>
     );
-  if (!context.workspace.engineTenantId)
+  if (
+    !context.workspace.engineTenantId ||
+    context.member.engineGeneration !== context.member.generation
+  )
     return <section className="p-8">{dictionary.workspace.syncPending}</section>;
   const actor: Actor = {
     authIssuer: user.authIssuer,
@@ -107,7 +111,7 @@ async function MailContent({ route }: { route: MailRoute }) {
     />
   );
 }
-export function MailPage({ route }: { route: MailRoute }) {
+export function MailPage({ route }: { route: MailRoute | Promise<MailRoute> }) {
   return (
     <Suspense fallback={<div className="p-6" aria-busy="true" />}>
       <MailContent route={route} />

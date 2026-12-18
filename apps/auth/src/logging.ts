@@ -75,6 +75,8 @@ const operations: Record<string, string> = {
   "/api/auth/oauth2/authorize": "oauth_authorize",
   "/api/auth/oauth2/token": "oauth_token",
   "/api/auth/oauth2/userinfo": "userinfo",
+  "/api/auth/oauth2/end-session": "oauth_end_session",
+  "/api/auth/oauth2/end-session/confirm": "oauth_end_session_confirm",
   "/api/auth/verify-email": "verify_email",
   "/api/auth/request-password-reset": "recovery",
   "/api/auth/reset-password": "reset_password",
