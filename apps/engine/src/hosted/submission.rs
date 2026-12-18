@@ -522,7 +522,7 @@ impl Kernel {
                 target,
                 NewEmail {
                     id: email_id,
-                    thread: Uuid::new_v4(),
+                    thread: None,
                     hash: candidate.get("delivery_hash"),
                     size,
                     parsed: parsed.clone(),

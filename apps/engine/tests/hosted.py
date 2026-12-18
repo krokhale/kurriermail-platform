@@ -2,13 +2,14 @@
 import argparse,base64,concurrent.futures,hashlib,http.client,json,os,pathlib,secrets,shutil,socket,ssl,subprocess,tempfile,time,unittest,uuid
 from urllib.parse import urlsplit,urlunsplit
 from hosted_submission import SubmissionCases
+from hosted_threads import ThreadCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(SubmissionCases,unittest.TestCase):
+class Hosted(ThreadCases,SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex

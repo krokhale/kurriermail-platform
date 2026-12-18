@@ -345,7 +345,10 @@ impl Kernel {
         let args: QueryArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         let position = args.position.unwrap_or(0);
         let limit = args.limit.unwrap_or(50);
-        if position > 10000 || limit > 1000 || args.collapse_threads == Some(true) {
+        if position > 10000
+            || limit > 1000
+            || kind != "Email" && args.collapse_threads == Some(true)
+        {
             return Err(ApiError::invalid());
         }
         let sorts = args.sort.unwrap_or_default();
@@ -366,7 +369,7 @@ impl Kernel {
             .await?;
         let at = current(&mut tx, args.account_id, kind).await?;
         let mut q = sqlx::QueryBuilder::<Postgres>::new(if kind == "Email" {
-            "SELECT e.id,e.received_at AS ordered FROM engine_emails e WHERE e.account_id="
+            "SELECT e.id,e.thread_id,e.received_at AS ordered FROM engine_emails e WHERE e.account_id="
         } else {
             "SELECT e.id,e.name AS ordered FROM engine_folders e WHERE e.account_id="
         });
@@ -397,6 +400,14 @@ impl Kernel {
         if rows.len() > 10000 {
             return Err(ApiError::invalid());
         }
+        let mut seen_threads = BTreeSet::new();
+        let rows = rows
+            .into_iter()
+            .filter(|r| {
+                args.collapse_threads != Some(true)
+                    || seen_threads.insert(r.get::<Uuid, _>("thread_id"))
+            })
+            .collect::<Vec<_>>();
         let total = rows.len();
         let ids: Vec<Uuid> = rows
             .into_iter()
@@ -591,10 +602,24 @@ impl Kernel {
             return Err(ApiError::not_found());
         }
         let id = Uuid::new_v4();
-        let thread = Uuid::new_v4();
+        let thread = self.assign_thread(tx, account, &metadata, None).await?;
+        let thread_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
+        )
+        .bind(account)
+        .bind(thread)
+        .fetch_one(&mut **tx)
+        .await?;
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
-        let mut changes = vec![("Email", id, "created"), ("Thread", thread, "created")];
+        let mut changes = vec![
+            ("Email", id, "created"),
+            (
+                "Thread",
+                thread,
+                if thread_exists { "updated" } else { "created" },
+            ),
+        ];
         for folder in folders {
             let uid = Self::allocate_uid(tx, account, folder).await?;
             sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;

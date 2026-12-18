@@ -81,6 +81,10 @@ struct Draft {
     bcc: Vec<Address>,
     #[serde(default)]
     subject: String,
+    #[serde(default)]
+    in_reply_to: Vec<String>,
+    #[serde(default)]
+    references: Vec<String>,
     text_body: Vec<TextPart>,
     body_values: BTreeMap<String, BodyValue>,
     mailbox_ids: BTreeMap<Uuid, bool>,
@@ -110,7 +114,7 @@ struct Attachment {
 }
 pub(super) struct NewEmail {
     pub id: Uuid,
-    pub thread: Uuid,
+    pub thread: Option<Uuid>,
     pub hash: String,
     pub size: i64,
     pub parsed: Value,
@@ -187,11 +191,21 @@ impl Kernel {
         tx: &mut Tx<'_>,
         account: Uuid,
         value: NewEmail,
-    ) -> ApiResult<()> {
-        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,now(),$5,$6,$7)").bind(value.id).bind(account).bind(value.hash).bind(value.size).bind(value.thread).bind(value.keywords).bind(value.parsed).execute(&mut **tx).await?;
+    ) -> ApiResult<Uuid> {
+        let thread = self
+            .assign_thread(tx, account, &value.parsed, value.thread)
+            .await?;
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
+        )
+        .bind(account)
+        .bind(thread)
+        .fetch_one(&mut **tx)
+        .await?;
+        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,now(),$5,$6,$7)").bind(value.id).bind(account).bind(value.hash).bind(value.size).bind(thread).bind(value.keywords).bind(value.parsed).execute(&mut **tx).await?;
         let mut changes = vec![
             ("Email", value.id, "created"),
-            ("Thread", value.thread, "created"),
+            ("Thread", thread, if exists { "updated" } else { "created" }),
         ];
         for folder in value.folders {
             let uid = Self::allocate_uid(tx, account, folder).await?;
@@ -199,7 +213,7 @@ impl Kernel {
             changes.push(("Mailbox", folder, "updated"));
         }
         Self::changes(tx, account, &changes).await?;
-        Ok(())
+        Ok(thread)
     }
     pub(super) async fn draft_set(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
         let request: DraftSet = models::input(&args)?;
@@ -231,6 +245,13 @@ impl Kernel {
             || draft.to.len() + draft.cc.len() + draft.bcc.len() > 50
             || draft.subject.len() > 4096
             || draft.subject.chars().any(char::is_control)
+            || draft.in_reply_to.len() > 100
+            || draft.references.len() > 100
+            || draft
+                .in_reply_to
+                .iter()
+                .chain(&draft.references)
+                .any(|id| !super::threads::valid_message_id(id))
             || draft.text_body.len() != 1
             || draft.body_values.len() != 1
             || draft.attachments.len() > 10
@@ -316,13 +337,30 @@ impl Kernel {
             ));
             upload_ids.push(upload);
         }
+        let replaced = if let Some(old_id) = request.kurrier_replace_draft_id {
+            Some(sqlx::query("SELECT e.thread_id,e.parsed,engine_thread_subject(e.parsed->>'subject')=engine_thread_subject($4) AS same_subject FROM engine_emails e JOIN engine_memberships m ON m.email_id=e.id WHERE e.id=$1 AND e.account_id=$2 AND m.folder_id=$3 AND e.keywords ? '$draft'")
+                .bind(old_id).bind(request.account_id).bind(drafts).bind(&draft.subject).fetch_optional(&mut *tx).await?.ok_or_else(ApiError::conflict)?)
+        } else {
+            None
+        };
+        let prior_thread = replaced
+            .as_ref()
+            .filter(|r| r.get::<bool, _>("same_subject"))
+            .map(|r| r.get::<Uuid, _>("thread_id"));
+        let prior_parsed = replaced.as_ref().map(|r| r.get::<Value, _>("parsed"));
+        let message_id = prior_parsed
+            .as_ref()
+            .and_then(|p| p["messageId"].as_array())
+            .and_then(|ids| ids.first())
+            .and_then(Value::as_str)
+            .filter(|s| super::threads::valid_message_id(s))
+            .map(str::to_owned);
         tx.commit().await?;
         let mut attachments = Vec::new();
         for (kind, name, hash) in loaded {
             attachments.push((kind, name, self.load_bytes(hash).await?));
         }
         let id = Uuid::new_v4();
-        let thread = Uuid::new_v4();
         let permit = self
             .object_slots
             .clone()
@@ -337,10 +375,16 @@ impl Kernel {
                     .collect::<Vec<_>>()
             };
             let mut builder = MessageBuilder::new()
-                .message_id(format!("{id}@kurriermail.local"))
+                .message_id(message_id.unwrap_or_else(|| format!("{id}@kurriermail.local")))
                 .from(addresses(draft.from))
                 .subject(draft.subject)
                 .text_body(text);
+            if !draft.in_reply_to.is_empty() {
+                builder = builder.in_reply_to(draft.in_reply_to);
+            }
+            if !draft.references.is_empty() {
+                builder = builder.references(draft.references);
+            }
             if !draft.to.is_empty() {
                 builder = builder.to(addresses(draft.to));
             }
@@ -404,20 +448,21 @@ impl Kernel {
                 return Err(ApiError::conflict());
             }
         }
-        self.insert_email(
-            &mut tx,
-            request.account_id,
-            NewEmail {
-                id,
-                thread,
-                hash,
-                size,
-                parsed,
-                keywords,
-                folders: vec![drafts],
-            },
-        )
-        .await?;
+        let thread = self
+            .insert_email(
+                &mut tx,
+                request.account_id,
+                NewEmail {
+                    id,
+                    thread: prior_thread,
+                    hash,
+                    size,
+                    parsed,
+                    keywords,
+                    folders: vec![drafts],
+                },
+            )
+            .await?;
         let destroyed = if let Some(old_id) = request.kurrier_replace_draft_id {
             self.destroy_email(&mut tx, actor, request.account_id, old_id)
                 .await?;

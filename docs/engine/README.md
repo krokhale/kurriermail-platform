@@ -49,3 +49,11 @@ before acceptance; no provider or Internet delivery is configured by this slice.
 
 [Rollout status](rollout-status.md) separates verified hosted API behavior,
 standalone native-client evidence and the remaining pilot/deployment gates.
+
+The next [JMAP completeness matrix](jmap-completeness.md) inventories RFC8620/8621
+coverage; [thread/reply semantics](thread-reply-contract.md) define the first
+conversation milestone and its deliberate immutable-ID/late-bridge behavior.
+
+[Conversation evidence](evidence-threads-2026-12-18.json): 51 HTTP and 51 verified-TLS
+cases, 34 Rust tests, two explicitly run PostgreSQL probes and an old-binary upgrade
+preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.
