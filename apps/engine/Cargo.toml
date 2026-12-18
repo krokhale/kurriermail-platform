@@ -8,7 +8,7 @@ publish = false
 anyhow = "1"
 argon2 = "0.5"
 base64 = "0.22"
-chrono = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
 imap-codec = "=1.0.0"
 mailparse = "0.16"
 libc = "0.2"

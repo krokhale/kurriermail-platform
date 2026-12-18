@@ -48,6 +48,104 @@ fn response(status: u16, value: Value) -> Response<Full<Bytes>> {
     response
 }
 impl Service {
+    async fn dispatch(&self, request: Request<Incoming>) -> ApiResult<Response<Full<Bytes>>> {
+        if request.uri().path().len() > 2048
+            || request.uri().query().is_some_and(|q| q.len() > 2048)
+        {
+            return Err(ApiError::invalid());
+        }
+        let parts = request
+            .uri()
+            .path()
+            .trim_start_matches('/')
+            .split('/')
+            .collect::<Vec<_>>();
+        if matches!(
+            parts.as_slice(),
+            ["jmap", "upload", _] | ["jmap", "download", _, _, _]
+        ) {
+            let account = super::models::uuid(parts[2])?;
+            let header = request
+                .headers()
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(ApiError::unauthenticated)?;
+            let verified = self.auth.verify(
+                header
+                    .strip_prefix("Bearer ")
+                    .ok_or_else(ApiError::unauthenticated)?,
+                TokenKind::Delegation,
+            )?;
+            let actor = self.kernel.actor(&verified).await?;
+            let _transfer = self
+                .kernel
+                .transfer_slots
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| ApiError {
+                    status: 429,
+                    code: "rateLimited",
+                })?;
+            if request.method() == hyper::Method::POST && parts.len() == 3 && parts[1] == "upload" {
+                let content_type = request
+                    .headers()
+                    .get(header::CONTENT_TYPE)
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("application/octet-stream")
+                    .split(';')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                if !matches!(
+                    content_type.as_str(),
+                    "message/rfc822" | "application/octet-stream"
+                ) {
+                    return Err(ApiError::invalid());
+                }
+                let bytes = tokio::time::timeout(
+                    Duration::from_secs(30),
+                    Limited::new(request.into_body(), crate::blob::MAX_BLOB).collect(),
+                )
+                .await
+                .map_err(|_| ApiError::invalid())?
+                .map_err(|_| ApiError {
+                    status: 413,
+                    code: "tooLarge",
+                })?
+                .to_bytes();
+                return self
+                    .kernel
+                    .upload(&actor, account, bytes.to_vec(), &content_type)
+                    .await
+                    .map(|value| response(201, value));
+            }
+            if request.method() == hyper::Method::GET && parts.len() == 5 && parts[1] == "download"
+            {
+                let (bytes, content_type) = self.kernel.download(&actor, account, parts[3]).await?;
+                let mut result = Response::new(Full::new(Bytes::from(bytes)));
+                result.headers_mut().insert(
+                    header::CONTENT_TYPE,
+                    header::HeaderValue::from_str(&content_type)
+                        .map_err(|_| ApiError::invalid())?,
+                );
+                result.headers_mut().insert(
+                    header::CONTENT_DISPOSITION,
+                    header::HeaderValue::from_static("attachment"),
+                );
+                result.headers_mut().insert(
+                    header::CACHE_CONTROL,
+                    header::HeaderValue::from_static("no-store"),
+                );
+                result.headers_mut().insert(
+                    "X-Content-Type-Options",
+                    header::HeaderValue::from_static("nosniff"),
+                );
+                return Ok(result);
+            }
+            return Err(ApiError::not_found());
+        }
+        self.handle(request).await.map(|value| response(200, value))
+    }
     async fn handle(&self, request: Request<Incoming>) -> ApiResult<Value> {
         let path = request.uri().path().to_owned();
         let method = request.method().as_str().to_owned();
@@ -139,10 +237,10 @@ impl Service {
             let service=service.clone();async move {
                 let started=Instant::now();let diagnostic=Uuid::new_v4();
                 let operation=if request.uri().path().starts_with("/v1/") {"engine.management"} else if request.uri().path()=="/health" {"engine.health"} else {"engine.jmap"};
-                let (status,value)=match service.handle(request).await {Ok(value)=>(200,value),Err(error)=>(error.status,error.body())};
+                let result=match service.dispatch(request).await {Ok(value)=>value,Err(error)=>response(error.status,error.body())};let status=result.status().as_u16();
                 let outcome=if status<400 {"succeeded"} else if status<500 {"rejected"} else {"failed"};
                 tracing::info!(event="engine.http.completed",operation,outcome,status,duration_ms=started.elapsed().as_millis() as u64,diagnostic=%diagnostic);
-                Ok::<_,Infallible>(response(status,value))
+                Ok::<_,Infallible>(result)
             }
         })).await;
     }

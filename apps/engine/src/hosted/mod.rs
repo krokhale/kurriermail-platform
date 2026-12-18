@@ -1,8 +1,11 @@
 //! Hosted PostgreSQL foundation. Imported SQLite protocols remain a migration baseline.
 pub mod auth;
+pub mod content;
 pub mod error;
 pub mod http;
 pub mod jmap;
+pub mod mail;
 pub mod models;
+pub mod mutations;
 pub mod runtime;
 pub mod store;
