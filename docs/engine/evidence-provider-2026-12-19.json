@@ -62,7 +62,7 @@
     "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
     "apps/engine/src/hosted/mutations.rs": "795e80243c6053ffe2298e8784cf305fc874334ff8bb179eabfa87a408586bcb",
     "apps/engine/src/hosted/provider.rs": "d1565e7101bbb984a17048b8992e2ea0e949c8560a3472b9afb663be87616e84",
-    "apps/engine/src/hosted/provider_events.rs": "2ab70648c89ef59ee2328028082cd97406af3e8a7dfcf367e2ec24f6f440532d",
+    "apps/engine/src/hosted/provider_events.rs": "b912f7111c654c11ee6379d21041acba8813c381c10d9f4e83f131971a086fc5",
     "apps/engine/src/hosted/provider_tests.rs": "3bb265bf31497e58eccb12969ab46c4f57eb672218a72fdabf38190a68c1d24d",
     "apps/engine/src/hosted/query.rs": "fb0b93e58f310ccbb14d42a9fc9a9d408738ba663d237218dadcd084c8cd0223",
     "apps/engine/src/hosted/references.rs": "de978209b87d448ec47262723fd4818c18075efb81f6eb56e7b49585221b786a",
@@ -104,5 +104,18 @@
     "No automatic arrival inventory/backfill or operator reprocessing API yet",
     "Bare provider IDs are never fabricated into RFC wire aliases; actual reply continuity remains to be proven",
     "Development-only single tenant/domain/recipient policy; no production/general-domain/native-PG protocol qualification"
-  ]
+  ],
+  "orderedFactsRepair": {
+    "baseCommit": "a9085c7",
+    "rule": "Retain latest timestamp per fact; delayedAt after latest acceptance remains pending, later/equal acceptance resolves the delay. Older events cannot erase newer evidence.",
+    "rustPassed": 41,
+    "postgresFaultProbePassed": true,
+    "clippyWarningsDenied": true,
+    "logSha256": {
+      "rust-tests-provider-facts.log": "39bd5a5cffc2084b65cad2773e2ee15ffc113a4e03446334205190441fbd5688",
+      "postgres-provider-facts-probe.log": "40522c6cbd4d939b737a060ac8f92ec2261e9bb4a11c296519e3128a0e47a878",
+      "clippy-provider-facts.log": "c462a177318659f3e6d6a627c5fba1b2a86b040aa5fd3590ea23300069f93a0a"
+    },
+    "reusedEvidence": "67HTTP/67TLS and real S3 arrival evidence at a9085c7; only pure recipient-fact merge and its regression changed."
+  }
 }

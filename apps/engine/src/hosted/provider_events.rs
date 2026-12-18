@@ -98,7 +98,7 @@ fn feedback_status(results: &Value) -> (&'static str, Option<&'static str>) {
 fn record_fact(result: &mut Value, fact: &str, at: &str, code: Option<&str>) {
     if result[fact]
         .as_str()
-        .is_none_or(|old| timestamp(&json!(at)).ok() < timestamp(&json!(old)).ok())
+        .is_none_or(|old| timestamp(&json!(at)).ok() > timestamp(&json!(old)).ok())
     {
         result[fact] = json!(at);
     }
@@ -663,5 +663,46 @@ mod tests {
             ("deliveryIssue", Some("recipientBounced"))
         );
         assert!(results["a@example.invalid"]["smtpAcceptedAt"].is_string());
+        let mut recovery =
+            super::super::provider::empty_results(["a@example.invalid".into()].into_iter());
+        record_fact(
+            &mut recovery["a@example.invalid"],
+            "smtpAcceptedAt",
+            "2026-12-19T01:00:00Z",
+            None,
+        );
+        record_fact(
+            &mut recovery["a@example.invalid"],
+            "delayedAt",
+            "2026-12-19T02:00:00Z",
+            Some("deliveryDelayed"),
+        );
+        assert_eq!(
+            feedback_status(&recovery),
+            ("deliveryIssue", Some("deliveryDelayed"))
+        );
+        record_fact(
+            &mut recovery["a@example.invalid"],
+            "smtpAcceptedAt",
+            "2026-12-19T04:00:00+01:00",
+            None,
+        );
+        assert_eq!(feedback_status(&recovery), ("delivered", None));
+        record_fact(
+            &mut recovery["a@example.invalid"],
+            "delayedAt",
+            "2026-12-19T04:00:00Z",
+            Some("deliveryDelayed"),
+        );
+        record_fact(
+            &mut recovery["a@example.invalid"],
+            "delayedAt",
+            "2026-12-19T00:00:00Z",
+            Some("deliveryDelayed"),
+        );
+        assert_eq!(
+            feedback_status(&recovery),
+            ("deliveryIssue", Some("deliveryDelayed"))
+        );
     }
 }
