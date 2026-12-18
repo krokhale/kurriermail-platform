@@ -69,7 +69,7 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
     );
     assert(inbox);
     const embedded = Buffer.from(
-      "From: Embedded <embedded@example.invalid>\r\nSubject: Attached message\r\nContent-Type: text/plain\r\n\r\nInner bytes.\r\n",
+      "From: Embedded <embedded@example.invalid>\r\nSubject: Attached message · café\r\nContent-Type: text/plain\r\n\r\nInner bytes.\r\n",
     );
     const binary = Buffer.from([0, 1, 2, 255]);
     const raw = Buffer.from(
@@ -88,6 +88,7 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
         "Content-Transfer-Encoding: quoted-printable",
         "",
         "Synthetic caf=C3=A9 body.",
+        "Second line.",
         "--outer",
         "Content-Type: application/octet-stream",
         "Content-Transfer-Encoding: base64",
@@ -98,7 +99,7 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
         "",
         binary.toString("base64"),
         "--outer",
-        "Content-Type: message/rfc822",
+        "Content-Type: message/global",
         "Content-Transfer-Encoding: base64",
         'Content-Disposition: attachment; filename="attached.eml"',
         "",
@@ -126,6 +127,10 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
     ]);
     assert.equal(summary.list[0]?.hasAttachment, true);
     assert.equal(Object.hasOwn(summary.list[0] ?? {}, "attachments"), false);
+    const selected = await engine.mail.getMessages(alice.actor, session, account, [first.id], {
+      fetchTextBodyValues: true,
+    });
+    assert.equal(selected.list[0]?.bodyValues["1.1"]?.value, "Synthetic café body.\nSecond line.");
     const structure = (
       await engine.mail.getMessageStructure(alice.actor, session, account, first.id, true)
     ).list[0]?.bodyStructure;
@@ -153,6 +158,19 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
     assert.equal(message.subParts, null);
     assert(message.blobId && empty.blobId);
     assert.equal(empty.size, 0);
+    const plain = parts[0];
+    assert(plain?.blobId);
+    const plainDownload = await engine.mail.downloadPart(
+      alice.actor,
+      session,
+      account,
+      plain.blobId,
+      { name: "body.txt", type: "text/plain" },
+    );
+    assert.deepEqual(
+      Buffer.from(await plainDownload.arrayBuffer()),
+      Buffer.from("Synthetic café body.\r\nSecond line."),
+    );
     const download = (
       who: typeof alice,
       blobId: string,
