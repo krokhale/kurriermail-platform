@@ -4,7 +4,7 @@ import test from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { EngineError, type Actor } from "@kurrier/engine";
 import { engineClient } from "../lib/helpers/engine/client";
-import { listMailboxes, method } from "../lib/helpers/mail/data";
+import { listMailboxes } from "../lib/helpers/mail/data";
 import { draftIdentity } from "../lib/helpers/mail/draft-identity";
 
 test("real SDK saves/replaces drafts, safely retries, delivers internally and rejects unauthorized or external sending", async () => {
@@ -148,10 +148,7 @@ test("real SDK saves/replaces drafts, safely retries, delivers internally and re
     const updated = await engine.mail.saveDraft(actor, session, source, replacement);
     assert.notEqual(saved.id, updated.id);
     assert.deepEqual(await engine.mail.saveDraft(actor, session, source, replacement), updated);
-    const removed = await method(engine, actor, session, "Email/get", {
-      accountId: source,
-      ids: [saved.id],
-    });
+    const removed = await engine.mail.getMessages(actor, session, source, [saved.id]);
     assert.deepEqual(removed.notFound, [saved.id]);
     const send = {
       emailId: updated.id,
@@ -175,23 +172,18 @@ test("real SDK saves/replaces drafts, safely retries, delivers internally and re
     const inbox = (await listMailboxes(engine, actor, session, target)).find(
       (folder) => folder.role === "inbox",
     )!;
-    const received = await method(engine, actor, session, "Email/query", {
-      accountId: target,
+    const received = await engine.mail.queryMessages(actor, session, target, {
       filter: { inMailbox: inbox.id },
     });
-    assert(Array.isArray(received.ids));
     assert.equal(
       received.ids.length,
       1,
       "To+Bcc aliases and explicit retries produce one recipient copy",
     );
-    const message = await method(engine, actor, session, "Email/get", {
-      accountId: target,
-      ids: received.ids,
+    const message = await engine.mail.getMessages(actor, session, target, received.ids, {
       fetchTextBodyValues: true,
     });
-    assert(Array.isArray(message.list));
-    const email = message.list[0] as { blobId: string };
+    const email = message.list[0]!;
     const wire = await (await engine.mail.download(actor, session, target, email.blobId)).text();
     assert(!/^Bcc:/im.test(wire));
     assert.match(wire, /Updated shared draft body/);
@@ -209,15 +201,91 @@ test("real SDK saves/replaces drafts, safely retries, delivers internally and re
       }),
       (error) => error instanceof EngineError && error.code === "invalidRecipients",
     );
-    const stillDraft = await method(engine, actor, session, "Email/get", {
-      accountId: source,
-      ids: [outside.id],
-      properties: ["id", "keywords", "mailboxIds"],
-    });
-    assert(Array.isArray(stillDraft.list));
-    assert.equal(
-      (stillDraft.list[0] as { keywords: Record<string, boolean> }).keywords.$draft,
-      true,
+    const stillDraft = await engine.mail.getMessages(actor, session, source, [outside.id]);
+    assert.equal(stillDraft.list[0]?.keywords.$draft, true);
+    // Current mail facade: duplicate imports remain distinct, guarded changes/moves
+    // preserve IDs and bytes, and revoked actors cannot reuse an old Session.
+    const baseline = await engine.mail.getMessages(actor, session, target, []);
+    const targetFolders = await engine.mail.getMailboxes(actor, session, target);
+    const trash = targetFolders.list.find((folder) => folder.role === "trash")!;
+    const raw = Buffer.from(
+      "From: Sender <sender@example.invalid>\r\nSubject: Repeated import\r\nMessage-ID: <same@fixture.example.invalid>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nExact imported bytes.\r\n",
+    );
+    const uploaded = await engine.mail.upload(actor, session, target, raw);
+    const imported = await engine.mail.importMessages(
+      actor,
+      session,
+      target,
+      {
+        first: { blobId: uploaded.blobId, mailboxIds: { [inbox.id]: true } },
+        second: { blobId: uploaded.blobId, mailboxIds: { [inbox.id]: true } },
+        rejected: { blobId: `u_${randomUUID()}`, mailboxIds: { [inbox.id]: true } },
+      },
+      baseline.state,
+    );
+    const first = imported.created?.first,
+      second = imported.created?.second;
+    assert(first && second);
+    assert.notEqual(first.id, second.id);
+    assert.equal(imported.notCreated?.rejected?.type, "notFound");
+    const delta = await engine.mail.messageChanges(actor, session, target, baseline.state);
+    assert.deepEqual(new Set(delta.created), new Set([first.id, second.id]));
+    const flagged = await engine.mail.updateMessage(
+      actor,
+      session,
+      target,
+      first.id,
+      { "keywords/$flagged": true },
+      imported.newState,
+    );
+    await assert.rejects(
+      engine.mail.updateMessage(
+        actor,
+        session,
+        target,
+        second.id,
+        { "keywords/$seen": true },
+        imported.newState,
+      ),
+      (error) => error instanceof EngineError && error.code === "stateMismatch",
+    );
+    const moved = await engine.mail.updateMessage(
+      actor,
+      session,
+      target,
+      first.id,
+      { mailboxIds: { [trash.id]: true } },
+      flagged.newState,
+    );
+    const after = await engine.mail.getMessages(actor, session, target, [first.id, randomUUID()]);
+    assert.equal(after.state, moved.newState);
+    assert.equal(after.notFound.length, 1);
+    assert.equal(after.list[0]?.id, first.id);
+    assert.equal(after.list[0]?.keywords.$flagged, true);
+    assert.deepEqual(after.list[0]?.mailboxIds, { [trash.id]: true });
+    assert.deepEqual(
+      Buffer.from(
+        await (await engine.mail.download(actor, session, target, first.blobId)).arrayBuffer(),
+      ),
+      raw,
+    );
+    const folderDelta = await engine.mail.mailboxChanges(
+      actor,
+      session,
+      target,
+      targetFolders.state,
+    );
+    assert(folderDelta.updated.includes(inbox.id) && folderDelta.updated.includes(trash.id));
+    await engine.management.access.replace(
+      tenant,
+      target,
+      principal.id,
+      { read: false, modify: false, sendAsAddressIds: [] },
+      randomUUID(),
+    );
+    await assert.rejects(
+      engine.mail.getMessages(actor, session, target, [first.id]),
+      (error) => error instanceof EngineError && error.code === "accountNotFound",
     );
   } finally {
     await engine.management.tenants.upsert(

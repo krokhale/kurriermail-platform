@@ -18,6 +18,9 @@ sending and retained only for exact transport retries; never persist its plainte
 in an outbox. Lost browser response requires replacement/revocation.
 
 JMAP calls discover standard or preview capabilities and refuse unsupported methods.
+Each method selects its own capability: Mail, Submission, VacationResponse or the
+explicit preview method list. A mixed batch declares all required capabilities;
+standard Mail alone does not imply sending or a vendor reply method.
 The preview advertises individual read/write/upload/download/event capabilities;
 it does not imply complete standard JMAP Mail or Internet submission. UI must report missing features honestly. `mail.subscribe` uses authenticated fetch and a bounded SSE parser. Streams are
 not automatically reconnected with stale actor context: the host re-verifies the
@@ -26,6 +29,22 @@ trigger canonical reconciliation, including after reconnect.
 
 No mutable mail mirror
 is introduced in product PostgreSQL.
+
+`mail.getMailboxes`, `queryMessages`, `getMessages`, `messageChanges`,
+`mailboxChanges`, `updateMessage` and `importMessages` validate the currently
+implemented mail contract. Reads retain account/state/notFound and change paging.
+The query ID order is independent of the get response order; hosts must preserve
+the query ordering when composing a list. The web helper does this explicitly.
+`getMessages` accepts at most100 explicit IDs; query results can be larger and
+must be paged/chunked by callers. Separate query/get requests do not promise one
+snapshot: messages can disappear between them.
+
+Updates take an explicit Email state and surface method or item rejection rather
+than treating HTTP200 as success. Imports return successful and failed items with
+their creation keys; failed items do not discard successful imports. Error details
+are reduced to safe codes. `cannotCalculateChanges` is explicit so hosts can perform
+a full resynchronization. No helper silently retries a mutation. The raw `mail.call`
+remains available for protocol batches and operations outside the typed facade.
 
 `pnpm --filter @kurrier/engine check` and `test` cover signing separation, actor
 binding, transport uncertainty, secret-free diagnostics and capability/destination

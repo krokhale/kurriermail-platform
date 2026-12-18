@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { mailContext } from "@/lib/helpers/mail/context";
-import { emailSchema, listMailboxes, method } from "@/lib/helpers/mail/data";
+import { listMailboxes } from "@/lib/helpers/mail/data";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { ComposeForm } from "./compose-form";
 type Route = { workspaceId: string; accountId: string; draftId?: string };
@@ -29,16 +29,16 @@ async function Content({ route }: { route: Promise<Route> }) {
     sent = folders.find((folder) => folder.role === "sent");
   if (!drafts || !sent) notFound();
   if (draftId && !z.uuid().safeParse(draftId).success) notFound();
-  const result = z
-    .object({ state: z.string(), list: z.array(emailSchema) })
-    .parse(
-      await method(engine, actor, session, "Email/get", {
-        accountId,
-        ids: draftId ? [draftId] : [],
-        fetchTextBodyValues: true,
-        maxBodyValueBytes: 65536,
-      }),
-    );
+  const result = await engine.mail.getMessages(
+    actor,
+    session,
+    accountId,
+    draftId ? [draftId] : [],
+    {
+      fetchTextBodyValues: true,
+      maxBodyValueBytes: 65536,
+    },
+  );
   const item = result.list[0] ?? null;
   if (draftId && (!item || !item.keywords.$draft)) notFound();
   const editable =

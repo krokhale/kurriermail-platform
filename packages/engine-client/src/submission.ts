@@ -1,5 +1,12 @@
 import { z } from "zod";
-import type { Actor, JmapResponse, JmapSession, Json, MethodCall } from "./types";
+import {
+  createMethodCaller,
+  methodError,
+  read as readValue,
+  type Call,
+  type Failure,
+} from "./method";
+import type { Actor, JmapSession, Json } from "./types";
 
 const id = z.uuid();
 const address = z.object({
@@ -45,52 +52,9 @@ export const submissionSchema = z.object({
 });
 export type Submission = z.infer<typeof submissionSchema>;
 
-export function createSubmissionClient(
-  call: (actor: Actor, session: JmapSession, calls: MethodCall[]) => Promise<JmapResponse>,
-  failure: (code: string, status?: number) => Error,
-) {
-  const safeCodes = new Set([
-    "forbidden",
-    "stateMismatch",
-    "invalidRecipients",
-    "noRecipients",
-    "invalidEmail",
-    "invalidProperties",
-    "notFound",
-    "tooLarge",
-    "idempotencyConflict",
-    "forbiddenFrom",
-    "forbiddenMailFrom",
-    "tooManyRecipients",
-  ]);
-  function read<T>(schema: z.ZodType<T>, value: unknown): T {
-    const result = schema.safeParse(value);
-    if (!result.success) throw failure("invalidResponse");
-    return result.data;
-  }
-  async function method(
-    actor: Actor,
-    session: JmapSession,
-    name: string,
-    args: Record<string, Json>,
-  ) {
-    let result: JmapResponse;
-    try {
-      result = await call(actor, session, [[name, args, "compose"]]);
-    } catch (error) {
-      if (error instanceof z.ZodError) throw failure("invalidResponse");
-      throw error;
-    }
-    const response = result.methodResponses.find((entry) => entry[2] === "compose");
-    if (!response) throw failure("invalidResponse");
-    if (response[0] === "error") {
-      const code = response[1].type;
-      if (code === "serverFail" || code === "serverUnavailable") throw failure("unavailable", 503);
-      throw failure(typeof code === "string" && safeCodes.has(code) ? code : "rejected", 400);
-    }
-    if (response[0] !== name) throw failure("invalidResponse");
-    return response[1];
-  }
+export function createSubmissionClient(call: Call, failure: Failure) {
+  const read = <T>(schema: z.ZodType<T>, value: unknown) => readValue(schema, value, failure);
+  const method = createMethodCaller(call, failure);
   function created(result: Record<string, Json>) {
     const parsed = read(
       z.object({
@@ -101,7 +65,7 @@ export function createSubmissionClient(
       result,
     );
     const error = parsed.notCreated?.item;
-    if (error) throw failure(safeCodes.has(error.type) ? error.type : "rejected", 400);
+    if (error) throw methodError(failure, error.type);
     if (!parsed.created?.item) throw failure("invalidResponse");
     return { id: parsed.created.item.id, state: parsed.newState };
   }

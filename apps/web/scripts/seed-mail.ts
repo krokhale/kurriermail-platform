@@ -2,10 +2,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { users } from "@kurrier/db/schema";
 import { workspaceMembers, workspaces } from "@kurrier/workspaces";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { closeProductDatabase, productDatabase } from "../lib/helpers/database";
 import { engineClient } from "../lib/helpers/engine/client";
-import { listMailboxes, method } from "../lib/helpers/mail/data";
+import { listMailboxes } from "../lib/helpers/mail/data";
 
 const db = productDatabase();
 const [record] = await db
@@ -116,21 +115,16 @@ try {
         "utf8",
       );
       const upload = await engine.mail.upload(actor, session, accountId, mime);
-      const result = await method(engine, actor, session, "Email/import", {
-        accountId,
-        emails: {
-          sample: {
-            blobId: upload.blobId,
-            mailboxIds: { [folder.id]: true },
-            keywords: sample.seen ? { $seen: true } : {},
-            receivedAt: date.toISOString(),
-          },
+      const result = await engine.mail.importMessages(actor, session, accountId, {
+        sample: {
+          blobId: upload.blobId,
+          mailboxIds: { [folder.id]: true },
+          keywords: sample.seen ? { $seen: true } : {},
+          receivedAt: date.toISOString(),
         },
       });
-      const parsed = z
-        .object({ created: z.object({ sample: z.object({ id: z.string() }) }) })
-        .parse(result);
-      manifest[marker] = parsed.created.sample.id;
+      if (!result.created?.sample) throw Error("Synthetic mail import rejected");
+      manifest[marker] = result.created.sample.id;
       imported++;
       await writeFile(manifestPath, JSON.stringify(manifest), { mode: 0o600 });
     }

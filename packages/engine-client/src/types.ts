@@ -31,4 +31,6 @@ export type JmapResponse = {
 };
 export const JMAP_CORE = "urn:ietf:params:jmap:core";
 export const JMAP_MAIL = "urn:ietf:params:jmap:mail";
+export const JMAP_SUBMISSION = "urn:ietf:params:jmap:submission";
+export const JMAP_VACATION = "urn:ietf:params:jmap:vacationresponse";
 export const JMAP_PREVIEW = "urn:kurriermail:params:jmap:mail-preview";

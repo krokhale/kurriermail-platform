@@ -2,12 +2,13 @@ import { type KeyObject, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { createDavClient, type RequestOptions } from "./dav";
+import { requestCapabilities } from "./capabilities";
 import { readStateChanges } from "./events";
+import { createMailClient } from "./mail";
 import { createSubmissionClient } from "./submission";
 import {
   type Actor,
   type Grant,
-  JMAP_CORE,
   JMAP_MAIL,
   JMAP_PREVIEW,
   type JmapResponse,
@@ -19,6 +20,7 @@ import {
 
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
 export type { DraftInput, Identity, Submission } from "./submission";
+export type { Mailbox, Email, MailChanges, MessageQuery, MessagePatch } from "./mail";
 export * from "./types";
 
 const uuid = z.uuid();
@@ -389,24 +391,11 @@ export function createEngineClient(config: EngineConfig) {
     current: JmapSession,
     calls: MethodCall[],
   ): Promise<JmapResponse> {
-    const capability = current.capabilities[JMAP_MAIL]
-      ? JMAP_MAIL
-      : current.capabilities[JMAP_PREVIEW]
-        ? JMAP_PREVIEW
-        : undefined;
-    const preview = z
-      .object({ supportedMethods: z.array(z.string()) })
-      .safeParse(current.capabilities[JMAP_PREVIEW]);
-    for (const [method] of calls) {
-      if (method === "Core/echo") continue;
-      if (
-        !capability ||
-        (capability === JMAP_PREVIEW &&
-          (!preview.success || !preview.data.supportedMethods.includes(method)))
-      )
-        throw new EngineError("unsupportedCapability");
-    }
-    const using = [JMAP_CORE, ...(capability ? [capability] : [])];
+    const using = requestCapabilities(
+      current,
+      calls,
+      () => new EngineError("unsupportedCapability"),
+    );
     const body = await request(current.apiUrl, {
       actor,
       method: "POST",
@@ -561,6 +550,7 @@ export function createEngineClient(config: EngineConfig) {
       upload,
       download,
       subscribe,
+      ...createMailClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
     },
     dav: createDavClient(request),

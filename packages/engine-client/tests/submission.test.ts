@@ -30,7 +30,7 @@ test("HTTP-success JMAP rejection is never accepted as sending; malformed/server
   ] as const) {
     const client = createSubmissionClient(
       async () => ({
-        methodResponses: [[name, value, "compose"]] as MethodCall[],
+        methodResponses: [[name, value, "request"]] as MethodCall[],
         sessionState: "state",
       }),
       (code, status) => new EngineError(code, status),
