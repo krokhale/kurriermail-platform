@@ -1,5 +1,7 @@
 # mail-engine
 
+Hosted monorepo work starts with the [PostgreSQL/API development guide](../../docs/engine/README.md). The instructions and native results below describe the imported SQLite prototype; they do not establish hosted PostgreSQL protocol parity.
+
 Independent Rust IMAP/SMTP/CalDAV/CardDAV service under development, with Kurrier Mail as its first planned application consumer. Native local checks cover Apple Mail, Calendar and Contacts, Thunderbird, and Outlook for Mac; see the multi-client qualification below. It is not a production replacement.
 
 [Project roadmap](https://github.com/krokhale/mail-engine/issues/1) · [Architecture](docs/architecture.md) · [Current support and limits](docs/support.md) · [Client compatibility](docs/client-compatibility.md) · [Multi-client cases and qualification](docs/multi-client-compatibility.md) · [Native client limitations](docs/client-limitations.md) · [Storage](docs/storage.md) · [Backup/recovery](docs/backup.md) · [Dependencies](docs/dependencies.md) · [Kurrier integration](docs/kurrier-integration.md) · [DAV support/setup](docs/dav.md) · [DAV direction and business context](docs/dav-direction.md) · [Production gates](docs/production-readiness.md)

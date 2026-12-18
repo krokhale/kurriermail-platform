@@ -17,3 +17,5 @@ pub mod dav_query;
 pub mod dav_recurrence;
 
 pub mod recovery;
+
+pub mod hosted;
