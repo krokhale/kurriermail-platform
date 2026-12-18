@@ -74,6 +74,7 @@ pub struct Claims {
     pub actor_issuer: Option<String>,
     pub tenant_id: Option<Uuid>,
 }
+#[derive(Clone)]
 pub struct Verified {
     pub kind: TokenKind,
     pub claims: Claims,
@@ -147,7 +148,7 @@ impl Authenticator {
             || claims.exp <= claims.iat
             || claims.exp.saturating_sub(claims.iat) > 60
             || claims.iat > now + 5
-            || claims.exp < now - 5
+            || claims.exp <= now - 5
             || claims.nbf.is_some_and(|t| t > now + 5)
         {
             return Err(fail());

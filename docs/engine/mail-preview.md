@@ -37,3 +37,5 @@ The preview regression adds exact Unicode byte/decoded-body checks, private-uplo
 The hosted runtime has no SMTP Internet transport, inbound SES, native PostgreSQL IMAP/SMTP/DAV adapters, provider-domain readiness, scheduling, public listener or PostgreSQL backup/restore command yet. The existing backup CLI still targets the imported SQLite profile. Device credential records are implemented, but this preview does not claim external-client authentication works against the new metadata. No production migration or deployment is implied.
 
 The [committed mail-preview evidence](evidence-mail-preview-2026-12-18.json) records fourteen passing real PostgreSQL cases on each HTTP and verified-TLS transport, 33 imported Rust tests and warnings-denied Clippy with exact source/log hashes. The running application fixture is separately pinned; browser mail-tab evidence belongs to the application lead.
+
+The later [live-update preview](live-updates.md) advertises events after its own connected-stream and expiry checks; older fourteen-case evidence remains attached to its original source.

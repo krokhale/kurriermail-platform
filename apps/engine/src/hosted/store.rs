@@ -21,6 +21,7 @@ pub struct Kernel {
     pub blobs: Arc<dyn crate::blob::BlobStorage>,
     pub object_slots: Arc<tokio::sync::Semaphore>,
     pub transfer_slots: Arc<tokio::sync::Semaphore>,
+    pub event_slots: Arc<tokio::sync::Semaphore>,
 }
 #[derive(Clone)]
 pub struct Actor {
@@ -207,6 +208,7 @@ impl Kernel {
             blobs,
             object_slots: Arc::new(tokio::sync::Semaphore::new(4)),
             transfer_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+            event_slots: Arc::new(tokio::sync::Semaphore::new(8)),
         })
     }
     async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {
