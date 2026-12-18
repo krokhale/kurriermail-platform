@@ -2,6 +2,8 @@
 pub mod auth;
 pub mod client_auth;
 pub mod content;
+pub mod dav;
+mod dav_content;
 pub mod error;
 pub mod events;
 pub mod http;

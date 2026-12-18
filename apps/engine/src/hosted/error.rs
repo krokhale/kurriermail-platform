@@ -43,7 +43,7 @@ impl ApiError {
         }
     }
     pub fn body(&self) -> Value {
-        json!({"error":{"code":self.code,"message":match self.code {"invalidRequest"=>"Invalid request","unauthenticated"=>"Authentication required","forbidden"=>"Permission denied","notFound"=>"Resource not found","conflict"=>"Resource conflict","idempotencyConflict"=>"Idempotency key has different intent","tooLarge"=>"Request exceeds limit",_=>"Service unavailable"}}})
+        json!({"error":{"code":self.code,"message":match self.code {"invalidRequest"=>"Invalid request","invalidData"=>"Invalid resource data","preconditionFailed"=>"Resource condition is missing or stale","unsupportedEdit"=>"Resource requires a supported editor or exact raw replacement","tooManyOccurrences"=>"Calendar window exceeds occurrence limit","unauthenticated"=>"Authentication required","forbidden"=>"Permission denied","notFound"=>"Resource not found","conflict"=>"Resource conflict","idempotencyConflict"=>"Idempotency key has different intent","tooLarge"=>"Request exceeds limit",_=>"Service unavailable"}}})
     }
 }
 impl From<sqlx::Error> for ApiError {

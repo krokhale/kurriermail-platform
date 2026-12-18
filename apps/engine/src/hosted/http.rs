@@ -158,7 +158,89 @@ impl Service {
             }
             return Err(ApiError::not_found());
         }
+        if request.uri().path().starts_with("/dav/v1/") {
+            return self.handle_dav(request).await;
+        }
         self.handle(request).await.map(|value| response(200, value))
+    }
+    async fn handle_dav(&self, request: Request<Incoming>) -> ApiResult<Response<Body>> {
+        let _transfer = self
+            .kernel
+            .transfer_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| ApiError {
+                status: 429,
+                code: "rateLimited",
+            })?;
+        let path = request.uri().path().to_owned();
+        let method = request.method().as_str().to_owned();
+        let query = request.uri().query().map(str::to_owned);
+        let bearer = request
+            .headers()
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.strip_prefix("Bearer "))
+            .ok_or_else(ApiError::unauthenticated)?;
+        let verified = self.auth.verify(bearer, TokenKind::Delegation)?;
+
+        let actor = self.kernel.actor(&verified).await?;
+        let conditions = super::dav::Conditions {
+            matching: request
+                .headers()
+                .get(header::IF_MATCH)
+                .map(|v| {
+                    v.to_str()
+                        .map(str::to_owned)
+                        .map_err(|_| ApiError::invalid())
+                })
+                .transpose()?,
+            absent: request
+                .headers()
+                .get(header::IF_NONE_MATCH)
+                .map(|v| {
+                    v.to_str()
+                        .map(str::to_owned)
+                        .map_err(|_| ApiError::invalid())
+                })
+                .transpose()?,
+        };
+        let body = if matches!(method.as_str(), "PUT" | "PATCH") {
+            if request
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .is_none_or(|s| s.split(';').next().map(str::trim) != Some("application/json"))
+            {
+                return Err(ApiError::invalid());
+            }
+            let bytes = tokio::time::timeout(
+                Duration::from_secs(15),
+                Limited::new(request.into_body(), 1024 * 1024).collect(),
+            )
+            .await
+            .map_err(|_| ApiError::invalid())?
+            .map_err(|_| ApiError {
+                status: 413,
+                code: "tooLarge",
+            })?
+            .to_bytes();
+            serde_json::from_slice(&bytes).map_err(|_| ApiError::invalid())?
+        } else {
+            Value::Null
+        };
+        let (status, value) = self
+            .kernel
+            .dav_request(
+                &actor,
+                &method,
+                (&path, query.as_deref()),
+                conditions,
+                body,
+                &self.origin,
+            )
+            .await?;
+        Ok(response(status, value))
     }
     async fn handle(&self, request: Request<Incoming>) -> ApiResult<Value> {
         let path = request.uri().path().to_owned();
@@ -250,7 +332,7 @@ impl Service {
         let _=hyper::server::conn::http1::Builder::new().max_headers(32).max_buf_size(32768).serve_connection(TokioIo::new(stream),service_fn(move|request|{
             let service=service.clone();async move {
                 let started=Instant::now();let diagnostic=Uuid::new_v4();
-                let operation=if request.uri().path().starts_with("/v1/") {"engine.management"} else if request.uri().path()=="/health" {"engine.health"} else {"engine.jmap"};
+                let operation=if request.uri().path().starts_with("/v1/") {"engine.management"} else if request.uri().path()=="/health" {"engine.health"} else if request.uri().path().starts_with("/dav/v1/") {"engine.dav"} else {"engine.jmap"};
                 let result=match service.dispatch(request).await {Ok(value)=>value,Err(error)=>response(error.status,error.body())};let status=result.status().as_u16();
                 let outcome=if status<400 {"succeeded"} else if status<500 {"rejected"} else {"failed"};
                 tracing::info!(event="engine.http.completed",operation,outcome,status,duration_ms=started.elapsed().as_millis() as u64,diagnostic=%diagnostic);

@@ -36,3 +36,8 @@ The [PostgreSQL mail preview](mail-preview.md) adds real shared mail read/import
 [Recovery and membership hardening](recovery-hardening.md) defines removal/rejoin,
 guarded import batches and the credential verification kernel. Its real PostgreSQL
 probes run explicitly in addition to the ordinary Rust suite.
+
+The [hosted Contacts/Calendar preview](dav-preview-contract.md) adds canonical
+RFC resources, explicit collection grants, conditional edits, durable changes and
+bounded recurrence windows. Its PostgreSQL HTTP/TLS evidence does not qualify
+native Apple/Thunderbird DAV access against the hosted runtime.
