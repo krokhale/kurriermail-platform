@@ -332,3 +332,7 @@ retry mail. No production migration or existing user-preview upgrade is implied.
 [Provider checkpoint evidence](evidence-provider-2026-12-19.json) records the
 explicit PostgreSQL fault-state and real S3 arrival probes, separately from
 ordinary tests, HTTP/TLS regressions and pending real SES journeys.
+
+Recipient fact timestamps preserve subsecond precision; same-second delay and
+recovery must retain their true order. [Final bounded development evidence](evidence-provider-final-2026-12-19.json)
+records that regression and the fresh real SES send/reply continuity proof.
