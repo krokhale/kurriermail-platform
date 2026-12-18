@@ -1,8 +1,10 @@
+pub mod aws_storage;
 pub mod backup;
 pub mod blob;
 pub mod imap;
 pub mod mailbox;
 pub mod mime;
+pub mod object;
 pub mod smtp;
 pub mod store;
 

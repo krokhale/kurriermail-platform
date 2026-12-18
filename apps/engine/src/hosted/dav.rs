@@ -166,22 +166,7 @@ impl Kernel {
         Ok(row)
     }
     async fn dav_blob(&self, hash: String) -> ApiResult<Vec<u8>> {
-        let permit = self
-            .object_slots
-            .clone()
-            .acquire_owned()
-            .await
-            .map_err(|_| ApiError::unavailable())?;
-        let blobs = self.blobs.clone();
-        tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            blobs
-                .load(&hash)
-                .map_err(|_| ApiError::unavailable())?
-                .ok_or_else(ApiError::unavailable)
-        })
-        .await
-        .map_err(|_| ApiError::unavailable())?
+        self.load_bytes(hash).await
     }
     async fn dav_change(
         tx: &mut Tx<'_>,
@@ -357,6 +342,7 @@ impl Kernel {
         let rows=sqlx::query("SELECT * FROM engine_dav_objects WHERE collection_id=$1 AND id>$2 AND NOT deleted ORDER BY id LIMIT $3").bind(id).bind(cursor).bind(limit+1).fetch_all(&mut *tx).await?;
         let more = rows.len() > limit as usize;
         let rows = &rows[..rows.len().min(limit as usize)];
+        tx.commit().await?;
         let mut list = Vec::new();
         let mut count = 0;
         for row in rows {
@@ -391,6 +377,8 @@ impl Kernel {
             list.push(value);
         }
         let value = json!({"collectionId":id,"state":state(id,c.get("change_state")),"list":list,"nextCursor":if more{rows.last().map(|r|r.get::<Uuid,_>("id"))}else{None}});
+        let mut tx = self.pool.begin().await?;
+        self.lock_dav(&mut tx, actor, id, false).await?;
         tx.commit().await?;
         Ok(value)
     }
@@ -465,8 +453,11 @@ impl Kernel {
         if method == "GET" {
             let r = row.ok_or_else(ApiError::not_found)?;
             let mut value = object(&r, &kind);
+            tx.commit().await?;
             let bytes = self.dav_blob(r.get("blob_hash")).await?;
             value["data"] = json!(String::from_utf8(bytes).map_err(|_| ApiError::unavailable())?);
+            let mut tx = self.pool.begin().await?;
+            self.lock_dav(&mut tx, actor, cid, false).await?;
             tx.commit().await?;
             return Ok((200, json!({"object":value})));
         }
@@ -488,13 +479,13 @@ impl Kernel {
             tx.commit().await?;
             return Ok((200, json!({"deleted":true,"id":id,"state":state(cid,n)})));
         }
+        tx.commit().await?;
         let old = if let Some(row) = &row {
             Some(self.dav_blob(row.get("blob_hash")).await?)
         } else {
             None
         };
-        // Expensive RFC parsing and object work precede the actual guarded write.
-        tx.commit().await?;
+        // Remote reads, RFC parsing and publication precede the guarded write.
         let permit = self
             .object_slots
             .clone()
