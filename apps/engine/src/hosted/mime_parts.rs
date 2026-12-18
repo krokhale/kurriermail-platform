@@ -435,6 +435,32 @@ mod tests {
         assert_eq!(extract(raw, "1").unwrap().0, "café".as_bytes());
     }
     #[test]
+    fn nested_alternative_and_related_keep_paths_and_inline_bytes() {
+        let raw = b"Content-Type: multipart/related; boundary=x\r\n\r\n--x\r\nContent-Type: multipart/alternative; boundary=y\r\n\r\n--y\r\nContent-Type: text/plain\r\n\r\nplain\r\n--y\r\nContent-Type: text/html\r\n\r\n<p>html<img src=cid:picture@example.invalid></p>\r\n--y--\r\n--x\r\nContent-Type: image/png\r\nContent-Disposition: inline; filename=picture.png\r\nContent-ID: <picture@example.invalid>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--x--\r\n";
+        let email = Uuid::new_v4();
+        let view = inspect(
+            raw,
+            email,
+            Fetch {
+                text: true,
+                html: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(view.text[0]["partId"], "1.1.1");
+        assert_eq!(view.html[0]["partId"], "1.1.2");
+        assert_eq!(view.values["1.1.1"]["value"], "plain");
+        assert_eq!(
+            view.values["1.1.2"]["value"],
+            "<p>html<img src=cid:picture@example.invalid></p>"
+        );
+        assert_eq!(view.attachments[0]["blobId"], blob_id(email, "1.2"));
+        assert_eq!(view.attachments[0]["cid"], "picture@example.invalid");
+        assert_eq!(extract(raw, "1.2").unwrap().0, [0, 1, 2]);
+        assert!(extract(raw, "1.1").is_err());
+    }
+    #[test]
     fn body_values_normalize_crlf_while_download_preserves_octets() {
         for label in ["utf-8", "unknown-label"] {
             let raw =
