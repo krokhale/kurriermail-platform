@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { EngineError } from "@kurrier/engine";
 import { engineClient } from "../lib/helpers/engine/client";
+import { readSelectedEmail } from "../lib/helpers/mail/data";
 
 // Isolated canonical import/read only: this journey never submits a message.
 test("real SDK MIME reads preserve bytes, decoded parts and current shared access", async () => {
@@ -131,6 +132,27 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
       fetchTextBodyValues: true,
     });
     assert.equal(selected.list[0]?.bodyValues["1.1"]?.value, "Synthetic café body.\nSecond line.");
+    const broken = Buffer.from(
+      "Subject: Synthetic unreadable body\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\n!!!",
+    );
+    const brokenUpload = await engine.mail.upload(alice.actor, session, account, broken);
+    const brokenResult = await engine.mail.importMessages(alice.actor, session, account, {
+      broken: { blobId: brokenUpload.blobId, mailboxIds: { [inbox.id]: true } },
+    });
+    const brokenEmail = brokenResult.created?.broken;
+    assert(brokenEmail);
+    const fallback = await readSelectedEmail(engine, alice.actor, session, account, brokenEmail.id);
+    assert.equal(fallback.selected?.subject, "Synthetic unreadable body");
+    assert.equal(fallback.content, null);
+    assert.equal(fallback.bodyUnavailable, true);
+    assert.deepEqual(
+      Buffer.from(
+        await (
+          await engine.mail.download(alice.actor, session, account, brokenEmail.blobId)
+        ).arrayBuffer(),
+      ),
+      broken,
+    );
     const structure = (
       await engine.mail.getMessageStructure(alice.actor, session, account, first.id, true)
     ).list[0]?.bodyStructure;
