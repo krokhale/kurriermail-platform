@@ -32,3 +32,7 @@ The [first foundation evidence](evidence-foundation-2026-12-18.json) records eig
 The [PostgreSQL mail preview](mail-preview.md) adds real shared mail read/import/raw download, flags/moves/deletes, folders and durable changes behind the explicit preview capability. Its independent HTTP/TLS evidence is recorded separately from the first Session-only milestone.
 
 [Preview live updates](live-updates.md) add bounded expiring state hints with durable reconnect and connected-user revocation. [Sixteen-case HTTP/TLS evidence](evidence-events-2026-12-18.json) is distinct from application/browser and native-client qualification.
+
+[Recovery and membership hardening](recovery-hardening.md) defines removal/rejoin,
+guarded import batches and the credential verification kernel. Its real PostgreSQL
+probes run explicitly in addition to the ordinary Rust suite.

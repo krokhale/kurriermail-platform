@@ -20,6 +20,9 @@ fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
         code: "invalidEmail",
     })?;
     let mut metadata = Map::new();
+    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
+        metadata.insert(field.to_owned(), Value::Null);
+    }
     for (field, header) in [
         ("subject", "Subject"),
         ("messageId", "Message-ID"),

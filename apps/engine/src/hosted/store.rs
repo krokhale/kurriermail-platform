@@ -22,6 +22,7 @@ pub struct Kernel {
     pub object_slots: Arc<tokio::sync::Semaphore>,
     pub transfer_slots: Arc<tokio::sync::Semaphore>,
     pub event_slots: Arc<tokio::sync::Semaphore>,
+    pub auth_slots: Arc<tokio::sync::Semaphore>,
 }
 #[derive(Clone)]
 pub struct Actor {
@@ -209,6 +210,7 @@ impl Kernel {
             object_slots: Arc::new(tokio::sync::Semaphore::new(4)),
             transfer_slots: Arc::new(tokio::sync::Semaphore::new(4)),
             event_slots: Arc::new(tokio::sync::Semaphore::new(8)),
+            auth_slots: Arc::new(tokio::sync::Semaphore::new(4)),
         })
     }
     async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {
@@ -339,6 +341,17 @@ impl Kernel {
                 self.principal(&mut tx, principal).await?;
                 let resource:Value=sqlx::query_scalar("INSERT INTO engine_members(tenant_id,principal_id,application,active) VALUES($1,$2,$3,$4) ON CONFLICT(tenant_id,principal_id) DO UPDATE SET active=EXCLUDED.active,version=engine_members.version+1 RETURNING jsonb_build_object('id',principal_id,'tenantId',tenant_id,'principalId',principal_id,'active',active,'version',version)")
                     .bind(tenant).bind(principal).bind(&self.application).bind(v.active).fetch_one(&mut *tx).await?;
+                if !v.active {
+                    sqlx::query(
+                        "DELETE FROM engine_send_as WHERE tenant_id=$1 AND principal_id=$2",
+                    )
+                    .bind(tenant)
+                    .bind(principal)
+                    .execute(&mut *tx)
+                    .await?;
+                    sqlx::query("UPDATE engine_grants SET can_read=false,can_modify=false,version=version+1 WHERE tenant_id=$1 AND principal_id=$2 AND (can_read OR can_modify)").bind(tenant).bind(principal).execute(&mut *tx).await?;
+                    sqlx::query("UPDATE engine_credentials SET active=false,version=version+1 WHERE tenant_id=$1 AND principal_id=$2 AND active").bind(tenant).bind(principal).execute(&mut *tx).await?;
+                }
                 (resource, Some(tenant), "member.upsert")
             }
             Mutation::Account(tenant, external, v) => {
