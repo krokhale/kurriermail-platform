@@ -19,6 +19,17 @@ qualify persistent-volume failure or production disaster recovery. Existing
 filesystem/S3 blob interfaces are reusable, but selecting a production store and
 moving backend identity require an explicit data migration/recovery plan.
 
+PostgreSQL currently also stores a derived MIME projection in engine_emails.parsed,
+including up to65,536 decoded UTF-8 body bytes per logical Email, in addition to
+header/part metadata. Canonical raw MIME and attachment payloads remain in the
+blob store, but the body cache can materially grow metadata storage. Copies in
+different accounts have separate projections; shared users of one account share
+the same Email row. Measure representative row/index sizes and read workloads
+before claiming storage-scale readiness. On-demand decoding or an external
+derived cache are options to evaluate, not implemented alternatives. The current
+blob interface buffers bounded objects (maximum16MiB with concurrency gates);
+streaming storage/attachment interfaces remain part of the target architecture.
+
 An internal hosted pilot needs one coherent configured runtime: paid workspace
 provisioning, explicit account assignments, verified users, actual receive/read/
 draft/send/status/revoke journeys and observable recovery. Sent means the engine
