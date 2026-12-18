@@ -95,9 +95,11 @@ same production output. Actual browser checks are recorded separately from build
 and unit/integration tests; no placeholder end-to-end test command is provided.
 
 The compose editor requires an explicit per-address Send-as grant in addition to
-Read/Modify. The named Bob demo currently has no Send-as grant. Its proposed guarded
-fixture (`apps/web/scripts/seed-compose.ts`) is prepared for review but has not run:
-automatic approval review requires specific maintainer permission for that change.
-Do not bypass that pending decision. Compose's real SDK tests use their own isolated
-synthetic tenants. Only within-workspace delivery is supported; no SES or external
-recipient mail is sent.
+Read/Modify. With the named Bob walkthrough fixture present, the guarded
+`apps/web/scripts/seed-compose.ts` assigns Support Send-as through the product
+operation queue. It requires the named synthetic workspace, active paid development
+eligibility and synchronized membership; it is intended for the selected local demo.
+This fixture was run after the maintainer explicitly approved that grant. Desktop
+and phone browser save/edit/send/recovery checks passed against the actual engine.
+Compose's SDK tests use their own isolated synthetic tenants. Only within-workspace
+delivery is supported; no SES or external recipient mail is sent.

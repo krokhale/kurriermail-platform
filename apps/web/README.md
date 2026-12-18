@@ -94,7 +94,18 @@ the SDK can upload octet-stream attachments separately for supported engine draf
 The real SDK integration test passes Send-as denial, save/replay, conditional
 replacement, old-ID removal, submission replay, terminal internal delivery,
 exactly one To+Bcc recipient copy, stripped recipient Bcc and rejected external
-recipients preserving Drafts. The browser confirms both disabled Compose and direct
-route denial for Bob without Send-as. Positive compose browser qualification is
-pending specific permission to extend the synthetic Bob/Support grant. The automatic
-approval reviewer rejected that runtime permission change; no workaround was used.
+recipients preserving Drafts. The browser first confirmed disabled Compose and
+route denial without Send-as. After the maintainer-approved local Support grant,
+Bob completed desktop draft creation, replacement navigation, reload persistence,
+Unicode body/Bcc retention and sending. Unsaved changes disabled Send. Sent and the
+recipient Support Inbox each retained exactly one copy after reload; Drafts was
+empty after sending.
+
+At390px, sending a saved draft without recipients showed the expected rejection
+and retained editable fields. Adding a recipient and saving a replacement recovered
+successfully. The phone status screen visibly changed from Queued to Delivered
+through automatic polling, without manual refresh. Both journeys exercised
+application source `fdc06ea` against reviewed engine `eeffa62`; no runtime source
+change was needed. Current Next diagnostics report no compilation, configuration
+or session errors. Synthetic screenshots remain outside Git; publishing them on
+the PR is still a readiness requirement.
