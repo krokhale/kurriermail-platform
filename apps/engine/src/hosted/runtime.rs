@@ -45,29 +45,50 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     {
         return Err(ApiError::invalid());
     }
-    let data = PathBuf::from(config("MAIL_ENGINE_DATA")?);
-    let blobs = crate::blob::configured(&data).map_err(|_| ApiError::unavailable())?;
-    let storage_identity = if env::var("MAIL_ENGINE_BLOB_BACKEND")
-        .as_deref()
-        .unwrap_or("filesystem")
-        == "filesystem"
-    {
-        use sha2::{Digest, Sha256};
-        let canonical = fs::canonicalize(data.join("blobs")).map_err(|_| ApiError::invalid())?;
-        format!(
-            "filesystem-v2:{:x}",
-            Sha256::digest(canonical.as_os_str().as_encoded_bytes())
+    if env::var_os("KURRIER_ENGINE_SES_CONFIG").is_some() {
+        return Err(ApiError::invalid());
+    }
+    let kernel = if let Some(path) = env::var_os("KURRIER_ENGINE_OBJECT_CONFIG") {
+        let objects = crate::aws_storage::S3Objects::connect(
+            crate::aws_storage::Config::read(&PathBuf::from(path))
+                .map_err(|_| ApiError::invalid())?,
         )
+        .await
+        .map_err(|_| ApiError::unavailable())?;
+        let identity = objects.identity();
+        Kernel::connect_objects(
+            database.trim(),
+            auth.application.clone(),
+            Arc::new(objects),
+            identity,
+        )
+        .await?
     } else {
-        blobs.identity()
+        let data = PathBuf::from(config("MAIL_ENGINE_DATA")?);
+        let blobs = crate::blob::configured(&data).map_err(|_| ApiError::unavailable())?;
+        let storage_identity = if env::var("MAIL_ENGINE_BLOB_BACKEND")
+            .as_deref()
+            .unwrap_or("filesystem")
+            == "filesystem"
+        {
+            use sha2::{Digest, Sha256};
+            let canonical =
+                fs::canonicalize(data.join("blobs")).map_err(|_| ApiError::invalid())?;
+            format!(
+                "filesystem-v2:{:x}",
+                Sha256::digest(canonical.as_os_str().as_encoded_bytes())
+            )
+        } else {
+            blobs.identity()
+        };
+        Kernel::connect(
+            database.trim(),
+            auth.application.clone(),
+            Arc::from(blobs),
+            storage_identity,
+        )
+        .await?
     };
-    let kernel = Kernel::connect(
-        database.trim(),
-        auth.application.clone(),
-        Arc::from(blobs),
-        storage_identity,
-    )
-    .await?;
     let service = Arc::new(Service {
         kernel,
         auth,

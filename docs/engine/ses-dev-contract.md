@@ -216,6 +216,12 @@ its RFC semantics are separately implemented:
 }
 ```
 
+`recipientResults` contains every normalized accepted envelope recipient from
+queue acceptance onward, with null facts until evidence arrives. It never contains
+non-envelope recipients. Feedback updates only matching entries; an unknown
+recipient is retained as a conflict, not appended to the accepted envelope. Pending
+recipients remain visible even when another recipient already has a delivery issue.
+
 `delivered` requires positive provider SMTP-acceptance facts for every envelope
 recipient and no negative fact; it never means a human read the message. Any later
 bounce/complaint/reject fact produces deliveryIssue while retaining prior positive

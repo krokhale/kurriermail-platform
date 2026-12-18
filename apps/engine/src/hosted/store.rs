@@ -18,7 +18,7 @@ use uuid::Uuid;
 pub struct Kernel {
     pub pool: PgPool,
     pub application: String,
-    pub blobs: Arc<dyn crate::blob::BlobStorage>,
+    pub blobs: Arc<dyn crate::object::ObjectStore>,
     pub object_slots: Arc<tokio::sync::Semaphore>,
     pub transfer_slots: Arc<tokio::sync::Semaphore>,
     pub event_slots: Arc<tokio::sync::Semaphore>,
@@ -197,6 +197,20 @@ impl Kernel {
         url: &str,
         application: String,
         blobs: Arc<dyn crate::blob::BlobStorage>,
+        storage_identity: String,
+    ) -> ApiResult<Self> {
+        Self::connect_objects(
+            url,
+            application,
+            Arc::new(crate::object::BlockingObjects(blobs)),
+            storage_identity,
+        )
+        .await
+    }
+    pub async fn connect_objects(
+        url: &str,
+        application: String,
+        blobs: Arc<dyn crate::object::ObjectStore>,
         storage_identity: String,
     ) -> ApiResult<Self> {
         let pool = PgPoolOptions::new()

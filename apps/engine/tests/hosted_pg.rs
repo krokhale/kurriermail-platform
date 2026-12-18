@@ -395,7 +395,7 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
     kernel
         .email_set(
             &actor,
-            json!({"accountId":account,"update":{email:{"keywords/$seen":true}}}),
+            json!({"accountId":account,"update":{email.clone():{"keywords/$seen":true}}}),
         )
         .await?;
     drop(release);
@@ -406,6 +406,36 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         .fetch_one(&kernel.pool)
         .await?;
     assert_eq!(count, 1);
+    // A slow object read must not hold tenant locks or return data after revocation.
+    gate.armed.store(false, Ordering::SeqCst);
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let read_release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let owned_kernel = kernel.clone();
+    let owned_actor = actor.clone();
+    let download = tokio::spawn(async move {
+        owned_kernel
+            .download(&owned_actor, account, &format!("e_{email}"))
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        put(
+            &kernel,
+            &management,
+            &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+            json!({"read":false,"modify":false,"sendAsAddressIds":[]}),
+        ),
+    )
+    .await??;
+    drop(read_release);
+    let read_result = tokio::time::timeout(std::time::Duration::from_secs(5), download).await??;
+    assert!(read_result.is_err_and(|e| e.code == "notFound"));
     kernel.pool.close().await;
     Ok(())
 }
