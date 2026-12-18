@@ -1,8 +1,20 @@
 # Provider transition reference
 
-The local hosted preview uses filesystem blobs and internal delivery. No AWS or
-DNS resource has been created or changed for this integration. This inventory
-guides the next selected provider slice; it does not define an implemented API.
+The user-facing local preview still uses filesystem blobs and internal delivery.
+Dedicated eu-west-1 development resources have now been created and checked in
+[infrastructure PR9](https://github.com/krokhale/kurriermail-platform/pull/9): private
+permanent/arrival S3 buckets, SES identity/configuration/receipt rule and separate
+inbound/feedback queues. The dedicated `engine-dev.kurriermail.com` identity is
+verified, with its own DKIM/MX records and active regional receiving rule. Existing
+us-east-1 routing and unrelated DNS records were preserved. The resource evidence
+does not qualify an engine mail flow: actual SES sending/receiving and canonical
+S3 storage remain pending the separate provider fixture.
+
+The agreed [engine provider contract](engine/ses-dev-contract.md) owns configuration,
+durable attempts/receipts, recipient outcomes and uncertainty. The SDK/UI status
+integration is tracked in [PR10](https://github.com/krokhale/kurriermail-platform/pull/10).
+Provider implementation remains separate from resource creation and the running
+preview; no merge, production deployment or existing-store cutover has occurred.
 
 ## Useful old-product sources
 
@@ -43,14 +55,15 @@ not qualify a future SES implementation.
 
 ## Next complete acceptance journey
 
-Use separately named dev resources and synthetic verified participants. Prove
+Use the separately named dev resources, a new engine database/store and the agreed
+dev-domain/simulator recipient allowlist. Prove
 domain ownership/readiness, create and assign an address, ingest provider-received
 bytes into canonical engine storage, read them through the web SDK, enqueue an
 authorized send and reconcile provider status. Repeat inbound notifications and
 restart workers to check for duplicate deliveries. Exercise shared-user revocation
 and preserve the other member's access.
 
-Permanent object-store selection, existing-byte migration/restore and CloudFront's
-purpose remain explicit decisions. Native IMAP/SMTP/DAV qualification additionally
+The selected first permanent backend is S3 in the new fixture; existing-byte
+migration/restore and CloudFront's purpose remain explicit decisions. Native IMAP/SMTP/DAV qualification additionally
 requires the PostgreSQL protocol ports described in
 [engine rollout status](engine/rollout-status.md).

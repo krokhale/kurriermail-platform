@@ -87,11 +87,18 @@ Complex imported resources remain view-only; unknown fields are retained. Change
 polling refreshes ordinary views and offers a refresh hint while editors are open.
 Hosted native DAV protocol adapters, scheduling and DAV push are not implemented.
 
-SES submission/receiving, DNS readiness, durable provider jobs, permanent S3 storage,
-CloudFront's purpose, external-client hosted parity, production billing, quotas,
-customer migration and cutover remain open implementation/acceptance work. AWS
-adapters stay outside core; dedicated labelled dev resources may be created within
-the selected scope. No production credentials or existing customer resources are reused.
+Dedicated eu-west-1 dev resources and `engine-dev.kurriermail.com` DNS/SES readiness
+are verified. Actual SES submission/receiving, durable provider jobs and canonical
+S3 storage remain under implementation and qualification in a new fixture. Its
+SES transport is explicitly bound to one tenant and dev-domain/simulator recipients;
+the existing user-facing filesystem/internal fixture is unchanged. The SDK and
+delivery reader distinguish provider acceptance, recipient SMTP acceptance,
+partial issues and uncertain acceptance without automatically resending.
+
+General tenant domain provisioning, CloudFront's purpose, external-client hosted
+parity, production billing, quotas, customer migration and cutover remain open.
+AWS adapters stay outside core; production credentials and existing customer
+resources are not reused.
 
 The [provider transition reference](provider-transition.md) maps useful old-product
 SES/storage code to new owners and records the next isolated acceptance journey.
