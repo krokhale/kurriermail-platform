@@ -52,7 +52,26 @@ terminal deliveries and exactly one recipient copy of each reply. Next diagnosti
 reported zero compilation, configuration or session errors. Screenshots are retained
 outside Git; PR publication/render verification remains an explicit draft gate.
 
-The remaining RFC operations continue against the coverage matrix.
+The query checkpoint adds bounded header/boolean/thread predicates, anchors and
+signed positions. Result-reference batches and request-level createdIds are exposed
+without discarding partial or implicit responses. Independent exact-source engine
+checks passed54 cases at dfbf2d8,61 at9c3b1da and67 atae3dd3a. The app's first-page
+SDK view batches seven reads into one request and uses whole-thread unread/starred
+predicates; an older member's flags cannot disappear behind a seen/unstarred newest
+representative. Real SDK coverage verifies both mixed-member and cleared flags,
+plus reverse folder creation dependencies through returned creation bindings.
+
+The assigned91c02ac review caught that aggregate-cue issue; the fix uses actual
+engine query semantics and accessible read/star labels. The actual browser showed
+the older root's unread/star state on the collapsed Sent row while the newest member
+remained seen/unstarred, and canonical SDK readback confirmed the state. Query/read
+batches are not claimed to be atomic snapshots or measured scale benchmarks.
+
+Architecture steering keeps the SDK as Kurrier's stable product contract. Existing
+JMAP calls stay where they fit; focused native operations may be added for concrete
+workflow/streaming needs, always over the same engine/kernel/permissions. Completing
+every external-client RFC detail does not gate the isolated SES/S3 product slice.
+The remaining compatibility scope stays explicit in the coverage matrix.
 SES/S3 is a subsequent isolated development integration tracked in
 [issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Internet sending,
 native PostgreSQL protocol parity, conformance and production deployment are not

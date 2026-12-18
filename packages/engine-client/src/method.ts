@@ -53,12 +53,16 @@ export function createMethodCaller(call: Call, failure: Failure) {
       if (error instanceof z.ZodError) throw failure("invalidResponse");
       throw error;
     }
-    // Submission may append an implicit Email/set with the same call ID. The
-    // first response belongs to the requested operation (RFC8621 section 7.5).
-    const response = result.methodResponses.find((entry) => entry[2] === "request");
-    if (!response) throw failure("invalidResponse");
-    if (response[0] === "error") throw methodError(failure, response[1].type);
-    if (response[0] !== name) throw failure("invalidResponse");
-    return response[1];
+    return methodResult(result, name, "request", failure);
   };
+}
+
+export function methodResult(result: JmapResponse, name: string, callId: string, failure: Failure) {
+  // Submission may append an implicit Email/set with the same call ID. The
+  // first response belongs to the requested operation (RFC8621 section 7.5).
+  const response = result.methodResponses.find((entry) => entry[2] === callId);
+  if (!response) throw failure("invalidResponse");
+  if (response[0] === "error") throw methodError(failure, response[1].type);
+  if (response[0] !== name) throw failure("invalidResponse");
+  return response[1];
 }

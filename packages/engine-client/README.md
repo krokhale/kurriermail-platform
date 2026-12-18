@@ -80,3 +80,24 @@ recipients, subject and ancestry, without quoting/sending or Bcc copying. Pass i
 `inReplyTo`/`references` into `saveDraft`; retain them through replacement/retry.
 The engine validates and builds MIME headers. Thread IDs and logical Email IDs
 remain immutable; existing singleton conversations are not destructively regrouped.
+
+`mail.call` accepts optional `{createdIds}` as its fourth argument, including an
+empty map to request the updated bindings. It forwards result-reference arguments
+unchanged and retains all response tuples, including implicit responses. Creation
+keys/values use the engine's bounded JMAP ID syntax; a requested map missing from
+the response is an uncertain invalidResponse, never grounds for an automatic replay.
+
+`queryMessages` follows the [tested query contract](../../docs/engine/query-contract.md):
+bounded boolean/header/thread-keyword conditions, signed positions/anchors, supported
+comparators and explicit limits. It does not offer body/full-text search. The SDK
+rejects unsupported typed inputs before transport and leaves raw protocol calls
+available for explicit compatibility handling.
+
+`mail.getMailboxPage` obtains a first page (default50, maximum100) of collapsed
+newest-first mailbox conversations, metadata/counts and whole-thread unread/starred
+cues in one request containing seven ordered methods. It uses result references and
+thread predicates; discover advancedQuery/resultReferences before using this helper.
+The newest Email's flags remain that Email's own flags; conversation cues include all
+live members, including members in other folders. It is an ordered read batch, not
+one atomic snapshot. Do not use the first-page flag algorithm with arbitrary offset
+pages or alternate sorts; that needs a separately agreed contract.

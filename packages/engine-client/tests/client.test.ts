@@ -229,3 +229,66 @@ test("DAV precondition conflicts are explicit and never automatically replay wri
   );
   assert.equal(attempts, 1);
 });
+
+test("raw JMAP batches retain result/creation references and validate the requested creation map without replay", async () => {
+  const actor = {
+    tenantId: randomUUID(),
+    authIssuer: "https://auth.example.invalid",
+    authSubject: "alice",
+  };
+  const current = {
+    accounts: {},
+    primaryAccounts: {},
+    username: "alice",
+    downloadUrl: "",
+    uploadUrl: "",
+    eventSourceUrl: "",
+    state: "session",
+    apiUrl: "http://127.0.0.1:43870/jmap",
+    capabilities: { [JMAP_CORE]: {}, [JMAP_PREVIEW]: { supportedMethods: ["Mailbox/set"] } },
+  } as import("../src/types").JmapSession;
+  const folderId = randomUUID();
+  let attempts = 0;
+  const { client } = await fixture(async (_input, init) => {
+    attempts++;
+    const sent = JSON.parse(String(init?.body));
+    assert.deepEqual(sent.using, [JMAP_CORE, JMAP_PREVIEW]);
+    assert.deepEqual(sent.createdIds, { previous: "existing-id" });
+    assert.equal(sent.methodCalls[0][1].create.child.parentId, "#parent");
+    assert.deepEqual(sent.methodCalls[1][1]["#ids"], {
+      resultOf: "folders",
+      name: "Mailbox/set",
+      path: "/created/parent/id",
+    });
+    return json({
+      sessionState: "session",
+      methodResponses: [
+        ["Mailbox/set", { created: { parent: { id: folderId } } }, "folders"],
+        ["Core/echo", { ids: folderId }, "echo"],
+      ],
+      ...(attempts === 1 ? { createdIds: { previous: "existing-id", parent: folderId } } : {}),
+    });
+  });
+  const calls: import("../src/types").MethodCall[] = [
+    [
+      "Mailbox/set",
+      { create: { child: { name: "Child", parentId: "#parent" }, parent: { name: "Parent" } } },
+      "folders",
+    ],
+    [
+      "Core/echo",
+      { "#ids": { resultOf: "folders", name: "Mailbox/set", path: "/created/parent/id" } },
+      "echo",
+    ],
+  ];
+  const result = await client.mail.call(actor, current, calls, {
+    createdIds: { previous: "existing-id" },
+  });
+  assert.equal(result.createdIds?.parent, folderId);
+  assert.equal(result.methodResponses.length, 2);
+  await assert.rejects(
+    client.mail.call(actor, current, calls, { createdIds: { previous: "existing-id" } }),
+    (error) => error instanceof EngineError && error.code === "invalidResponse",
+  );
+  assert.equal(attempts, 2, "malformed mutation response must not trigger an automatic retry");
+});

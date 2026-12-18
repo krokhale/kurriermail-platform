@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { EngineError } from "../src/index";
 import { createMailClient } from "../src/mail";
+import type { MessageQuery } from "../src/mail";
 import type { Call } from "../src/method";
 import type { JmapSession, Json } from "../src/types";
 
@@ -15,6 +16,25 @@ const session = {} as JmapSession;
 const accountId = randomUUID(),
   emailId = randomUUID();
 const failure = (code: string, status?: number) => new EngineError(code, status);
+
+test("bounded query inputs reject excessive trees, unsupported body search and incomplete keyword comparators before transport", async () => {
+  let attempts = 0;
+  const client = createMailClient(async () => {
+    attempts++;
+    throw Error("Unexpected transport");
+  }, failure);
+  let deep: unknown = {};
+  for (let i = 0; i < 9; i++) deep = { operator: "AND", conditions: [deep] };
+  for (const input of [
+    { filter: deep },
+    { filter: { operator: "OR", conditions: Array.from({ length: 64 }, () => ({})) } },
+    { filter: { body: "unsupported" } },
+    { filter: { subject: "é".repeat(513) } },
+    { sort: [{ property: "hasKeyword" }] },
+  ])
+    await assert.rejects(client.queryMessages(actor, session, accountId, input as MessageQuery));
+  assert.equal(attempts, 0);
+});
 
 test("typed mail writes preserve state guards and reject per-item failures without replay or private diagnostics", async () => {
   let attempts = 0;

@@ -24,6 +24,7 @@ export type JmapSession = {
   state: string;
 };
 export type MethodCall = [name: string, arguments_: Record<string, Json>, callId: string];
+export type CallOptions = { createdIds?: Record<string, string> };
 export type JmapResponse = {
   methodResponses: MethodCall[];
   sessionState: string;

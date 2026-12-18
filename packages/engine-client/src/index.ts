@@ -8,6 +8,7 @@ import { createMailClient } from "./mail";
 import { createSubmissionClient } from "./submission";
 import {
   type Actor,
+  type CallOptions,
   type Grant,
   JMAP_MAIL,
   JMAP_PREVIEW,
@@ -25,6 +26,7 @@ export type {
   Email,
   MailChanges,
   MessageQuery,
+  MessageFilter,
   MessagePatch,
   Thread,
   PreparedReply,
@@ -32,6 +34,12 @@ export type {
 export * from "./types";
 
 const uuid = z.uuid();
+const jmapId = z
+  .string()
+  .min(1)
+  .max(255)
+  .regex(/^[A-Za-z0-9_-]+$/);
+const createdIdsSchema = z.record(jmapId, jmapId);
 const externalKey = z
   .string()
   .min(1)
@@ -398,7 +406,14 @@ export function createEngineClient(config: EngineConfig) {
     actor: Actor,
     current: JmapSession,
     calls: MethodCall[],
+    options: CallOptions = {},
   ): Promise<JmapResponse> {
+    const parsedOptions = z
+      .object({
+        createdIds: createdIdsSchema.refine((map) => Object.keys(map).length <= 1600).optional(),
+      })
+      .strict()
+      .parse(options);
     const using = requestCapabilities(
       current,
       calls,
@@ -407,15 +422,25 @@ export function createEngineClient(config: EngineConfig) {
     const body = await request(current.apiUrl, {
       actor,
       method: "POST",
-      body: { using, methodCalls: calls },
+      body: { using, methodCalls: calls, ...parsedOptions },
     });
-    const parsed = z
+    const result = z
       .object({
         methodResponses: z.array(z.tuple([z.string(), z.record(z.string(), z.json()), z.string()])),
         sessionState: z.string(),
-        createdIds: z.record(z.string(), z.string()).optional(),
+        createdIds: createdIdsSchema.optional(),
       })
-      .parse(body);
+      .safeParse(body);
+    if (!result.success) throw new EngineError("invalidResponse");
+    const parsed = result.data;
+    if (
+      parsedOptions.createdIds !== undefined &&
+      (!parsed.createdIds ||
+        Object.keys(parsedOptions.createdIds).some(
+          (key) => !Object.hasOwn(parsed.createdIds!, key),
+        ))
+    )
+      throw new EngineError("invalidResponse");
     return parsed;
   }
   function template(value: string, fields: Record<string, string>) {

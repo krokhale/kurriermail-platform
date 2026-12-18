@@ -19,6 +19,7 @@ export function MailView({
   conversation,
   conversationTotal,
   threadCounts,
+  threadFlags,
   canModify,
   canCompose,
   canReply,
@@ -35,6 +36,7 @@ export function MailView({
   conversation: Email[];
   conversationTotal: number;
   threadCounts: Record<string, number>;
+  threadFlags: Record<string, { unread: boolean; starred: boolean }>;
   canModify: boolean;
   canCompose: boolean;
   canReply: boolean;
@@ -118,7 +120,9 @@ export function MailView({
         >
           {emails.length ? (
             emails.map((email) => {
-              const unread = !email.keywords.$seen;
+              const unread = threadFlags[email.threadId]?.unread ?? !email.keywords.$seen;
+              const starred =
+                threadFlags[email.threadId]?.starred ?? Boolean(email.keywords.$flagged);
               return (
                 <Link
                   key={email.id}
@@ -126,6 +130,9 @@ export function MailView({
                   className={`block border-b px-4 py-4 ${selected?.threadId === email.threadId ? "border-l-2 border-l-primary bg-primary/5" : "hover:bg-accent/60"}`}
                 >
                   <div className="flex items-center gap-2 text-sm">
+                    <span className="sr-only">
+                      {unread ? text.unreadConversation : text.readConversation}
+                    </span>
                     <span
                       className={`min-w-0 flex-1 truncate ${unread ? "font-semibold" : "text-muted-foreground"}`}
                     >
@@ -146,8 +153,11 @@ export function MailView({
                         timeZone: "UTC",
                       }).format(new Date(email.receivedAt))}
                     </time>
-                    {email.keywords.$flagged && (
-                      <Star className="size-3 fill-primary text-primary" aria-hidden />
+                    {starred && (
+                      <>
+                        <span className="sr-only">{text.starredConversation}</span>
+                        <Star className="size-3 fill-primary text-primary" aria-hidden />
+                      </>
                     )}
                   </div>
                   <div className={`mt-1 truncate text-sm ${unread ? "font-semibold" : ""}`}>

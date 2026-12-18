@@ -87,6 +87,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
   let conversation: Email[] = [];
   let conversationTotal = 0;
   const threadCounts: Record<string, number> = {};
+  let threadFlags: Record<string, { unread: boolean; starred: boolean }> = {};
   const preview = z
     .object({
       features: z.object({
@@ -94,12 +95,22 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
         internalSubmission: z.boolean(),
         threadGrouping: z.boolean().optional(),
         prepareReply: z.boolean().optional(),
+        advancedQuery: z.boolean().optional(),
+        resultReferences: z.boolean().optional(),
       }),
     })
     .safeParse(session.capabilities[JMAP_PREVIEW]);
-  const threaded = preview.success && preview.data.features.threadGrouping === true;
+  const threaded =
+    preview.success &&
+    preview.data.features.threadGrouping === true &&
+    preview.data.features.advancedQuery === true &&
+    preview.data.features.resultReferences === true;
   try {
-    emails = await listEmails(engine, actor, session, accountId, mailboxId, threaded);
+    if (threaded) {
+      const page = await engine.mail.getMailboxPage(actor, session, accountId, mailboxId);
+      emails = page.list;
+      threadFlags = page.flags;
+    } else emails = await listEmails(engine, actor, session, accountId, mailboxId);
     const emailId = route.emailId ?? emails[0]?.id;
     selected = emailId ? await getEmail(engine, actor, session, accountId, emailId) : null;
     if (threaded) {
@@ -156,6 +167,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       conversation={conversation}
       conversationTotal={conversationTotal}
       threadCounts={threadCounts}
+      threadFlags={threadFlags}
       canModify={!session.accounts[accountId].isReadOnly}
       canCompose={canCompose}
       canReply={canCompose && preview.success && preview.data.features.prepareReply === true}

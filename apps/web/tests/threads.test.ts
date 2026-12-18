@@ -109,6 +109,76 @@ test("real SDK groups reverse arrivals, prepares private replies and preserves c
     });
     assert.deepEqual(collapsed.ids, [child.id]);
     assert.equal(collapsed.total, 1);
+    const stateBeforeFlags = (await engine.mail.getMessages(actor, session, writer.id, [])).state;
+    const rootFlagged = await engine.mail.updateMessage(
+      actor,
+      session,
+      writer.id,
+      root.id,
+      { "keywords/$flagged": true },
+      stateBeforeFlags,
+    );
+    await engine.mail.updateMessage(
+      actor,
+      session,
+      writer.id,
+      child.id,
+      { "keywords/$seen": true },
+      rootFlagged.newState,
+    );
+    const mixed = await engine.mail.getMailboxPage(actor, session, writer.id, inbox.id);
+    assert.equal(mixed.list[0]?.id, child.id);
+    assert.equal(mixed.list[0]?.keywords.$seen, true);
+    assert.equal(mixed.list[0]?.keywords.$flagged, undefined);
+    assert.deepEqual(
+      mixed.flags[root.threadId],
+      { unread: true, starred: true },
+      "older members must determine conversation cues even when representative is seen/unstarred",
+    );
+    const clear = await engine.mail.updateMessage(
+      actor,
+      session,
+      writer.id,
+      root.id,
+      { "keywords/$seen": true, "keywords/$flagged": null },
+      mixed.messages.state,
+    );
+    const readPage = await engine.mail.getMailboxPage(actor, session, writer.id, inbox.id);
+    assert.equal(readPage.messages.state, clear.newState);
+    assert.deepEqual(readPage.flags[root.threadId], { unread: false, starred: false });
+    const negativePosition = await engine.mail.queryMessages(actor, session, writer.id, {
+      filter: {
+        operator: "AND",
+        conditions: [{ inMailbox: inbox.id }, { subject: "SDK conversation" }],
+      },
+      position: -1,
+      sort: [{ property: "receivedAt", isAscending: true }],
+      limit: null,
+    });
+    assert.deepEqual(negativePosition.ids, [child.id]);
+    const created = await engine.mail.call(
+      actor,
+      session,
+      [
+        [
+          "Mailbox/set",
+          {
+            accountId: writer.id,
+            create: {
+              child: { name: "Batch child", parentId: "#parent" },
+              parent: { name: "Batch parent" },
+            },
+          },
+          "folders",
+        ],
+      ],
+      { createdIds: {} },
+    );
+    assert(created.createdIds?.parent && created.createdIds?.child);
+    const dependentFolder = await engine.mail.getMailboxes(actor, session, writer.id, [
+      created.createdIds.child,
+    ]);
+    assert.equal(dependentFolder.list[0]?.parentId, created.createdIds.parent);
     const reply = await engine.mail.prepareReply(actor, session, writer.id, child.id, true);
     assert.deepEqual(
       reply.to.map((address) => address.email),

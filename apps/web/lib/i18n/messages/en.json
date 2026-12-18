@@ -117,7 +117,10 @@
     "conversationLimit": "Showing up to 100 recent messages, including the selected message.",
     "reply": "Reply",
     "replyAll": "Reply all",
-    "replyingTo": "Replying to"
+    "replyingTo": "Replying to",
+    "unreadConversation": "Unread conversation",
+    "readConversation": "Read conversation",
+    "starredConversation": "Starred conversation"
   },
   "hosting": {
     "title": "Kurrier Mail",
