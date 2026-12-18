@@ -191,3 +191,49 @@ class ThreadCases:
         self.sql("UPDATE engine_folders SET next_uid=1 WHERE id='"+folder+"'")
         draft, _=self.save_draft(f, args)
         self.assertEqual(self.thread_get(f, [draft['threadId']])['list'][0]['emailIds'], [draft['id']])
+
+    def batch(self, token, calls, **fields):
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'], 'methodCalls':calls, **fields},token=token)
+        self.assertEqual(code,200)
+        return value['methodResponses']
+
+    def test_52_result_reference_query_email_thread_pipeline(self):
+        f=self.compose_fixture(); root=uuid.uuid4().hex+'@x'
+        first=self.thread_import(f, root); second=self.thread_import(f,uuid.uuid4().hex+'@x',[root])
+        ref=lambda name,call,path:{'resultOf':call,'name':name,'path':path}
+        response=self.batch(f['tokens'][0],[
+            ['Email/query',{'accountId':f['sender']['id'],'collapseThreads':True},'q'],
+            ['Email/get',{'accountId':f['sender']['id'],'#ids':ref('Email/query','q','/ids'),'properties':['threadId']},'e'],
+            ['Thread/get',{'accountId':f['sender']['id'],'#ids':ref('Email/get','e','/list/*/threadId')},'t'],
+            ['Email/get',{'accountId':f['sender']['id'],'#ids':ref('Thread/get','t','/list/*/emailIds'),'properties':['subject']},'all']])
+        self.assertEqual([r[0] for r in response],['Email/query','Email/get','Thread/get','Email/get'])
+        self.assertEqual({r['id'] for r in response[3][1]['list']},{first['id'],second['id']})
+
+    def test_53_result_reference_errors_do_not_mutate_or_poison_later_calls(self):
+        f=self.compose_fixture()
+        ref=lambda call,name='Core/echo',path='/value':{'resultOf':call,'name':name,'path':path}
+        response=self.batch(f['tokens'][0],[
+            ['Core/echo',{'value':[1,2],'nested':{'#literal':'unchanged'}},'a'],
+            ['Core/echo',{'#v':ref('a')},'good'],
+            ['Core/echo',{'v':1,'#v':ref('a')},'collision'],
+            ['Core/echo',{'#v':ref('future')},'forward'],
+            ['Core/echo',{'#v':ref('a','Other/get')},'name'],
+            ['Core/echo',{'#v':ref('a',path='/missing')},'missing'],
+            ['Core/echo',{'#v':ref('a',path='/value/01')},'index'],
+            ['Core/echo',{'ok':True},'last']])
+        self.assertEqual(response[0][1]['nested'],{'#literal':'unchanged'})
+        self.assertEqual(response[1][1],{'v':[1,2]})
+        self.assertEqual(response[2][1]['type'],'invalidArguments')
+        self.assertTrue(all(r[1]['type']=='invalidResultReference' for r in response[3:7]))
+        self.assertEqual(response[7][1],{'ok':True})
+
+    def test_54_implicit_submission_response_cannot_shadow_first_result(self):
+        f=self.compose_fixture(); draft,_=self.save_draft(f)
+        ref=lambda name:{'resultOf':'send','name':name,'path':'/newState'}
+        response=self.batch(f['tokens'][0],[
+            ['EmailSubmission/set',self.send_args(f,draft),'send'],
+            ['Core/echo',{'#state':ref('Email/set')},'implicit'],
+            ['Core/echo',{'#state':ref('EmailSubmission/set')},'first']])
+        self.assertEqual([r[0] for r in response],['EmailSubmission/set','Email/set','error','Core/echo'])
+        self.assertEqual(response[2][1]['type'],'invalidResultReference')
+        self.assertEqual(response[3][1]['state'],response[0][1]['newState'])

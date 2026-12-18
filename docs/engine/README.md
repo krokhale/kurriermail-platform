@@ -54,6 +54,9 @@ The next [JMAP completeness matrix](jmap-completeness.md) inventories RFC8620/86
 coverage; [thread/reply semantics](thread-reply-contract.md) define the first
 conversation milestone and its deliberate immutable-ID/late-bridge behavior.
 
+[Batch result references](result-reference-contract.md) describe ordered reads and
+strict JSON Pointer/wildcard resolution independently of creation-ID support.
+
 [Conversation evidence](evidence-threads-2026-12-18.json): 51 HTTP and 51 verified-TLS
 cases, 34 Rust tests, two explicitly run PostgreSQL probes and an old-binary upgrade
 preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.
