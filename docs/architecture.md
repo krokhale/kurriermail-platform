@@ -84,3 +84,6 @@ CloudFront's purpose, external-client hosted parity, production billing, quotas,
 customer migration and cutover remain open implementation/acceptance work. AWS
 adapters stay outside core; dedicated labelled dev resources may be created within
 the selected scope. No production credentials or existing customer resources are reused.
+
+The [provider transition reference](provider-transition.md) maps useful old-product
+SES/storage code to new owners and records the next isolated acceptance journey.
