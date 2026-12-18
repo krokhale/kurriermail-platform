@@ -1,8 +1,9 @@
 # Isolated SES/S3 provider proposal
 
-Status: proposed implementation contract for [issue6](https://github.com/krokhale/kurriermail-platform/issues/6),
-after the reviewed query checkpoint `ae3dd3a`. No provider implementation, resources,
-DNS change or successful Internet mail journey is implied by this document.
+Status: development implementation contract for [issue6](https://github.com/krokhale/kurriermail-platform/issues/6),
+after the reviewed query checkpoint `ae3dd3a`. The selected implementation and
+its evidence are tracked separately; a contract is not successful Internet-mail
+or production evidence.
 The infrastructure template has its own independent review on PR9.
 
 ## Initial boundary
@@ -176,7 +177,10 @@ header from the API ID. Feedback may precede the API response: the committed att
 tag allows correlation under the same serialized state machine. Reconcile duplicate,
 out-of-order and conflicting events without replacing newer facts with older
 ones. Preserve later bounce/complaint facts even after a delivery notification;
-SMTP acceptance is not proof that no later negative feedback can occur.
+SMTP acceptance is not proof that no later negative feedback can occur. A historical
+delivery-delay fact at or before that recipient's SMTP-acceptance timestamp is
+resolved by acceptance; retain both facts, but it no longer blocks delivered. A
+later delay remains an unresolved issue until later acceptance proves recovery.
 Unmatched feedback is retained as an orphan for reconciliation, not discarded.
 Completion/feedback runs as the configured provider's system operation, even after
 membership/account removal or suspension. It appends historical acceptance/outcome
@@ -223,7 +227,7 @@ recipient is retained as a conflict, not appended to the accepted envelope. Pend
 recipients remain visible even when another recipient already has a delivery issue.
 
 `delivered` requires positive provider SMTP-acceptance facts for every envelope
-recipient and no negative fact; it never means a human read the message. Any later
+recipient and no bounce, complaint, rejection or unresolved delivery delay; it never means a human read the message. Any later
 bounce/complaint/reject fact produces deliveryIssue while retaining prior positive
 facts and individual outcomes. A definitive pre-acceptance rejection is failed;
 unproven acceptance is uncertain. Authenticated late proof may advance uncertain
@@ -261,3 +265,45 @@ References: [SESv2 SendEmail](https://docs.aws.amazon.com/ses/latest/APIReferenc
 [receiving/S3 action](https://docs.aws.amazon.com/ses/latest/APIReference/API_S3Action.html),
 [Rust credential providers](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/credproviders.html),
 [Rust retry configuration](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/retries.html).
+
+
+## Implemented development policies and remaining gates
+
+The first dispatcher treats definitive service rejections as terminal failed jobs;
+there is no automatic retry of a send in v1. Operators/users create an explicit new
+intent after correcting a known failure. Dispatch timeout, an unparseable successful
+response and an expired committed claim are uncertain, never retryable rejection.
+The attempt tag can reconcile authenticated feedback before or after the API reply.
+
+Readiness uses a bounded official ListEmailIdentities lookup (ten pages of100)
+for the exact domain, DOMAIN type, sending enabled and SUCCESS status. SDK1.154's
+GetEmailIdentity cannot deserialize the legitimate default MAIL FROM response when
+its required status enum is absent. No response patch, invented status or credential
+fallback is used. Idempotent readiness calls have three bounded attempts; sending
+has one. Detailed DKIM/DNS evidence belongs to infrastructure verification, not this
+list response. Startup also checks the actual STS caller account, arrival bucket
+owner/region and queue ARN/topic/DLQ bindings.
+
+The current queue worker extends visibility during processing, commits durable
+receipts/feedback before acknowledgement and relies on the configured retained DLQ
+for invalid notifications/transient failures after exhaustion. Automated arrival
+bucket inventory/backfill, operator quarantine/reprocessing APIs, complete DLQ and
+provider outage drills remain separate qualification gates. The raw source stays
+retained. Full production routing, native PostgreSQL protocol access and throughput
+qualification remain open.
+
+A bare SES API/commonHeaders ID is not a wire Message-ID alias. Only a syntactically
+valid observed RFC Message-ID may be bound; no domain or header value is fabricated.
+The real loopback/reply journey must prove correlation and conversation continuity;
+if a provider event supplies only a bare ID, that journey remains an explicit gap.
+
+Migration0007 is additive and keeps existing internal rows/identifiers intact.
+Once SES jobs exist, an older pre-provider binary is not a supported rollback for
+that database: it does not understand provider status/transport. Stop new claims,
+preserve receipt/attempt records, reconcile in-flight uncertainty and restore a
+compatible forward version. Do not drop provider tables or reset metadata to
+retry mail. No production migration or existing user-preview upgrade is implied.
+
+[Provider checkpoint evidence](evidence-provider-2026-12-19.json) records the
+explicit PostgreSQL fault-state and real S3 arrival probes, separately from
+ordinary tests, HTTP/TLS regressions and pending real SES journeys.

@@ -8,6 +8,9 @@ publish = false
 anyhow = "1"
 aws-config = "=1.15.0"
 aws-sdk-s3 = "=1.166.0"
+aws-sdk-sesv2 = "=1.154.0"
+aws-sdk-sqs = "=1.126.0"
+aws-sdk-sts = "=1.134.0"
 argon2 = "0.5"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
