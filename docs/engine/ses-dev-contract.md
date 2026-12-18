@@ -179,7 +179,9 @@ out-of-order and conflicting events without replacing newer facts with older
 ones. Preserve later bounce/complaint facts even after a delivery notification;
 SMTP acceptance is not proof that no later negative feedback can occur. A historical
 delivery-delay fact at or before that recipient's SMTP-acceptance timestamp is
-resolved by acceptance; retain both facts, but it no longer blocks delivered. A
+resolved by acceptance; each recipient fact retains the latest observed timestamp
+of its own kind, so reordered old notifications cannot erase newer recovery or
+renewed delay evidence. Retain both facts, but it no longer blocks delivered. A
 later delay remains an unresolved issue until later acceptance proves recovery.
 Unmatched feedback is retained as an orphan for reconciliation, not discarded.
 Completion/feedback runs as the configured provider's system operation, even after
