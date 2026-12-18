@@ -516,7 +516,7 @@ impl Kernel {
                 .get("timestamp")
                 .unwrap_or(&mail["timestamp"]),
         )?;
-        let stamp = at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        let stamp = at.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true);
         let mut recipients = match kind {
             "Delivery" => strings(&event["delivery"]["recipients"])?,
             "Bounce" | "Complaint" | "DeliveryDelay" => {

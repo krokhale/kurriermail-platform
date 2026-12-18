@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-19",
+  "parentCommit": "5437310361b904aaed9b617b1172b6025163abbc",
+  "productionDelta": "Preserve RFC3339 subsecond precision in recipient facts; no MIME, protocol shape, provider configuration, migration or thread algorithm change.",
+  "validation": {
+    "rustPassed": 42,
+    "providerProbesIgnoredInOrdinaryRun": 4,
+    "focusedPostgresProbePassed": true,
+    "focusedPostgresSeconds": 0.5,
+    "clippyWarningsDenied": true,
+    "formatAndDiffPassed": true
+  },
+  "logSha256": {
+    "rust-tests-provider-subsecond.log": "c76aec99a06bae6ab438788774fa51ba3f3eccdbc545863950e22ac23e34250e",
+    "postgres-provider-subsecond.log": "baae74fef8ead3a728933c999c3ac595bd3ca7d3f4c79efe3d91e55b4760b580",
+    "clippy-provider-subsecond.log": "d11130d9c27d51790b09a8337df76c58fa25ff6f27197c376d50a8db10474e76",
+    "postgres-provider-subsecond-first.log": "c9b7df9ef6445f1101e657433a482787279f2ca1ab68cff0ac8410f6e3f5b2e8"
+  },
+  "regression": "Before correction, acceptance at.100 followed by delay at.900 in the same second incorrectly returned delivered. Precision-preserving facts now return deliveryIssue, later.950 acceptance resolves it, and reordered.050 acceptance cannot overwrite newer proof.",
+  "sourceSha256": {
+    "Cargo.lock": "15dc5fd7e9b326911b1ba9586a58888646955439f608bcb507ccf796bec9b2f6",
+    "apps/engine/src/hosted/provider_events.rs": "079053f00e91fed55f23de46ea7932df0653b23132b04f89474b6ae6090763c0",
+    "apps/engine/src/hosted/provider_tests.rs": "1bc52c01e70aea7ce329f2ba5c7721eb490c4b1d1d71c061385348791b19f75c"
+  },
+  "reusedEvidence": {
+    "commit": "5437310361b904aaed9b617b1172b6025163abbc",
+    "postgresHttpPassed": 67,
+    "postgresHttpSeconds": 50.435,
+    "explicitProviderProbesPassed": 3,
+    "explicitProviderProbesSeconds": 12.5,
+    "independentProviderProbesPlusOriginalCrashFrameSeconds": 24.7,
+    "independentReview": "https://github.com/krokhale/kurriermail-platform/pull/11#pullrequestreview-6419295103",
+    "reason": "Only timestamp normalization changed, verified by focused actual-kernel PostgreSQL regression; transport, source routing, object store, ID resolver and schemas unchanged."
+  },
+  "realSesQualificationAtParent": {
+    "newDeliberateSends": 2,
+    "oldAcceptedJobsReplayed": false,
+    "canonicalSentBytesPreserved": true,
+    "allThreeFirstEnvelopeRecipientsHaveFeedback": true,
+    "recipientBccAbsent": true,
+    "supportWireCopyOriginalThread": true,
+    "aliceReplyOriginalSupportThread": true,
+    "oldFourJobCanonicalHashesPreserved": true,
+    "oldFourStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue"
+    ],
+    "attribution": "Application lead real SDK on pinned Node24.22.2, isolated development tenant/domain and selected simulator recipients. Unique ledgers retained privately; no identifiers/content published."
+  },
+  "limits": [
+    "The parent real-S3/send/thread/Bcc proof does not exercise delivery delay; the new subsecond PostgreSQL probe covers that specific correction.",
+    "Proof-late first binding remains ordinary threading; no retroactive merges or identifier rewriting.",
+    "Automatic arrival backfill, complete outage/DLQ drill, operator quarantine APIs, native PG protocols, complete JMAP and production operations remain separate gates."
+  ]
+}

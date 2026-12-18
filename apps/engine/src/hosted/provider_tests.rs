@@ -782,3 +782,64 @@ async fn ses_observed_thread_tokens_are_scoped_stable_and_honest_when_proof_is_l
     );
     f.kernel.pool.close().await;
 }
+
+#[tokio::test]
+#[ignore = "requires disposable engine_auth_test_* PostgreSQL; no AWS calls or sends"]
+async fn ses_subsecond_delay_and_recovery_keep_their_real_order() {
+    let f = Fixture::new().await;
+    let (job, _, _) = f.submit().await;
+    let attempt = f
+        .kernel
+        .claim_ses(&f.candidate(job).await)
+        .await
+        .unwrap()
+        .unwrap();
+    f.kernel
+        .finish_ses(attempt, SendOutcome::Accepted("opaque-provider-id".into()))
+        .await
+        .unwrap();
+    let mut accepted = f.feedback(
+        attempt,
+        "Delivery",
+        vec!["success@simulator.amazonses.com", f.sender.as_str()],
+    );
+    accepted["delivery"]["timestamp"] = json!("2026-12-19T01:00:00.100Z");
+    f.kernel
+        .ingest_ses_feedback("subsecond-accepted", accepted.clone())
+        .await
+        .unwrap();
+    let mut delayed = accepted.clone();
+    delayed["eventType"] = json!("DeliveryDelay");
+    delayed["deliveryDelay"] = json!({"timestamp":"2026-12-19T01:00:00.900Z","delayedRecipients":[{"emailAddress":"success@simulator.amazonses.com"}]});
+    f.kernel
+        .ingest_ses_feedback("subsecond-delay", delayed)
+        .await
+        .unwrap();
+    assert_eq!(
+        delivery(&f.candidate(job).await)["status"],
+        "deliveryIssue",
+        "a later delay in the same second must not be rounded into resolved history"
+    );
+    accepted["delivery"]["timestamp"] = json!("2026-12-19T01:00:00.950Z");
+    f.kernel
+        .ingest_ses_feedback("subsecond-recovery", accepted.clone())
+        .await
+        .unwrap();
+    assert_eq!(delivery(&f.candidate(job).await)["status"], "delivered");
+    accepted["delivery"]["timestamp"] = json!("2026-12-19T01:00:00.050Z");
+    f.kernel
+        .ingest_ses_feedback("subsecond-old", accepted)
+        .await
+        .unwrap();
+    let facts = delivery(&f.candidate(job).await);
+    assert_eq!(facts["status"], "delivered");
+    assert_eq!(
+        facts["recipientResults"]["success@simulator.amazonses.com"]["smtpAcceptedAt"],
+        "2026-12-19T01:00:00.950Z"
+    );
+    assert_eq!(
+        facts["recipientResults"]["success@simulator.amazonses.com"]["delayedAt"],
+        "2026-12-19T01:00:00.900Z"
+    );
+    f.kernel.pool.close().await;
+}
