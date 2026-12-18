@@ -1,0 +1,46 @@
+{
+  "name": "@kurrier/auth-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "browser": null,
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema": {
+      "browser": null,
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js",
+      "default": "./dist/schema.js"
+    },
+    "./smtp": {
+      "browser": null,
+      "types": "./dist/smtp.d.ts",
+      "import": "./dist/smtp.js",
+      "default": "./dist/smtp.js"
+    }
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
+    "argon2": "0.45.2",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.7.2",
+    "typescript": "7.1.2"
+  }
+}

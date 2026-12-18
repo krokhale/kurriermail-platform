@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "Kurrier Mail",
+    "logo": "kurrier"
+  },
+  "layout": "kurrier",
+  "theme": "indigo",
+  "mode": "system",
+  "defaultLocale": "en",
+  "links": {
+    "home": "https://www.kurriermail.com",
+    "privacy": "https://www.kurriermail.com/privacy",
+    "terms": "https://www.kurriermail.com/terms"
+  }
+}

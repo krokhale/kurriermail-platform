@@ -1,0 +1,48 @@
+{
+  "name": "@kurrier/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "scripts": {
+    "build": "pnpm --filter @kurrier/logging build && pnpm --filter @kurrier/ui build && node scripts/build.mjs",
+    "check": "pnpm --filter @kurrier/logging build && pnpm --filter @kurrier/ui build && pnpm --filter @kurrier/auth-core build && tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "operator": "node dist/cli.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "jose": "6.3.1",
+    "pino": "10.4.0",
+    "postgres": "4.3.0",
+    "zod": "4.6.7",
+    "@kurrier/auth-core": "workspace:*",
+    "better-auth": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
+    "@kurrier/ui": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "nodemailer": "10.6.7",
+    "@kurrier/logging": "workspace:*",
+    "@betalab/logging": "github:krokhale/betalab-platform#logging-v0.2.0&path:/packages/logging"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.7.2",
+    "typescript": "7.1.2",
+    "@types/react": "19.2.15",
+    "@types/react-dom": "19.2.3",
+    "postcss": "8.5.26",
+    "@tailwindcss/postcss": "4.3.5",
+    "esbuild": "0.28.2",
+    "@types/nodemailer": "8.0.1"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ]
+}

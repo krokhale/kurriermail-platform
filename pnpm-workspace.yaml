@@ -1,6 +1,41 @@
-# JavaScript/TypeScript manifests only. Rust workspace layout is deferred.
+# JavaScript/TypeScript manifests; Cargo independently owns Rust workspace members.
 packages:
   - "apps/*"
   - "packages/*"
 skills:
   dirs: []
+allowBuilds:
+  esbuild: true
+  argon2: true
+  sharp: true
+overrides:
+  "@mantine/core": 9.9.1
+  "@mantine/hooks": 9.9.1
+  "@mantine/dates": 9.9.1
+minimumReleaseAgeExclude:
+  - "@playwright/test@1.66.1"
+  - "@typescript/typescript-aix-ppc64@7.1.2"
+  - "@typescript/typescript-android-arm64@7.1.2"
+  - "@typescript/typescript-darwin-arm64@7.1.2"
+  - "@typescript/typescript-darwin-x64@7.1.2"
+  - "@typescript/typescript-freebsd-arm64@7.1.2"
+  - "@typescript/typescript-freebsd-x64@7.1.2"
+  - "@typescript/typescript-linux-arm64@7.1.2"
+  - "@typescript/typescript-linux-arm@7.1.2"
+  - "@typescript/typescript-linux-loong64@7.1.2"
+  - "@typescript/typescript-linux-mips64el@7.1.2"
+  - "@typescript/typescript-linux-ppc64@7.1.2"
+  - "@typescript/typescript-linux-riscv64@7.1.2"
+  - "@typescript/typescript-linux-s390x@7.1.2"
+  - "@typescript/typescript-linux-x64@7.1.2"
+  - "@typescript/typescript-netbsd-arm64@7.1.2"
+  - "@typescript/typescript-netbsd-x64@7.1.2"
+  - "@typescript/typescript-openbsd-arm64@7.1.2"
+  - "@typescript/typescript-openbsd-x64@7.1.2"
+  - "@typescript/typescript-sunos-x64@7.1.2"
+  - "@typescript/typescript-win32-arm64@7.1.2"
+  - "@typescript/typescript-win32-x64@7.1.2"
+  - playwright-core@1.66.1
+  - playwright@1.66.1
+  - typescript@7.1.2
+storeDir: .pnpm-store

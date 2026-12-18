@@ -1,7 +1,9 @@
 # UI conventions
 
-No UI package or component stack is installed yet. Use the old Kurrier interface
-as guidance; choose the initial stack with the maintainer before importing it.
+The selected stack is Next.js, shadcn, Mantine and released Beta Lab UI behind
+`@kurrier/ui`. The old Kurrier interface guides features and visual hierarchy.
+Official shadcn components are installed through its CLI; existing Beta Lab
+primitives are reused rather than duplicated.
 
 ## Reuse first
 

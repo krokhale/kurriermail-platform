@@ -1,48 +1,70 @@
 # Architecture status
 
-This is design direction, not an inventory of implemented capabilities.
+Kurriermail is a fresh paid hosted product. External Gmail/IMAP/SMTP aggregation
+is excluded. The old product remains operational and serves as feature/UI guidance.
 
-## Agreed direction
+## Ownership
 
-- Build fresh in this repository, using the old UI and features as guidance.
-- Offer paid hosted mail; external IMAP/SMTP account aggregation is excluded.
-- Reuse the independent TypeScript Auth service for identity, sign-in, sessions
-  and federation. Its import and dependencies have not been implemented here.
-- Keep workspaces, invitations, billing, plans and administration in the product layer.
-- The Rust engine owns canonical mail data, operations, protocol access, mail
-  permission enforcement and durability. It remains independently built/deployed.
-- Use a TypeScript SDK for user-scoped JMAP and server-side management workflows.
-  Exact capabilities, delegation, interfaces and identifiers need engine agreement.
-- Distinguish users/principals, mail accounts, addresses/aliases and access grants.
-  Shared email IDs expose the same underlying account state to assigned users;
-  workspace ownership does not silently imply access to all mailbox content.
-- Prefer a smaller product worker; Rust is preferred where practical. Engine and
-  product job ownership must be agreed rather than duplicated.
-- Start with SES sending/receiving and consider S3 permanent message storage,
-  keeping provider/storage replacement possible. CloudFront's role requires
-  evaluation. Dedicated Kurriermail resources can be provisioned when selected.
-- Follow BCDF conventions, including its newer Beta Lab logging integration,
-  without inheriting its clinical, multi-product or native-app implementation.
+| Component | Owns |
+| --- | --- |
+| Independent TypeScript Auth | Identities, credentials, sign-in, federation, OIDC sessions |
+| Next.js/product packages | Product sessions, workspaces, membership, invitations, commercial policy, UI |
+| `@kurrier/engine` SDK | Server-only signing, management/JMAP transport and capability discovery |
+| Rust engine | Canonical mail, accounts, addresses, permissions, change state and protocol enforcement |
 
-## Deferred to engine collaboration
+Auth uses its own PostgreSQL database. Product data has another database; it contains
+no mirrored messages, flags or folders. The hosted engine uses its own PostgreSQL
+metadata and message-byte store. Existing SQLite/native protocol implementations
+are reference behavior until their PostgreSQL kernel ports are tested. The engine
+is imported under `apps/engine`, preserving useful existing modules, with a root
+Cargo workspace; crate splitting is driven by actual boundaries.
 
-Do not scaffold engine directories or a Cargo workspace yet. Inspect the engine
-with its lead before choosing locations, crate boundaries, toolchain, dependency
-versions or service wiring. Confirm current capabilities rather than inferring
-them from the architecture proposal.
+## Identity and access
 
-Agree the Auth delegation and account/grant model; JMAP and management contracts;
-message/change identifiers; realtime reconciliation; storage streaming and byte
-integrity; limits/usage; provider feedback; durable job/retry ownership; and Rust
-logging integration. Calendar/contact capabilities need their own agreement.
+Users have stable Auth issuer/subject identities. Workspace-owned mail accounts
+survive people leaving. Addresses/aliases route to accounts; explicit user grants
+control Read, Modify and per-address Send-as. Shared accounts have shared state.
+Workspace ownership does not imply permission to read mail.
 
-## First integration candidate
+The verified product session supplies an actor to server actions/route handlers.
+Management and delegated data requests use distinct Ed25519 keys, token types and
+audiences. Assertions last 60 seconds; the engine checks current membership/grants.
+Management credentials alone do not read mail. Device credentials belong to a
+person/device/workspace, separate from mailbox grants.
 
-Prove paid eligibility and domain setup → DNS readiness → email ID/account creation
-→ user access assignment → receive/read/send → live updates and reconnect
-reconciliation → revocation across web and external protocols. Include shared
-account state and partial-failure recovery in the agreed acceptance criteria.
+Workspace removal is agreed to atomically disable engine membership, clear all
+grants/Send-as and revoke tenant device credentials. Reactivation restores none of
+those rights. Tenant suspension preserves assignments. Product membership changes
+and grant requests create a durable typed outbox intent before engine requests;
+reconciliation uses stable idempotency keys and records pending failures honestly.
 
-The old product stays operational during development. Customer/data migration,
-commercial continuity, cutover and retirement require explicit scope and evidence;
-this bootstrap neither changes nor certifies them.
+## Implemented application slice
+
+The web app provides OIDC sign-up/sign-in, hashed opaque product sessions, workspace
+creation, members and one-use invitations, mailbox/address administration and
+explicit access assignment. Paid eligibility is required for hosted operations;
+only a named synthetic development workspace is operator-enabled locally.
+
+Mail reads use delegated JMAP Session, Mailbox/get, Email/query and Email/get.
+Read/star/Trash actions use Email/set with an optimistic state check. MIME imports
+seed local synthetic messages through actual upload/import. The product stores no
+message copies. The SDK discovers the engine's custom preview capability and never
+claims complete standard JMAP Mail or submission from a partial implementation.
+
+Live notifications are small hints through an authenticated server stream. Product
+session/membership is checked initially and during the connection; engine grants
+are checked independently. Reconnect mints a fresh assertion and refreshes canonical
+JMAP data. No event ID is used as a durable mail cursor.
+
+## Remaining boundaries
+
+Contacts and Calendar have now been authorized. Their engine-owned collection,
+permission and API contracts are being agreed; DAV behavior from the old engine
+is not evidence that the new hosted runtime already supports it. Calendar timezone,
+all-day and recurrence semantics must be explicit.
+
+SES submission/receiving, DNS readiness, durable provider jobs, permanent S3 storage,
+CloudFront's purpose, external-client hosted parity, production billing, quotas,
+customer migration and cutover remain open implementation/acceptance work. AWS
+adapters stay outside core; dedicated labelled dev resources may be created within
+the selected scope. No production credentials or existing customer resources are reused.
