@@ -54,6 +54,7 @@ enum Mutation {
     Account(Uuid, String, AccountInput),
     Address(Uuid, String, AddressInput),
     Grant(Uuid, Uuid, Uuid, GrantInput),
+    DavGrant(Uuid, Uuid, Uuid, super::dav::Grant),
     Credential(Uuid, String, CredentialInput),
     Revoke(Uuid, Uuid),
 }
@@ -160,6 +161,24 @@ fn prepare(method: &str, path: &str, body: &Value) -> ApiResult<(Mutation, Value
                 canonical,
             )
         }
+        [
+            "v1",
+            "tenants",
+            tenant,
+            "collections",
+            collection,
+            "grants",
+            principal,
+        ] if method == "PUT" => {
+            let v: super::dav::Grant = input(body)?;
+            if v.modify && !v.read {
+                return Err(ApiError::invalid());
+            }
+            (
+                Mutation::DavGrant(uuid(tenant)?, uuid(collection)?, uuid(principal)?, v),
+                body.clone(),
+            )
+        }
         ["v1", "tenants", tenant, "credentials", credential, "revoke"] if method == "POST" => {
             if body != &json!({}) {
                 return Err(ApiError::invalid());
@@ -213,7 +232,7 @@ impl Kernel {
             auth_slots: Arc::new(tokio::sync::Semaphore::new(4)),
         })
     }
-    async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {
+    pub(super) async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {
         sqlx::query("SELECT id FROM engine_tenants WHERE id=$1 AND application=$2 FOR UPDATE")
             .bind(tenant)
             .bind(&self.application)
@@ -350,6 +369,7 @@ impl Kernel {
                     .execute(&mut *tx)
                     .await?;
                     sqlx::query("UPDATE engine_grants SET can_read=false,can_modify=false,version=version+1 WHERE tenant_id=$1 AND principal_id=$2 AND (can_read OR can_modify)").bind(tenant).bind(principal).execute(&mut *tx).await?;
+                    sqlx::query("UPDATE engine_dav_grants SET can_read=false,can_modify=false,version=version+1 WHERE tenant_id=$1 AND principal_id=$2 AND (can_read OR can_modify)").bind(tenant).bind(principal).execute(&mut *tx).await?;
                     sqlx::query("UPDATE engine_credentials SET active=false,version=version+1 WHERE tenant_id=$1 AND principal_id=$2 AND active").bind(tenant).bind(principal).execute(&mut *tx).await?;
                 }
                 (resource, Some(tenant), "member.upsert")
@@ -451,6 +471,18 @@ impl Kernel {
                     "credential.create",
                 )
             }
+            Mutation::DavGrant(tenant, collection, principal, v) => {
+                self.tenant(&mut tx, tenant).await?;
+                self.principal(&mut tx, principal).await?;
+                sqlx::query("SELECT id FROM engine_dav_collections WHERE id=$1 AND tenant_id=$2")
+                    .bind(collection)
+                    .bind(tenant)
+                    .fetch_one(&mut *tx)
+                    .await?;
+                sqlx::query("SELECT principal_id FROM engine_members WHERE tenant_id=$1 AND principal_id=$2").bind(tenant).bind(principal).fetch_one(&mut *tx).await?;
+                let resource:Value=sqlx::query_scalar("INSERT INTO engine_dav_grants(collection_id,tenant_id,principal_id,can_read,can_modify) VALUES($1,$2,$3,$4,$5) ON CONFLICT(collection_id,principal_id) DO UPDATE SET can_read=EXCLUDED.can_read,can_modify=EXCLUDED.can_modify,version=engine_dav_grants.version+1 RETURNING jsonb_build_object('id',principal_id,'principalId',principal_id,'collectionId',collection_id,'tenantId',tenant_id,'read',can_read,'modify',can_modify,'version',version)").bind(collection).bind(tenant).bind(principal).bind(v.read).bind(v.modify).fetch_one(&mut *tx).await?;
+                (resource, Some(tenant), "dav.grant.replace")
+            }
             Mutation::Revoke(tenant, credential) => {
                 self.tenant(&mut tx, tenant).await?;
                 let resource:Value=sqlx::query_scalar("UPDATE engine_credentials SET active=false,version=version+1 WHERE id=$1 AND tenant_id=$2 RETURNING jsonb_build_object('id',id,'tenantId',tenant_id,'principalId',principal_id,'externalKey',external_key,'label',label,'protocols',protocols,'active',active,'version',version)").bind(credential).bind(tenant).fetch_one(&mut *tx).await?;
@@ -489,6 +521,9 @@ impl Kernel {
         } else {
             "provision"
         })?;
+        if parts.get(3) == Some(&"collections") {
+            return self.management_dav_read(&parts, query).await;
+        }
         let mut tx = self.pool.begin().await?;
         let (table, fields, id_field, tenant, account, lookup): ReadSelection =
             match parts.as_slice() {
