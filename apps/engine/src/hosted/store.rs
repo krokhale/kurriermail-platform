@@ -23,6 +23,7 @@ pub struct Kernel {
     pub transfer_slots: Arc<tokio::sync::Semaphore>,
     pub event_slots: Arc<tokio::sync::Semaphore>,
     pub auth_slots: Arc<tokio::sync::Semaphore>,
+    pub(super) provider: Option<Arc<super::provider::BoundProvider>>,
 }
 #[derive(Clone)]
 pub struct Actor {
@@ -244,6 +245,7 @@ impl Kernel {
             transfer_slots: Arc::new(tokio::sync::Semaphore::new(4)),
             event_slots: Arc::new(tokio::sync::Semaphore::new(8)),
             auth_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+            provider: None,
         })
     }
     pub(super) async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {

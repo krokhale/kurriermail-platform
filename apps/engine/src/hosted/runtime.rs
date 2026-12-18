@@ -45,9 +45,6 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     {
         return Err(ApiError::invalid());
     }
-    if env::var_os("KURRIER_ENGINE_SES_CONFIG").is_some() {
-        return Err(ApiError::invalid());
-    }
     let kernel = if let Some(path) = env::var_os("KURRIER_ENGINE_OBJECT_CONFIG") {
         let objects = crate::aws_storage::S3Objects::connect(
             crate::aws_storage::Config::read(&PathBuf::from(path))
@@ -89,6 +86,11 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
         )
         .await?
     };
+    let kernel = if let Some(path) = env::var_os("KURRIER_ENGINE_SES_CONFIG") {
+        kernel.enable_ses(&PathBuf::from(path)).await?
+    } else {
+        kernel
+    };
     let service = Arc::new(Service {
         kernel,
         auth,
@@ -102,11 +104,18 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     let dispatcher = tokio::spawn(async move {
         loop {
             let started = std::time::Instant::now();
-            match jobs.dispatch_internal_one().await {
+            match async {
+                if jobs.reconcile_ses_feedback_one().await? || jobs.dispatch_ses_one().await? {
+                    return Ok(true);
+                }
+                jobs.dispatch_internal_one().await
+            }
+            .await
+            {
                 Ok(true) => {
                     tracing::info!(
                         event = "engine.submission.dispatch.completed",
-                        operation = "engine.submission.internal",
+                        operation = "engine.submission.dispatch",
                         outcome = "succeeded",
                         duration_ms = started.elapsed().as_millis() as u64
                     );
@@ -115,7 +124,7 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
                 Ok(false) => {}
                 Err(_) => tracing::error!(
                     event = "engine.submission.dispatch.completed",
-                    operation = "engine.submission.internal",
+                    operation = "engine.submission.dispatch",
                     outcome = "failed",
                     code = "unavailable",
                     duration_ms = started.elapsed().as_millis() as u64
@@ -124,6 +133,29 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
             tokio::time::sleep(Duration::from_millis(500)).await;
         }
     });
+    let mut queue_workers = Vec::new();
+    if service.kernel.provider.is_some() {
+        for feedback in [false, true] {
+            let jobs = service.kernel.clone();
+            queue_workers.push(tokio::spawn(async move {
+                loop {
+                    if jobs.poll_ses_queue(feedback).await.is_err() {
+                        tracing::error!(
+                            event = "engine.provider.queue.completed",
+                            operation = if feedback {
+                                "engine.provider.feedback"
+                            } else {
+                                "engine.provider.receive"
+                            },
+                            outcome = "failed",
+                            code = "unavailable"
+                        );
+                        tokio::time::sleep(Duration::from_secs(2)).await;
+                    }
+                }
+            }));
+        }
+    }
     tracing::info!(event = "engine.hosted.ready", outcome = "succeeded");
     loop {
         tokio::select! {
@@ -136,7 +168,7 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
                     else {service.serve(socket).await;}
                 });
             },
-            _=tokio::signal::ctrl_c()=>{dispatcher.abort();service.kernel.pool.close().await;return Ok(());}
+            _=tokio::signal::ctrl_c()=>{dispatcher.abort();for worker in queue_workers {worker.abort();}service.kernel.pool.close().await;return Ok(());}
         }
     }
 }

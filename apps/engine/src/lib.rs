@@ -1,3 +1,4 @@
+pub mod aws_mail;
 pub mod aws_storage;
 pub mod backup;
 pub mod blob;
