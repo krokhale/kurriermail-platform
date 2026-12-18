@@ -294,10 +294,33 @@ provider outage drills remain separate qualification gates. The raw source stays
 retained. Full production routing, native PostgreSQL protocol access and throughput
 qualification remain open.
 
-A bare SES API/commonHeaders ID is not a wire Message-ID alias. Only a syntactically
-valid observed RFC Message-ID may be bound; no domain or header value is fabricated.
-The real loopback/reply journey must prove correlation and conversation continuity;
-if a provider event supplies only a bare ID, that journey remains an explicit gap.
+A bare SES API/commonHeaders ID is not a wire Message-ID alias. After a real
+controlled round trip demonstrated the relationship, authenticated receipt
+processing may resolve an ACTUALLY OBSERVED valid Message-ID/References/In-Reply-To
+token in the exact `eu-west-1.amazonses.com` domain. Its localpart must equal a
+known accepted opaque API ID verbatim, for this provider instance and the original
+sender account. The normalized subject must match a still-live original thread,
+and exactly one eligible attempt must exist. Bind only that full observed token;
+never construct an ID, alter stored provider IDs, match broad suffixes or infer
+access from references. An already-bound token wins. No published Email/thread ID
+is reassigned, and the first proof run's historical split remains unchanged.
+
+This is a fixed, empirically qualified development adapter rule, not an AWS promise
+about identifier formats. Unknown domains, ambiguous candidates, different accounts
+or subjects and dead original threads fall back to ordinary threading. If a receipt
+publishes before authenticated API/feedback association exists, it also uses ordinary
+threading; later proof does not relabel it. There is no heuristic deferral, extra
+attempt header or invented References ancestor. Proof-late first binding remains an
+explicit limitation. A fresh deliberate real send/reply test qualifies the correction;
+old accepted jobs are never replayed or resent for testing.
+
+A pending receipt resumes its persisted original S3 version even if latest HEAD
+now observes a newer version; retain sourceConflict as an anomaly and publish only
+the pinned bytes. A changed receipt/key/event identity freezes an unfinished record
+as explicit quarantine before acknowledgement. Completed dispositions remain frozen.
+Missing pinned bytes are retained as sourceMissing quarantine; transient source I/O
+retries without acknowledgement. A temporary HEAD failure is not itself proof that
+the immutable source changed.
 
 Migration0007 is additive and keeps existing internal rows/identifiers intact.
 Once SES jobs exist, an older pre-provider binary is not a supported rollback for

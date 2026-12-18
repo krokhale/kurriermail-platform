@@ -26,3 +26,5 @@ mod provider_events;
 
 #[cfg(test)]
 mod provider_tests;
+
+mod provider_threads;

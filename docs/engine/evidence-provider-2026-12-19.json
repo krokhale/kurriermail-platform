@@ -58,12 +58,13 @@
     "apps/engine/src/hosted/http.rs": "560702d6a7a9d806925e00b081aab81c2bdba8e78617a46644b2c82e52e1cc73",
     "apps/engine/src/hosted/jmap.rs": "4ee54fec76bc989716307151eaaee035454aafa3517fca86314d3f921b035754",
     "apps/engine/src/hosted/mail.rs": "e108b692563bd29f379f354cdec54ac034614adc5e7bf2411e1d704c478869ff",
-    "apps/engine/src/hosted/mod.rs": "07d280fe89423e149851e0475a4548f8733333f5abd13ddcf3fe8dfdd7a427dd",
+    "apps/engine/src/hosted/mod.rs": "f4f1bd31e55a0518938ee11c852835a9385913492071f10ea012f27ccee1ba95",
     "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
     "apps/engine/src/hosted/mutations.rs": "795e80243c6053ffe2298e8784cf305fc874334ff8bb179eabfa87a408586bcb",
     "apps/engine/src/hosted/provider.rs": "d1565e7101bbb984a17048b8992e2ea0e949c8560a3472b9afb663be87616e84",
-    "apps/engine/src/hosted/provider_events.rs": "b912f7111c654c11ee6379d21041acba8813c381c10d9f4e83f131971a086fc5",
-    "apps/engine/src/hosted/provider_tests.rs": "3bb265bf31497e58eccb12969ab46c4f57eb672218a72fdabf38190a68c1d24d",
+    "apps/engine/src/hosted/provider_events.rs": "e5d1e2008a11380cf1b2255b5563180dd3bddeb1a2fc7f807df4bc6bd785cea1",
+    "apps/engine/src/hosted/provider_tests.rs": "09644e6714f2eb29a59ca06bb05025745391df2645b6d84c873cc4f25bec91da",
+    "apps/engine/src/hosted/provider_threads.rs": "da757c4b52cf356ccf056059bbac5790215ac8cfa01312b2bedabac1b314bb20",
     "apps/engine/src/hosted/query.rs": "fb0b93e58f310ccbb14d42a9fc9a9d408738ba663d237218dadcd084c8cd0223",
     "apps/engine/src/hosted/references.rs": "de978209b87d448ec47262723fd4818c18075efb81f6eb56e7b49585221b786a",
     "apps/engine/src/hosted/runtime.rs": "1ddcd880ffa054d1b09d8f35399f5ffeecff070b3a4beeabdf870c58cdd3704e",
@@ -117,5 +118,44 @@
       "clippy-provider-facts.log": "c462a177318659f3e6d6a627c5fba1b2a86b040aa5fd3590ea23300069f93a0a"
     },
     "reusedEvidence": "67HTTP/67TLS and real S3 arrival evidence at a9085c7; only pure recipient-fact merge and its regression changed."
+  },
+  "controlledSesBaseline": {
+    "source": "Application lead real SDK qualifier against isolated b4e9cfc fixture; four distinct deliberate intents, no resend",
+    "deliveredAndReplyDelivered": true,
+    "exactCanonicalSentBytes": true,
+    "recipientBccAbsent": true,
+    "replyAncestryPreserved": true,
+    "bounceAndComplaintFacts": true,
+    "canonicalSentThreadContinuity": false,
+    "limitation": "Original proof messages remain split; accepted IDs and evidence preserved. New observed-token resolver requires fresh deliberate qualification."
+  },
+  "correlationAndPinnedReceiptRepair": {
+    "baseCommit": "b4e9cfcc78b0064b08dec55e2613fb0bd0445d4a",
+    "postgresHttp": {
+      "passed": 67,
+      "seconds": 50.435,
+      "logSha256": "81b7e4a5e69317ca516f1379cbda05fd67f8a728912e207acdd9220e8c725fcb"
+    },
+    "rust": {
+      "passed": 42,
+      "logSha256": "c724f0630ce8ee66611ac68a74e98d28f1ecff0711208e13405ed0aa0bb45f88"
+    },
+    "explicitProviderPgAndRealS3": {
+      "passed": 3,
+      "seconds": 12.5,
+      "logSha256": "e17fedeaccc32a743ca5dd09c88115356f8bf607a421f4daed9fad39a9f466eb",
+      "covers": [
+        "Known-proof full observed root/reply token correlation",
+        "Exact domain/account/subject/case scope and ambiguous/dead-thread exclusions",
+        "Proof-late ordinary fallback and no retroactive key/Email/thread reassignment",
+        "Pending crash V1 recovers original bytes after latest becomes V2, preserving anomaly",
+        "Pending identity conflict becomes explicit quarantine before acknowledgement"
+      ]
+    },
+    "clippyWarningsDenied": true,
+    "clippyLogSha256": "a2c82c366fe940b438958f1f957007b35a9bd125a50c755e6facbf6f89517a60",
+    "reusedTls": "67 verified-TLS cases at a9085c7; no TLS, HTTP transport or dependency changes in scoped provider receipt/alias corrections",
+    "migration0007Unchanged": true,
+    "noConfigFingerprintRetarget": true
   }
 }
