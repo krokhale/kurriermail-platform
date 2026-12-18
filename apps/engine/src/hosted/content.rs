@@ -152,23 +152,27 @@ impl Kernel {
                 code: "tooLarge",
             });
         }
-        let _permit = self
+        let permit = self
             .object_slots
             .clone()
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
-        let (hash, bytes) =
-            tokio::task::spawn_blocking(move || (format!("{:x}", Sha256::digest(&bytes)), bytes))
-                .await
-                .map_err(|_| ApiError::unavailable())?;
+        let lease = std::sync::Arc::new(permit);
+        let hash_lease = lease.clone();
+        let (hash, bytes) = tokio::task::spawn_blocking(move || {
+            let _lease = hash_lease;
+            (format!("{:x}", Sha256::digest(&bytes)), bytes)
+        })
+        .await
+        .map_err(|_| ApiError::unavailable())?;
         self.blobs
-            .put(&hash, bytes.clone())
+            .put(&hash, bytes.clone(), lease.clone())
             .await
             .map_err(|_| ApiError::unavailable())?;
         let readback = self
             .blobs
-            .load(&hash)
+            .load(&hash, lease)
             .await
             .map_err(|_| ApiError::unavailable())?
             .ok_or_else(ApiError::unavailable)?;
@@ -245,9 +249,10 @@ impl Kernel {
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
+        let permit = std::sync::Arc::new(permit);
         let bytes = self
             .blobs
-            .load(&hash)
+            .load(&hash, permit.clone())
             .await
             .map_err(|_| ApiError::unavailable())?
             .ok_or_else(ApiError::unavailable)?;

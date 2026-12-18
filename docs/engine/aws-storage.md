@@ -38,3 +38,9 @@ without a new version, and rejection of invalid content. It does not delete obje
 HTTP/TLS behavior, ordinary Rust tests and explicitly run PostgreSQL race probes.
 The latter now verifies revocation can commit while a download is blocked, and
 the resumed download is denied. No native-client or SES delivery evidence is implied.
+
+Object operations receive a shared owned job lease. Uncancellable legacy blocking
+I/O and hashing/parsing tasks retain that lease inside the task; cancelling the
+request cannot admit extra jobs while prior work is still running. Publication
+and readback share the same lease. The explicit PG probe cancels downloads, puts
+and readbacks and verifies occupied capacity is restored only after work finishes.

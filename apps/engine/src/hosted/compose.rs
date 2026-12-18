@@ -169,14 +169,14 @@ impl Kernel {
         sqlx::query_scalar("SELECT d.email FROM engine_send_as s JOIN engine_addresses d ON d.id=s.address_id WHERE s.account_id=$1 AND s.principal_id=$2 AND d.id=$3 AND d.tenant_id=$4 AND d.active").bind(account).bind(actor.principal).bind(identity).bind(actor.tenant).fetch_optional(&mut **tx).await?.ok_or_else(ApiError::forbidden)
     }
     pub(super) async fn load_bytes(&self, hash: String) -> ApiResult<Vec<u8>> {
-        let _permit = self
+        let permit = self
             .object_slots
             .clone()
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
         self.blobs
-            .load(&hash)
+            .load(&hash, std::sync::Arc::new(permit))
             .await
             .map_err(|_| ApiError::unavailable())?
             .ok_or_else(ApiError::unavailable)

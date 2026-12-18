@@ -1,7 +1,7 @@
 //! Real AWS S3 adapter; no mail-provider/tenant binding or credential JSON.
 use crate::{
     blob::{MAX_BLOB, validate},
-    object::{ObjectFuture, ObjectStore},
+    object::{ObjectFuture, ObjectLease, ObjectStore},
 };
 use anyhow::{Result, anyhow, ensure};
 use aws_config::{BehaviorVersion, Region};
@@ -140,7 +140,7 @@ impl S3Objects {
     }
 }
 impl ObjectStore for S3Objects {
-    fn load<'a>(&'a self, hash: &'a str) -> ObjectFuture<'a, Option<Vec<u8>>> {
+    fn load<'a>(&'a self, hash: &'a str, lease: ObjectLease) -> ObjectFuture<'a, Option<Vec<u8>>> {
         Box::pin(async move {
             validate(hash, None)?;
             let response = match self
@@ -174,6 +174,7 @@ impl ObjectStore for S3Objects {
                 .map_err(|_| anyhow!("AWS object body read failed"))?;
             let hash = hash.to_owned();
             tokio::task::spawn_blocking(move || {
+                let _lease = lease;
                 validate(&hash, Some(&bytes))?;
                 Ok(Some(bytes))
             })
@@ -181,10 +182,17 @@ impl ObjectStore for S3Objects {
             .map_err(|_| anyhow!("object validation task failed"))?
         })
     }
-    fn put<'a>(&'a self, hash: &'a str, bytes: Vec<u8>) -> ObjectFuture<'a, ()> {
+    fn put<'a>(
+        &'a self,
+        hash: &'a str,
+        bytes: Vec<u8>,
+        lease: ObjectLease,
+    ) -> ObjectFuture<'a, ()> {
         Box::pin(async move {
             let reference = hash.to_owned();
+            let validation_lease = lease.clone();
             let bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
+                let _lease = validation_lease;
                 validate(&reference, Some(&bytes))?;
                 Ok(bytes)
             })
@@ -208,7 +216,7 @@ impl ObjectStore for S3Objects {
                         == Some("PreconditionFailed") =>
                 {
                     ensure!(
-                        self.load(hash).await?.is_some(),
+                        self.load(hash, lease).await?.is_some(),
                         "existing AWS object unavailable"
                     );
                     Ok(())
