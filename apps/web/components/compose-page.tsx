@@ -18,6 +18,7 @@ async function Content({ route, replyAll }: { route: Promise<Route>; replyAll?: 
       features: z.object({
         drafts: z.boolean(),
         internalSubmission: z.boolean(),
+        externalSubmission: z.boolean().optional(),
         prepareReply: z.boolean().optional(),
       }),
     })
@@ -25,7 +26,7 @@ async function Content({ route, replyAll }: { route: Promise<Route>; replyAll?: 
   if (
     !capability.success ||
     !capability.data.features.drafts ||
-    !capability.data.features.internalSubmission ||
+    !(capability.data.features.internalSubmission || capability.data.features.externalSubmission) ||
     (emailId && !capability.data.features.prepareReply)
   )
     return <p className="p-8">{dictionary.mail.sendingUnavailable}</p>;
@@ -101,6 +102,7 @@ async function Content({ route, replyAll }: { route: Promise<Route>; replyAll?: 
           sendMutationId={randomUUID()}
           item={item}
           prepared={prepared}
+          externalDelivery={capability.data.features.externalSubmission === true}
           identities={identities}
           labels={dictionary.mail}
           common={dictionary.common}

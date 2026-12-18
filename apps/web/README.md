@@ -109,3 +109,20 @@ application source `fdc06ea` against reviewed engine `eeffa62`; no runtime sourc
 change was needed. Current Next diagnostics report no compilation, configuration
 or session errors. Synthetic screenshots remain outside Git; publishing them on
 the PR is still a readiness requirement.
+
+## Provider delivery status integration
+
+The delivery reader accepts the agreed internal/SES status union and renders
+provider acceptance separately from recipient SMTP acceptance. Recipient facts
+retain positive and negative outcomes together, including pending recipients in a
+partially failed submission. Reads are bounded to thirty polls with a request
+deadline; uncertain acceptance never causes a send. Revoked access reloads through
+the authenticated page. The browser DTO omits opaque provider identifiers.
+
+Compose is available when discovered draft support and either internal or external
+submission are present, subject to current engine Send-as rights. The isolated
+development provider scope permits only its test domain and approved simulators.
+The user-facing preview remains on its existing internal engine until the separate
+provider fixture is qualified. SDK status fixtures, type checks, production build
+and the existing real internal compose/reply journeys pass; actual SES status
+responses and provider browser journeys are pending, with no cloud delivery claim.

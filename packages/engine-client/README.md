@@ -101,3 +101,18 @@ The newest Email's flags remain that Email's own flags; conversation cues includ
 live members, including members in other folders. It is an ordered read batch, not
 one atomic snapshot. Do not use the first-page flag algorithm with arbitrary offset
 pages or alternate sorts; that needs a separately agreed contract.
+
+`mail.submission` also validates the agreed [SES development delivery contract](../../docs/engine/ses-dev-contract.md).
+Internal delivery keeps its existing shape. SES delivery distinguishes queued,
+dispatching, providerAccepted, delivered, deliveryIssue, failed and uncertain.
+Opaque provider IDs do not identify RFC Message-ID headers. Recipient acceptance,
+bounce, complaint, delay and rejection facts coexist; a later negative fact does
+not erase an earlier SMTP acceptance. Every accepted envelope recipient must have
+an entry from enqueue, including those still awaiting feedback.
+
+The client-safe `@kurrier/engine/types` entry exports `deliveryProgressSchema` and
+`deliveryPending` for bounded read polling. The progress DTO omits the opaque
+provider ID and provider-acceptance timestamp. Polling can reconcile pending
+recipients and uncertain acceptance; it never submits or automatically resends.
+The status schema and controlled fixtures do not qualify actual SES delivery or
+permanent S3 storage. Those require the separate isolated engine/provider journey.

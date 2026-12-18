@@ -17,6 +17,7 @@ export function ComposeForm({
   sendMutationId,
   item,
   prepared,
+  externalDelivery,
   identities,
   labels,
   common,
@@ -30,6 +31,7 @@ export function ComposeForm({
   sendMutationId: string;
   item: Email | null;
   prepared: PreparedReply | null;
+  externalDelivery: boolean;
   identities: Identity[];
   labels: Dictionary["mail"];
   common: Dictionary["common"];
@@ -63,7 +65,9 @@ export function ComposeForm({
     item?.textBody?.map((part) => item.bodyValues?.[part.partId]?.value ?? "").join("\n\n") ?? "";
   return (
     <div className="grid gap-6">
-      <p className="text-sm text-muted-foreground">{labels.internalOnly}</p>
+      <p className="text-sm text-muted-foreground">
+        {externalDelivery ? labels.developmentProviderOnly : labels.internalOnly}
+      </p>
       <ReusableForm
         action={async (previous, data) => {
           frozen.current ??= data;

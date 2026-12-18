@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliverySchema } from "./delivery";
 import {
   createMethodCaller,
   methodError,
@@ -72,11 +73,7 @@ export const submissionSchema = z.object({
   emailId: id,
   identityId: id,
   undoStatus: z.enum(["pending", "final"]),
-  kurrierDelivery: z.object({
-    transport: z.literal("internal"),
-    status: z.enum(["queued", "delivered", "failed"]),
-    errorCode: z.string().nullable(),
-  }),
+  kurrierDelivery: deliverySchema,
 });
 export type Submission = z.infer<typeof submissionSchema>;
 

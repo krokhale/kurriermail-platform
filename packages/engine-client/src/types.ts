@@ -35,3 +35,10 @@ export const JMAP_MAIL = "urn:ietf:params:jmap:mail";
 export const JMAP_SUBMISSION = "urn:ietf:params:jmap:submission";
 export const JMAP_VACATION = "urn:ietf:params:jmap:vacationresponse";
 export const JMAP_PREVIEW = "urn:kurriermail:params:jmap:mail-preview";
+export {
+  deliverySchema,
+  deliveryProgressSchema,
+  deliveryPending,
+  type Delivery,
+  type DeliveryProgress,
+} from "./delivery";

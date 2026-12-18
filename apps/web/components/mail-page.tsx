@@ -93,6 +93,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       features: z.object({
         drafts: z.boolean(),
         internalSubmission: z.boolean(),
+        externalSubmission: z.boolean().optional(),
         threadGrouping: z.boolean().optional(),
         prepareReply: z.boolean().optional(),
         advancedQuery: z.boolean().optional(),
@@ -148,7 +149,11 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
   }
   if (route.emailId && !selected) notFound();
   let canCompose = false;
-  if (preview.success && preview.data.features.drafts && preview.data.features.internalSubmission) {
+  if (
+    preview.success &&
+    preview.data.features.drafts &&
+    (preview.data.features.internalSubmission || preview.data.features.externalSubmission)
+  ) {
     try {
       canCompose = (await engine.mail.identities(actor, session, accountId)).length > 0;
     } catch {

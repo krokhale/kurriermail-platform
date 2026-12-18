@@ -1,3 +1,4 @@
+import { deliveryProgressSchema } from "@kurrier/engine/types";
 import Link from "next/link";
 import { Suspense } from "react";
 import { mailContext } from "@/lib/helpers/mail/context";
@@ -5,6 +6,7 @@ import { listMailboxes } from "@/lib/helpers/mail/data";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { DeliveryStatus } from "./delivery-status";
 import { MailRefresh } from "./mail-refresh";
+
 async function Content({
   route,
 }: {
@@ -25,7 +27,7 @@ async function Content({
         workspaceId={workspaceId}
         accountId={accountId}
         submissionId={submissionId}
-        initial={submission.kurrierDelivery.status}
+        initial={deliveryProgressSchema.parse(submission.kurrierDelivery)}
         labels={labels}
       />
       <div className="flex items-center gap-5">
@@ -39,7 +41,11 @@ async function Content({
           </Link>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{labels.internalOnly}</p>
+      <p className="text-xs text-muted-foreground">
+        {submission.kurrierDelivery.transport === "internal"
+          ? labels.internalOnly
+          : labels.developmentProviderOnly}
+      </p>
     </section>
   );
 }
