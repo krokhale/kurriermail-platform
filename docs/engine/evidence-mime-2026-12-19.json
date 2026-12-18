@@ -51,7 +51,7 @@
   "sourceSha256": {
     "Cargo.lock": "578dafa22b0fd3c9da49f9be05e4a4c3fe2a2f486fa3710922af1512485ca25f",
     "apps/engine/Cargo.toml": "c11cb8cc4edf1fe172e298c5ff940bc816bb07d42caf81315892f10ab99400f4",
-    "apps/engine/src/hosted/mime_parts.rs": "04574d70d5afcca22d4bd2c571162e5322bd83d7b10307f8e0313dcf0ef54a15",
+    "apps/engine/src/hosted/mime_parts.rs": "ea4521ebb46bd88bd53ca50b356cfcd1c6c9b7fd0b174ff9e7bf156b2c0a5292",
     "apps/engine/src/hosted/content.rs": "da170cc5a4b8a1bea08a051f5db56ad683ede634094c02a9dcab8a6c755235ef",
     "apps/engine/src/hosted/mail.rs": "507d7f7b25256ca5b3667c2d16f7061ce6aedafa0d0dc7826afb9f3784207e2a",
     "apps/engine/src/hosted/http.rs": "fa9c4921c4bec1201dab578c52f8cdd1fd8edea9cc7a5c2062ecd4aae6a8eeca",
@@ -69,5 +69,11 @@
   "environmentNotes": [
     "First focused final network run could not access local Docker in sandbox; rerun with authorized local network completed.",
     "Earlier header-case assertion and structured-language comment test failures were corrected before passing checks."
-  ]
+  ],
+  "testOnlyFollowup": {
+    "productionUnchangedFrom": "f140e1b77880db8dc6f8c9488102b49fc88f11b5",
+    "focusedRustPassed": 1,
+    "scenario": "Nested related/alternative paths, plain+HTML values and inline CID exact binary bytes; no URI fetching.",
+    "logSha256": "822525a24684813a5405363e5525ef9450077b300e5c9785b0a8dd78d1e78a2e"
+  }
 }
