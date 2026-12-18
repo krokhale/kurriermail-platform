@@ -6,6 +6,12 @@ It does not deploy the application/engine, activate receiving, publish DNS or gr
 any person a new credential. Account IDs, actual resource ARNs, queue URLs and
 Cloudflare records belong in private local deployment records, outside Git.
 
+The reviewed template has now been applied through an inspected21-addition change
+set. Resource readback, domain/DKIM verification and the dedicated MX/receipt-rule
+activation passed; all32 original DNS records and the existing us-east-1 routing
+were preserved. [Infrastructure evidence](evidence-2026-12-18.json) separates this
+from the engine/provider mail journey, which remains unqualified at this checkpoint.
+
 Read-only inventory found an existing active catch-all receipt rule in us-east-1.
 Leave that region and all existing buckets/identities untouched. At inventory time,
 eu-west-1 had no active receipt rule set, no receipt rule sets and no Kurrier
