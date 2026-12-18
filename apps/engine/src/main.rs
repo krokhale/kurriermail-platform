@@ -92,6 +92,21 @@ async fn listen(
 }
 #[tokio::main(flavor = "multi_thread", worker_threads = 4)]
 async fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("serve-hosted") {
+        tracing_subscriber::fmt()
+            .json()
+            .with_env_filter("mail_engine=info")
+            .without_time()
+            .init();
+        let acceptor = if env::var("KURRIER_ENGINE_ALLOW_HTTP_LOOPBACK").as_deref() == Ok("1") {
+            None
+        } else {
+            Some(tls()?)
+        };
+        return mail_engine::hosted::runtime::run(acceptor)
+            .await
+            .map_err(|error| anyhow::anyhow!("hosted startup or runtime failed: {}", error.code));
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()

@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-18",
+  "sourceImport": "c9ca407a9e9ad4087fb2b59887bcbb6d8457724d",
+  "importCommit": "d41ae47",
+  "implemented": [
+    "PostgreSQL account/access kernel",
+    "scoped management resource writes/reads/lists",
+    "atomic idempotent resource+operation commits",
+    "Ed25519 delegated Session and Core/echo",
+    "hash-only user/device/workspace app credential metadata"
+  ],
+  "validation": {
+    "postgres_http": {
+      "passed": 8,
+      "seconds": 5.556,
+      "logSha256": "1aa154ae57b7b0ffc5b8fee444d9fabea7bd29c015f5434eb638aa3428cfe22c"
+    },
+    "postgres_verified_tls": {
+      "passed": 8,
+      "seconds": 5.814,
+      "logSha256": "9b645bdcd2e2041034b3a54b0c0c3e34890941ac7d94ac1276a7c98d2e8c7aaa"
+    }
+  },
+  "rustTestsPassed": 33,
+  "rustLogSha256": "07aa26e335e87b0adfe210c8e350ea05559931854dc7312195cdfb829e36311b",
+  "clippyWarningsDenied": true,
+  "clippyLogSha256": "13c824e592e553525abe29bd3f0ff16e5e7afd2eb6e166aa81b7c345f597a77f",
+  "sourceSha256": {
+    "Cargo.lock": "13c84873b79de893c126b20be3c0b1854d9c529176bca2021f0f3fd57a38bfbb",
+    "Cargo.toml": "ce29fc5df21c7714bff64a767e96955339c12ba02bde59fe1c5340040192a36d",
+    "apps/engine/Cargo.toml": "083fe656668943d0126820d0950a0d68590c890141b568da51ea6f5546437761",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+    "apps/engine/src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "apps/engine/src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "apps/engine/src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "apps/engine/src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "apps/engine/src/dav_query.rs": "a3a6138b85d50364ac54583244f3feb1f9c8f8dd44968db13586947cf7f84d71",
+    "apps/engine/src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "apps/engine/src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "apps/engine/src/hosted/auth.rs": "b59754403279f0eaa65dbf6bc52b2855ac279e38e5b082db0b666889d5651455",
+    "apps/engine/src/hosted/error.rs": "309d761789550bca16a45e839f84fd43b1c70af11cef43257cc46d5deee80fa0",
+    "apps/engine/src/hosted/http.rs": "f2d724eff4ffa43be055cbdfde88a45ef7e987dd97a2fa642326746c5e271ae7",
+    "apps/engine/src/hosted/jmap.rs": "a7460f30ce74df8e56f9d8d4268555d33e6157ac296e39d32c15af9296eaea87",
+    "apps/engine/src/hosted/mod.rs": "94d242188a7ca3eac694510b16caa893a1ea8923e180c3e9a6e6b9dbca383a9d",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/runtime.rs": "dca7fac6138f6cf05af23eaf634d1d231c08a6d481c9b2bf304a246e64fec691",
+    "apps/engine/src/hosted/store.rs": "9ba3d49f9b37d0504830bcb67c5e5015f498c732d83930ddc6da6338dd891a0b",
+    "apps/engine/src/imap.rs": "212807e7b9b365820f22f3806c72925d3220a93ce690223f3724d40107947a3e",
+    "apps/engine/src/lib.rs": "bc66f4b80a1858df3c35338c44ef1f1df17bc82f4fbf7b0b473998f4ff26e1d1",
+    "apps/engine/src/mailbox.rs": "47e1a45b7f5404ee04264a7945a22428adc95f3baaf5eb8ca434a7083563ee99",
+    "apps/engine/src/main.rs": "46863fcef16e058a2ca598542db39267fa205f74551ae8f3b572cea5ca7dc61a",
+    "apps/engine/src/mime.rs": "681fc95e642223daed3cff2580f0cede1b8107c27ceab0c7c31aafb9e139457c",
+    "apps/engine/src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+    "apps/engine/src/smtp.rs": "f36d92a66ddf0defa5bb4e61a7eb9e66d5ab8964b2a2ddf2cff8a083e9d97fbc",
+    "apps/engine/src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+    "apps/engine/tests/hosted.py": "52a4f5f5982e3d7600d9370263ed1f1670afc1b15e11a8d86976d89cbefbdebf",
+    "rust-toolchain.toml": "7b16a1848c7f6d33fa6f19eb638f590069b46300c8e247c59802b858b4c48cf9"
+  },
+  "nativePostgresProtocolsTested": false,
+  "fullJmapMailAdvertised": false,
+  "internetDeliveryEnabled": false,
+  "sdkIntegration": "Application lead independently passed actual server SDK -> pinned first HTTP fixture; final JWT12 boundary independently rerun over HTTP/TLS",
+  "limits": [
+    "Preview only; no hosted mail read/write/upload/submission/events in this milestone",
+    "Imported SQLite/native evidence retains source attribution",
+    "No production deploy or merge"
+  ]
+}

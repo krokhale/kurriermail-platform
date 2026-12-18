@@ -1,0 +1,30 @@
+# Hosted engine development
+
+The Rust engine is `apps/engine` in the root Cargo workspace. [Source provenance](source-import.md) records the qualified import. [Contract v1](contracts-v1.md) defines the application/SDK boundary. [Acceptance checklist](implementation-checklist.md) records the selected scope.
+
+The new `serve-hosted` command owns a separate PostgreSQL database/migration chain, application-scoped management resources and signed user-delegated JMAP discovery. Imported `serve`/CLI commands still use the old SQLite development profile. Native protocol migration to PostgreSQL is pending; do not point real mail clients at the new foundation and claim parity.
+
+Configure private `KURRIER_ENGINE_DATABASE_URL_FILE` (0600), public verification `KURRIER_ENGINE_AUTH_CONFIG`, `KURRIER_ENGINE_HTTP_ADDR`, `KURRIER_ENGINE_PUBLIC_ORIGIN` and private blob directory `MAIL_ENGINE_DATA`. TLS uses `MAIL_ENGINE_TLS_CERT`/`MAIL_ENGINE_TLS_KEY`. Explicit `KURRIER_ENGINE_ALLOW_HTTP_LOOPBACK=1` allows only a loopback HTTP development origin; public cleartext listeners are rejected. No private signing key is held by the engine. See the contract for issuer/audience/type separation and rotation/logout limits.
+
+```sh
+cargo build --locked -p mail-engine
+cargo run --locked -p mail-engine -- serve-hosted
+cargo fmt --all --check
+cargo clippy --locked -p mail-engine --all-targets -- -D warnings
+cargo test --locked -p mail-engine
+```
+
+Real HTTP/PostgreSQL tests use their own temporary database in an explicitly selected dedicated development container. They generate ephemeral Ed25519 keys, start two application-isolated services, and drop only their run-owned database. The URL file supplies a local admin-capable development database user that can create/drop these synthetic databases; never use production connection strings.
+
+```sh
+python3 apps/engine/tests/hosted.py \
+  --binary target/debug/mail-engine \
+  --database-url-file /private/dev/database-url \
+  --container kurriermail-engine-dev-pg
+```
+
+Add `--cert`, `--key` and `--ca` together for verified TLS instead of explicit loopback HTTP. Docker and OpenSSL must be installed. Existing protocol/DAV Python tests stay under `apps/engine/tests` and require their own synthetic TLS setup; historical native evidence retains its original source/runtime attribution.
+
+Operational events are allowlisted structured stdout: technical operation/outcome/status, bounded elapsed time and a fresh diagnostic UUID unrelated to business/credential/session IDs. Raw errors, request bodies, paths, mail addresses/content, business IDs, tokens and SQL parameters are excluded. No forwarding is configured. Durable audit/history is stored separately in PostgreSQL and does not rely on telemetry.
+
+The [first foundation evidence](evidence-foundation-2026-12-18.json) records eight independent PostgreSQL/HTTP cases, the same eight over verified TLS, 33 imported Rust regressions and warnings-denied Clippy with exact source/log fingerprints. The application lead also exercised the real SDK against the initial pinned HTTP fixture. This milestone implements Session/Core echo only; subsequent capabilities receive separate evidence.
