@@ -117,7 +117,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -136,6 +136,13 @@ impl Kernel {
                 continue;
             }
             self.actor(verified).await?;
+            let args = match super::references::arguments(args, &responses) {
+                Ok(args) => args,
+                Err(code) => {
+                    responses.push(json!(["error",{"type":code},id]));
+                    continue;
+                }
+            };
             if method == "Core/echo" {
                 responses.push(json!([method, args, id]));
                 continue;

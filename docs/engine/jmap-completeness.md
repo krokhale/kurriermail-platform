@@ -63,3 +63,8 @@ retain MIME Message-ID and group; changed normalized subjects fork. The baseline
 rows above remain an inventory of eeffa62, not claims that those later changes
 are absent. The remaining Core/Mail/Submission rows still gate standard capability
 advertisement.
+
+The subsequent [result-reference milestone](result-reference-contract.md) implements
+ordered previous-result substitution with pointer/wildcard behavior and bounded
+expansions. Creation-ID maps and same-call dependency ordering are still separate
+unfinished work; it does not change the standard capability gate.
