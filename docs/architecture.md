@@ -88,8 +88,12 @@ polling refreshes ordinary views and offers a refresh hint while editors are ope
 Hosted native DAV protocol adapters, scheduling and DAV push are not implemented.
 
 Dedicated eu-west-1 dev resources and `engine-dev.kurriermail.com` DNS/SES readiness
-are verified. Actual SES submission/receiving, durable provider jobs and canonical
-S3 storage remain under implementation and qualification in a new fixture. Its
+are verified. Canonical bounded S3 storage is implemented and verified through
+actual mail/reply/DAV SDK journeys in a separate fixture. Its async adapter uses
+the official credential chain, content integrity checks and a persistent backend
+fence; cancellation retains the single object-work capacity lease until blocking
+work finishes. Full streaming, scale and existing-store migration are not claimed.
+Actual SES submission/receiving and durable provider jobs remain under implementation. Its
 SES transport is explicitly bound to one tenant and dev-domain/simulator recipients;
 the existing user-facing filesystem/internal fixture is unchanged. The SDK and
 delivery reader distinguish provider acceptance, recipient SMTP acceptance,

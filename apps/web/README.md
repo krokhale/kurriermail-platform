@@ -124,5 +124,6 @@ submission are present, subject to current engine Send-as rights. The isolated
 development provider scope permits only its test domain and approved simulators.
 The user-facing preview remains on its existing internal engine until the separate
 provider fixture is qualified. SDK status fixtures, type checks, production build
-and the existing real internal compose/reply journeys pass; actual SES status
-responses and provider browser journeys are pending, with no cloud delivery claim.
+and real compose/reply/DAV journeys against the new S3-backed engine pass. Those
+journeys still use internal transport. Actual SES status responses and provider
+browser journeys are pending, with no Internet delivery claim.

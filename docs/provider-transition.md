@@ -6,9 +6,11 @@ Dedicated eu-west-1 development resources have now been created and checked in
 permanent/arrival S3 buckets, SES identity/configuration/receipt rule and separate
 inbound/feedback queues. The dedicated `engine-dev.kurriermail.com` identity is
 verified, with its own DKIM/MX records and active regional receiving rule. Existing
-us-east-1 routing and unrelated DNS records were preserved. The resource evidence
-does not qualify an engine mail flow: actual SES sending/receiving and canonical
-S3 storage remain pending the separate provider fixture.
+us-east-1 routing and unrelated DNS records were preserved. Resource readiness is
+separate from mail processing. Bounded canonical S3 storage is now implemented and
+qualified in [engine PR11](https://github.com/krokhale/kurriermail-platform/pull/11),
+including actual SDK mail/reply/DAV journeys, exact bytes and cancellation capacity
+checks. Actual SES sending/receiving remains pending the separate provider adapter.
 
 The agreed [engine provider contract](engine/ses-dev-contract.md) owns configuration,
 durable attempts/receipts, recipient outcomes and uncertainty. The SDK/UI status
