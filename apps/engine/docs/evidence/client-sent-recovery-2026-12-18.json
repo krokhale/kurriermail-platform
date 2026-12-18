@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-18",
+  "base_commit": "d8c31a0",
+  "final_binary_sha256": "6a9a7ec61b830e2eb3b4818863801f0ebacf0259db3d7360807f28eeb7228834",
+  "initial_native_repair_binary_sha256": "8024bedbc7889dff98d8c21bb6cc8da835ea6bf5042c16bc597275ee5d9bf3d9",
+  "versions": {
+    "Microsoft Outlook": {
+      "CFBundleShortVersionString": "16.118",
+      "CFBundleVersion": "16.118.26121439"
+    },
+    "Thunderbird": {
+      "CFBundleShortVersionString": "162.0",
+      "CFBundleVersion": "16226.12.3"
+    }
+  },
+  "checks_passed": 1088,
+  "native_controls": {
+    "thunderbird_normal": {
+      "sent_uid": 11,
+      "accepted_count": 1,
+      "active_drafts": 0
+    },
+    "thunderbird_reopened_retry": {
+      "sent_uid": 12,
+      "accepted_count": 1,
+      "active_drafts": 0
+    },
+    "outlook_16118_rejected_sent": {
+      "accepted_count": 1,
+      "automatic_sent_recovery": false,
+      "operator_restored_sent_uid": 14
+    }
+  },
+  "operator_repairs": [
+    {
+      "receipt": "e480fe21-3b43-4513-b2c5-b92a17123aa0",
+      "sent_uid": 13,
+      "sent_reused": false,
+      "retired_draft_uid": 38,
+      "trash_uid": 5,
+      "repeat_status": "already_recovered"
+    },
+    {
+      "receipt": "f7682cbd-062f-469a-b1da-47f5a512491b",
+      "sent_uid": 14,
+      "sent_reused": false,
+      "retired_draft_uid": 39,
+      "trash_uid": 6,
+      "repeat_status": "already_recovered"
+    },
+    {
+      "receipt": "4a64200a-410c-4476-994e-0432ad4709b4",
+      "sent_uid": 9,
+      "sent_reused": true,
+      "retired_draft_uid": 26,
+      "trash_uid": 7,
+      "repeat_status": "already_recovered"
+    }
+  ],
+  "all_accepted_receipts_unchanged": true,
+  "active_drafts_after": 0,
+  "restored_backup_objects": 1054,
+  "outlook_restart_and_mail_service_restart_preserved_repair": true,
+  "credentials_unchanged": true,
+  "validation": [
+    {
+      "kind": "filesystem",
+      "at": "2026-12-18T12:32:31.331184+00:00",
+      "seconds": 49.258,
+      "exit_code": 0,
+      "binary_sha256": "6a9a7ec61b830e2eb3b4818863801f0ebacf0259db3d7360807f28eeb7228834",
+      "log_sha256": "eadb7081dd5bf3c1297b8fa1b28ae9d4995103a60ac88cfd540d42a25d6e227e",
+      "source_sha256": {
+        "src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+        "src/main.rs": "2bf62c6130f481b65223abf2840bdd8027a0cc82e0a350f874ef7300061170ba",
+        "src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+        "src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+        "src/lib.rs": "15a0888dd3c1a5ef65a30c5b944e9e6bb483a3de78998c91c93ab7362b7f8970",
+        "tests/protocol.py": "6a534f25456ec4f57b7ade3b1be2327c33a8e1a4b3a38679b0282ce01bd4f870",
+        "tests/dav.py": "d574965a1a5c9c29dece2c96ec5a3ae6dd9f06a24b39a6ff5d2d6963b192dc48"
+      }
+    },
+    {
+      "kind": "s3",
+      "at": "2026-12-18T12:32:44.573806+00:00",
+      "seconds": 59.771,
+      "exit_code": 0,
+      "binary_sha256": "6a9a7ec61b830e2eb3b4818863801f0ebacf0259db3d7360807f28eeb7228834",
+      "log_sha256": "a81a1f73a1922313d9f066be95f4d9fee15edf0a78b9ee92ae70adebc1c85f88",
+      "source_sha256": {
+        "src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+        "src/main.rs": "2bf62c6130f481b65223abf2840bdd8027a0cc82e0a350f874ef7300061170ba",
+        "src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+        "src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+        "src/lib.rs": "15a0888dd3c1a5ef65a30c5b944e9e6bb483a3de78998c91c93ab7362b7f8970",
+        "tests/protocol.py": "6a534f25456ec4f57b7ade3b1be2327c33a8e1a4b3a38679b0282ce01bd4f870",
+        "tests/dav.py": "d574965a1a5c9c29dece2c96ec5a3ae6dd9f06a24b39a6ff5d2d6963b192dc48"
+      }
+    },
+    {
+      "kind": "dav",
+      "at": "2026-12-18T12:33:04.521219+00:00",
+      "seconds": 82.437,
+      "exit_code": 0,
+      "binary_sha256": "6a9a7ec61b830e2eb3b4818863801f0ebacf0259db3d7360807f28eeb7228834",
+      "log_sha256": "db8ff781f97de3e9f85cab26b9f49b993cb688a342978c52c73fce6ef99000bf",
+      "source_sha256": {
+        "src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+        "src/main.rs": "2bf62c6130f481b65223abf2840bdd8027a0cc82e0a350f874ef7300061170ba",
+        "src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+        "src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+        "src/lib.rs": "15a0888dd3c1a5ef65a30c5b944e9e6bb483a3de78998c91c93ab7362b7f8970",
+        "tests/protocol.py": "6a534f25456ec4f57b7ade3b1be2327c33a8e1a4b3a38679b0282ce01bd4f870",
+        "tests/dav.py": "d574965a1a5c9c29dece2c96ec5a3ae6dd9f06a24b39a6ff5d2d6963b192dc48"
+      }
+    }
+  ],
+  "rust_tests_passed": 33,
+  "clippy_warnings_denied": "passed",
+  "fmt_check": "passed",
+  "limits": [
+    "Outlook automatic Sent-save recovery still fails in a fresh 16.118 case",
+    "The retained Thunderbird draft needed explicit operator cleanup; reopened-draft controls passed",
+    "No native lost-final-SMTP-reply case or deployment soak in this batch"
+  ],
+  "private_receipt_sha256": {
+    "active-fault.json": "8969056dcbd5a2e0cd45c72c18fe0b60e3ae9584a3ba007358dafd25417568f6",
+    "applied-batch7-outlook-sent-save-recovery.json": "53319a9a62546f02d72c367b0124991df8076e1e6338116687f998ff1d77470b",
+    "applied-batch7-thunderbird-sent-save-recovery.json": "645a5f1b7a3b9f95fd69f463e2f9c3f2fa5a51972633184b5e7083726dbec8f2",
+    "applied-batch8-outlook-sent-save-recovery.json": "ad40b87d8afb99ca030e157e94211a7011752a08e8179fb16f92cbaaf3a442a6",
+    "cleanup.json": "ce68f79d8e5a0ccaaca131a6948b5e522ead67c3b8d0295c4ba4b3b09f1eddca",
+    "fault-outlook-16118-reopened.json": "5536a59bb1f95e13d6d9325fefbf34cdcf681c9fc0977b8dfed82521a70f16d9",
+    "fault-thunderbird-reopened.json": "56ad9f08a194007236c2d61ecf3aab69e66b72ab506e988bc1caefe60cd75a67",
+    "operator-repair-proof.json": "ca36ef296f442fe1ffac932a83ccd9489cf086cda71b17634ff745cce25613f6",
+    "persistence-proof.json": "7e7f476788c8f6bf4298cb149fbea248a2a530867c17d0202d3b967a6deb68b4",
+    "preview-batch7-outlook-sent-save-recovery.json": "7829fe2c37d74af72aaee80876bced5cb8541539aa270852c9acc3c4e7472da1",
+    "preview-batch7-thunderbird-sent-save-recovery.json": "2b44dce8445a0478978f49bf73540f362a4885c9ca206398937f7c30d3c2e9e4",
+    "preview-batch8-outlook-sent-save-recovery.json": "c9afbf9b3ef763df8ab30835f888fca4b06bddcc1cb868d63d1abfb2c00fff0b",
+    "repeat-batch7-outlook-sent-save-recovery.json": "ad3c2f9e86fd828a7a1c0f8527764bbdfc025cf64b93f68deb678f79164e2091",
+    "repeat-batch7-thunderbird-sent-save-recovery.json": "5c4d6b86a45be2800b2cc3e0ca8d61f8931b33f767d1fa71247bcf44ffac0998",
+    "repeat-batch8-outlook-sent-save-recovery.json": "3eb9c0f55ec524c061f479b9ceb0825c1f509897400dd5b1a1d3585db42182f2",
+    "replay-after-service-restart.json": "44869ee7d7d8adcdc3fbe44f45f7b2baee820bc078d59ec5d06f864c3cc0c359",
+    "replay-final-binary.json": "44869ee7d7d8adcdc3fbe44f45f7b2baee820bc078d59ec5d06f864c3cc0c359",
+    "replay-restored-clone.json": "44869ee7d7d8adcdc3fbe44f45f7b2baee820bc078d59ec5d06f864c3cc0c359",
+    "setup.json": "b4085d79ba84d0859331fa8f48889c1ae9f16825417693ef94c89ef81c57dd50",
+    "snapshot-after-operator-repair.json": "896bd47c3f7c47be4378d478148c82abda0dee8aea8c4660570d7a95990e1fff",
+    "snapshot-after-outlook-repair-restart.json": "a2ce00d6fc737cb1e722f03e95ae1ab3a7e816e529609b77e26c743ebff21ab5",
+    "snapshot-after-outlook-restart.json": "3aa2beaf5b6d126598c141be18856317e33d54fca00ddebd616be349633a9a6f",
+    "snapshot-baseline.json": "3b743358a10b009c8709e1995e1f0d53e5c111b89f12d8ce6e92fe4b19dc0411",
+    "snapshot-editors-closed.json": "63687a13c70eaf08e538420999640759bee88ed7a9907e33048f55347d5487dd",
+    "snapshot-final-native-recovery.json": "5164e2396b359b020be3f8eb55ca925ae7230f170dacc61e72f6c5eabdacdd42",
+    "snapshot-outlook-16118-rejected.json": "f02963611dd4430ea8dc65dd8ac5a5ad0917f0ed16db63cf7d54e78b1cc871e6",
+    "snapshot-outlook-16118-reopened-baseline.json": "88561ebbff2410aabe815b68cca5da4bd7d6807085b948f516ac808ca1c7e55e",
+    "snapshot-thunderbird-control-closed.json": "a4e8f0d1aeb5436f26deb7d6b9b07207139d27dd1604b5fee4e20d26a674bb6b",
+    "snapshot-thunderbird-normal-draft.json": "20ff4e254538c9e10693896cb39dfd7c065d22c891681bb7db1a5a40697625f5",
+    "snapshot-thunderbird-normal-sent.json": "041238d78d49a653275891453a169e72e5029b60c82737e7b70ac5684131859c",
+    "snapshot-thunderbird-reopened-retry-baseline.json": "730d5c2c66fe61b742b6ce46cae52d56028929d3997d03ca7683944362650809",
+    "snapshot-thunderbird-reopened-retry-rejected.json": "6948810017971a6db5cfefeeec9f05264ccf2bd3b2a160ac4aacd49b8b503f94",
+    "stale-draft-refusal.json": "ba45c7766d971908cc1d7a9b9f04ec5d79b455c2b89b6c3e1d9c6cb08bbdc2a9",
+    "validation-dav.json": "1a4fa982eabd70ca290f69d21708bf9fd40de0304562d7bed2165151b926caed",
+    "validation-filesystem.json": "43eb2d99a3df6bcedce6fd10786de63430720f2eaa124ab72564c12228857c4d",
+    "validation-s3.json": "c6656a208445fdfb30a8f04de70b06cef0141e05b1baf15be5e90f0a76bcdb98",
+    "versions-after-outlook-restart.json": "7236d173ae3d57e6e0bc5edde32a18df5bf301ea17b25d7037cab98cca5963af"
+  }
+}

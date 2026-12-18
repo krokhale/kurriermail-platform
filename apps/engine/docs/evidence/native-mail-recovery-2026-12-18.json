@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-18",
+  "base_commit": "9102bc6",
+  "runtime_sha256": "040f64780c96099a7d5398a62046d2544fa9fb50f8d9ca037869477c2498f022",
+  "versions": {
+    "Apple Mail": {
+      "CFBundleShortVersionString": "16.0",
+      "CFBundleVersion": "3901.300.60.1.1"
+    },
+    "Thunderbird": {
+      "CFBundleShortVersionString": "162.0",
+      "CFBundleVersion": "16226.12.3"
+    },
+    "Outlook": {
+      "CFBundleShortVersionString": "16.115",
+      "CFBundleVersion": "16.115.26110837"
+    },
+    "macOS": "ProductName:\t\tmacOS\nProductVersion:\t\t27.3\nBuildVersion:\t\t26C62\n"
+  },
+  "outage_seconds": 287.801,
+  "scope": "Native UI on retained synthetic account; verified loopback TLS; capture-only SMTP",
+  "assertions_passed": 53,
+  "client_outcomes": [
+    {
+      "client": "Apple",
+      "case": "offline-send",
+      "accepted_count": 1,
+      "sent_uid": 7,
+      "active_draft_count": 0,
+      "capture_sent_message_id_and_decoded_body_equal": true,
+      "recovery": "manual; see native record"
+    },
+    {
+      "client": "Thunderbird",
+      "case": "offline-send",
+      "accepted_count": 1,
+      "sent_uid": 8,
+      "active_draft_count": 0,
+      "capture_sent_message_id_and_decoded_body_equal": true,
+      "recovery": "manual; see native record"
+    },
+    {
+      "client": "Outlook",
+      "case": "offline-send",
+      "accepted_count": 1,
+      "sent_uid": 6,
+      "active_draft_count": 0,
+      "capture_sent_message_id_and_decoded_body_equal": true,
+      "recovery": "automatic"
+    },
+    {
+      "client": "Apple",
+      "case": "sent-save-rejection",
+      "accepted_count": 1,
+      "sent_uids": [
+        10
+      ],
+      "active_draft_uids": [],
+      "recovery": "manual move from On My Mac/Recovered Messages"
+    },
+    {
+      "client": "Thunderbird",
+      "case": "sent-save-rejection",
+      "accepted_count": 1,
+      "sent_uids": [
+        9
+      ],
+      "active_draft_uids": [
+        26
+      ],
+      "recovery": "native Retry saves Sent; older Draft remains"
+    },
+    {
+      "client": "Outlook",
+      "case": "sent-save-rejection",
+      "accepted_count": 1,
+      "sent_uids": [],
+      "active_draft_uids": [
+        30
+      ],
+      "recovery": "unresolved: accepted message retained as Draft; no Sent"
+    }
+  ],
+  "race_outcomes": [
+    {
+      "subject": "Batch7 Race Apple Neighbor",
+      "folder": "INBOX",
+      "uid": 26,
+      "sha256": "d8662a217de3f3acc55e384a9365deb8cd402d509185bb573c937ce12a58b5e4"
+    },
+    {
+      "subject": "Batch7 Race Thunderbird Neighbor",
+      "folder": "INBOX",
+      "uid": 28,
+      "sha256": "43c64e100e832c24fe3d1e260dd2ea1cd271730c7bd1f797938418a368ab96f3"
+    },
+    {
+      "subject": "Batch7 Race Outlook Neighbor",
+      "folder": "INBOX",
+      "uid": 30,
+      "sha256": "f07d5103d2ef427495c7e59f624e294499d99e5481a0a426ef4bb237a2510d7e"
+    },
+    {
+      "subject": "Batch7 Race Apple Target",
+      "folder": "Client QA",
+      "uid": 1,
+      "sha256": "9d4924ad43055e592774912fdac59ddc7b055e100d0dbce26b02531c40caffc7"
+    },
+    {
+      "subject": "Batch7 Race Thunderbird Target",
+      "folder": "Client QA",
+      "uid": 2,
+      "sha256": "85ebe5bf6fa2428a390cac58b503a42fb565a5774e8c4bf7240f71c546911aa1"
+    },
+    {
+      "subject": "Batch7 Race Outlook Target",
+      "folder": "Client QA",
+      "uid": 3,
+      "sha256": "d6fb15435f6b69ce9ab4947a5b0bd821f95f707ef8127a6f8cc18aa822a5ddcc"
+    }
+  ],
+  "limits": [
+    "No native lost-final-SMTP-reply case in this batch",
+    "No simultaneous drag stress or primary-mailbox approval",
+    "Apple and Thunderbird offline recovery required intervention",
+    "Outlook Sent-save failure remains unresolved; Thunderbird retained older Draft"
+  ],
+  "private_receipt_sha256": {
+    "cleanup.json": "a4bb40ce9618b348bf3c5fbdba21ee42ab870d2ea734723a28786d3b9c36bc4a",
+    "outage.json": "a97ab094e4969a28b795175ca01ef3d626902fa910ccd6b22153e53155da91ba",
+    "race-after-final-restart.json": "e38458aed728241f9515e632884131d0b39ea2667c549ec6b76a188bd6e4cb59",
+    "race-after-native-replay.json": "59099ee6cfc3706bc6bdf09b63737d3e2ddd7b4230e203b64446cfaec9115eb3",
+    "race-apple-peer-moved.json": "86e60ef8d92eee352cd29093d48743c415ff1cfaaad0938fe24aae857b543b7b",
+    "race-baseline.json": "ff2867f5934b07e972fd7cffaeb9260ec84ebe534e5066a19c2bf1eb127839e0",
+    "race-outlook-peer-moved.json": "194be0482a457b0a427b26a283f89c3967abf9e3a8c16a285895a1410374d43d",
+    "race-thunderbird-peer-moved.json": "c6cc7b07e6bfa5538e0c71431be4c877eee9496140b5cd407d1a94614d964e77",
+    "restart-validation.json": "a420463ae89078679d150674008b024c8fd231ef1a9d3f9a950fceca822977f5",
+    "sent-fault-apple.json": "ffbf2b9e62e3a6d8c995b9211f26fad75d73fe55967ad4dc18ae96c524a17221",
+    "sent-fault-outlook.json": "2b9b38fdbeca239de4d92fc2d67c9dfa2e4b891ed8e82a3f4614100beb018d23",
+    "sent-fault-thunderbird.json": "2acc570835331772279848606de6b8772cc4d5cb67a162d9a0d81b409b70b373",
+    "setup.json": "fa91ccea412d076573df9a260517da1590bc9fb46dd29132cde9edf40cb953c7",
+    "snapshot-after-final-restart.json": "f1a930c8c0c52e59f28be7f10e252a271358eace0090fa780488beaa0900952c",
+    "snapshot-apple-manual-sent-recovered.json": "3e1cb6cf46463f114a7ef0b0932c6aea30a8ee6839cd58c64d49817d131ea4d2",
+    "snapshot-apple-recovered-thunderbird-baseline.json": "3ad2e3eec6774fe4f6bfbced4036c4b394d6ccfe8e60966f390e0934ec27c475",
+    "snapshot-apple-sent-save-baseline.json": "5e9d7077991df8e943de23876e5dd62ee8563aa7e11ac640afa0e70ae984110d",
+    "snapshot-apple-sent-save-rejected.json": "d0cadb8a01dbbcdd511d8296c65cd72d1d6badc812141cce74613eef259e8a34",
+    "snapshot-baseline.json": "cf8717b83a769ea942566cde5cb24375f18e251119f5c7f85c2f7c1c039b131e",
+    "snapshot-during-outage.json": "2fa6ccaceaaf6afe0a83cc60e809b776679d6178c78dd4eaaee9767f6f13ed8f",
+    "snapshot-final-qualification.json": "3568d6b8e03ad6845ee309c013f5c219e8beba6c9739b6aa3f594c09b4c8d71f",
+    "snapshot-first-reconnect.json": "722e290bae752756b2fa969d77537aa124e07aefcc4389848c52437bbdea367d",
+    "snapshot-offline-recovery-completed.json": "b32d4049970ae645ad0504569d73a208757c703d00db5d210ff780eab73cdcb5",
+    "snapshot-outlook-sent-save-rejected.json": "5537e2089e28e3ee08e9075184d92fa8723b35cd7677b1d8073ba9cd685bbc12",
+    "snapshot-post-fault-background-retry.json": "67bf80257222467718ccfb18d9177da00d149f6ea3d6f34d2a95d3e2af249fbb",
+    "snapshot-pre-outage.json": "3eb2f74427ca762eb6d68af41a904207905c646b08c042373004b5e306acd02b",
+    "snapshot-saved-drafts.json": "7b3ee5f589cfc04bcafe2b84c321a41811002ac4fe368511c7d52b72cae1ab9a",
+    "snapshot-thunderbird-dialogs-cleared.json": "c533b98c1bde35ddfbe353d5e253050e92c9c4437af728868fd85220fc772d8c",
+    "snapshot-thunderbird-recovered-outlook-baseline.json": "2d88cceb6c2e7aa2cab427c9a49432b06a1126fbc07a8b569a75ba4c5a84f7d0",
+    "snapshot-thunderbird-sent-retry.json": "2971bc9fc6a949fd1ee9de9ea5555d5a5d5c854e74210599dce8e543e177647a",
+    "snapshot-thunderbird-sent-save-rejected.json": "bf4a87c4cd57a9c7b95f13e4326684a8fcc972633712039d8f5e0221230ea682",
+    "versions.json": "db662e4181e760ea40ef9d5715e20642da2daf7ef6b3fad2384cd4991deb0465"
+  }
+}
