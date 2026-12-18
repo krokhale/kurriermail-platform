@@ -158,7 +158,22 @@ fn decoded(part: &ParsedMail<'_>) -> ApiResult<Vec<u8>> {
         &Some(encoding),
     );
     let bytes = match body {
-        Body::Base64(v) | Body::QuotedPrintable(v) => v.get_decoded().map_err(|_| invalid())?,
+        Body::Base64(v) => v.get_decoded().map_err(|_| invalid())?,
+        Body::QuotedPrintable(v) => {
+            // The library's strict mode accepts a final lone '=' as an empty
+            // soft break. A soft break requires a line ending; reject that
+            // truncated escape (ignoring transport-added terminal SP/HTAB).
+            if v.get_raw()
+                .iter()
+                .rev()
+                .find(|&&b| !matches!(b, b' ' | b'\t'))
+                == Some(&b'=')
+            {
+                return Err(invalid());
+            }
+            quoted_printable::decode(v.get_raw(), quoted_printable::ParseMode::Strict)
+                .map_err(|_| invalid())?
+        }
         Body::SevenBit(v) | Body::EightBit(v) => v.get_raw().to_vec(),
         Body::Binary(v) => v.get_raw().to_vec(),
     };
@@ -433,6 +448,39 @@ mod tests {
         assert_eq!(view.values["1"]["value"], "café");
         assert_eq!(view.values["1"]["isEncodingProblem"], false);
         assert_eq!(extract(raw, "1").unwrap().0, "café".as_bytes());
+    }
+    #[test]
+    fn quoted_printable_rejects_malformed_but_preserves_empty_and_soft_breaks() {
+        for body in ["=GG", "=", "= ", "=A", "=ff", "unencoded\u{ff}"] {
+            let raw = format!(
+                "Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{body}"
+            );
+            assert_eq!(
+                extract(raw.as_bytes(), "1").unwrap_err().code,
+                "invalidData"
+            );
+        }
+        for (body, expected) in [
+            ("", ""),
+            ("=\r\n", ""),
+            ("first=\r\nsecond=3D\r\nthird", "firstsecond=\r\nthird"),
+        ] {
+            let raw = format!(
+                "Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{body}"
+            );
+            assert_eq!(extract(raw.as_bytes(), "1").unwrap().0, expected.as_bytes());
+            let view = inspect(
+                raw.as_bytes(),
+                Uuid::new_v4(),
+                Fetch {
+                    text: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(view.values["1"]["value"], expected.replace("\r\n", "\n"));
+            assert_eq!(view.values["1"]["isEncodingProblem"], false);
+        }
     }
     #[test]
     fn nested_alternative_and_related_keep_paths_and_inline_bytes() {
