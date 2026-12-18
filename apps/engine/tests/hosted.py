@@ -17,12 +17,13 @@ class Hosted(unittest.TestCase):
         for kid in ['management-dev','delegation-dev','limited-dev']:
             path=cls.root/(kid+'.pem');subprocess.run([CONFIG.openssl,'genpkey','-algorithm','Ed25519','-out',str(path)],check=True,capture_output=True);path.chmod(0o600)
             public=subprocess.check_output([CONFIG.openssl,'pkey','-in',str(path),'-pubout','-outform','DER']);cls.keys[kid]=(path,b64(public[-32:]))
-        cls.origin_ports=[]
+        cls.origin_ports=[];cls.environments=[]
         for suffix in ['a','b']:
             p=port();cls.origin_ports.append(p);auth={'issuer':'urn:kurriermail:web','application':'test-'+uuid.uuid4().hex,'authIssuers':['http://127.0.0.1:4120/api/auth'],'keys':[{'kid':kid,'kind':'delegation' if kid=='delegation-dev' else 'management','x':key[1],'scopes':['provision','credentials','operations:read'] if kid=='management-dev' else []} for kid,key in cls.keys.items()]}
             (cls.root/('auth-'+suffix+'.json')).write_text(json.dumps(auth));env=dict(os.environ,KURRIER_ENGINE_DATABASE_URL_FILE=str(cls.root/'db-url'),KURRIER_ENGINE_AUTH_CONFIG=str(cls.root/('auth-'+suffix+'.json')),KURRIER_ENGINE_HTTP_ADDR='127.0.0.1:'+str(p),KURRIER_ENGINE_PUBLIC_ORIGIN=('https' if CONFIG.cert else 'http')+'://localhost:'+str(p),MAIL_ENGINE_DATA=str(cls.root/('data-'+suffix)))
             if CONFIG.cert:env.update(MAIL_ENGINE_TLS_CERT=CONFIG.cert,MAIL_ENGINE_TLS_KEY=CONFIG.key);env.pop('KURRIER_ENGINE_ALLOW_HTTP_LOOPBACK',None)
             else:env['KURRIER_ENGINE_ALLOW_HTTP_LOOPBACK']='1'
+            cls.environments.append(env)
             log=(cls.root/('server-'+suffix+'.log')).open('wb');cls.logs.append(log);proc=subprocess.Popen([CONFIG.binary,'serve-hosted'],env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=log);cls.processes.append(proc)
             deadline=time.monotonic()+20
             while True:
@@ -122,6 +123,71 @@ class Hosted(unittest.TestCase):
     def test_08_metadata_mappings_are_not_rebound(self):
         t,ps,a,_=self.fixture();p=ps[0];path='/v1/principals/'+p['externalKey'];self.assertEqual(self.call('PUT',path,{'authIssuer':p['authIssuer'],'authSubject':'replacement','active':True})[0],409);self.assertEqual(self.call('GET',path)[1]['resource']['authSubject'],p['authSubject'])
         prefix='/v1/tenants/'+t['id'];other=self.put(prefix+'/accounts/other',{'displayName':'Other','active':True});self.assertEqual(self.call('PUT',prefix+'/addresses/support',{'accountId':other['id'],'email':'replacement@engine.test','active':True})[0],409)
+    def jmap(self,token,method,args):
+        code,result=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'methodCalls':[[method,args,'t']]},token=token);self.assertEqual(code,200);return result['methodResponses'][0]
+    def raw_download(self,token,account,blob):
+        c=self.connect()
+        try:c.request('GET','/jmap/download/'+account+'/'+blob+'/message.eml',headers={'Authorization':'Bearer '+token});r=c.getresponse();return r.status,r.read()
+        finally:c.close()
+    def mail_fixture(self):
+        from email.message import EmailMessage
+        from email.policy import SMTP
+        t,ps,a,_=self.fixture();token=self.token('delegation',{'sub':ps[0]['authSubject'],'tenantId':t['id']});m=EmailMessage(policy=SMTP);m['From']='sender@engine.test';m['To']='recipient@engine.test';m['Subject']='Unicode café 日本語';m['Message-ID']='<'+uuid.uuid4().hex+'@engine.test>';m.set_content('Byte-preserved café 日本語.\n.second line\n');raw=m.as_bytes();folders=self.jmap(token,'Mailbox/get',{'accountId':a['id']})[1];inbox=next(f['id'] for f in folders['list'] if f['role']=='inbox');code,upload=self.call('POST','/jmap/upload/'+a['id'],raw=raw,token=token,extra_headers={'Content-Type':'message/rfc822'});self.assertEqual(code,201);return t,ps,a,token,raw,folders,inbox,upload
+    def test_09_exact_upload_import_shared_reads_and_changes(self):
+        t,ps,a,token,raw,folders,inbox,upload=self.mail_fixture();old=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[]})[1]['state'];peer=self.token('delegation',{'sub':ps[1]['authSubject'],'tenantId':t['id']})
+        self.assertEqual(self.raw_download(peer,a['id'],upload['blobId'])[0],404)
+        created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True},'keywords':{}}}})[1]['created']['one'];email=created['id']
+        value=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email],'fetchAllBodyValues':True})[1]['list'][0];self.assertEqual(value['subject'],'Unicode café 日本語');self.assertTrue(any('Byte-preserved café 日本語' in b['value'] for b in value['bodyValues'].values()));self.assertEqual(value['mailboxIds'],{inbox:True});self.assertEqual(self.raw_download(peer,a['id'],value['blobId']),(200,raw))
+        query=self.jmap(peer,'Email/query',{'accountId':a['id'],'filter':{'inMailbox':inbox},'calculateTotal':True})[1];self.assertEqual(query['ids'],[email]);self.assertEqual(query['total'],1);self.assertFalse(query['canCalculateChanges'])
+        changes=self.jmap(peer,'Email/changes',{'accountId':a['id'],'sinceState':old})[1];self.assertEqual(changes['created'],[email]);self.assertEqual(changes['updated'],[])
+        changes=self.jmap(peer,'Mailbox/changes',{'accountId':a['id'],'sinceState':folders['state']})[1];self.assertEqual(changes['updated'],[inbox]);updated=self.jmap(peer,'Mailbox/get',{'accountId':a['id'],'ids':[inbox]})[1]['list'][0];self.assertEqual(updated['totalEmails'],1);self.assertEqual(updated['unreadEmails'],1)
+        duplicate=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'two':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['two'];self.assertNotEqual(email,duplicate['id'])
+        self.assertEqual(self.sql("SELECT count(DISTINCT blob_hash) FROM engine_emails WHERE account_id='"+a['id']+"'"),'1')
+    def test_10_changes_page_and_cross_account_cursor(self):
+        _,_,a,token,_,_,inbox,upload=self.mail_fixture();old=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[]})[1]['state'];expected=[]
+        for n in range(3):expected.append(self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{str(n):{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created'][str(n)]['id'])
+        seen=[];cursor=old
+        for n in range(3):
+            changes=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':cursor,'maxChanges':1})[1];seen+=changes['created'];cursor=changes['newState'];self.assertEqual(changes['hasMoreChanges'],n<2)
+        self.assertEqual(set(seen),set(expected));self.assertEqual(len(seen),3)
+        invalid=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':'invalid'});self.assertEqual(invalid[1]['type'],'cannotCalculateChanges')
+        unsupported=self.jmap(token,'Email/query',{'accountId':a['id'],'filter':{'text':'unsupported'}});self.assertEqual(unsupported[1]['type'],'invalidArguments')
+    def test_11_restart_and_storage_fence_preserve_mail(self):
+        _,_,a,token,raw,_,inbox,upload=self.mail_fixture();created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one'];before=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[created['id']]})[1]
+        process=self.processes[0];process.kill();process.wait(timeout=10);log=(self.root/'server-a-restart.log').open('wb');self.logs.append(log);process=subprocess.Popen([CONFIG.binary,'serve-hosted'],env=self.environments[0],stdin=subprocess.DEVNULL,stdout=log,stderr=log);self.processes[0]=process;deadline=time.monotonic()+10
+        while True:
+            self.assertIsNone(process.poll())
+            try:
+                if self.call('GET','/health')[0]==200:break
+            except OSError:pass
+            self.assertLess(time.monotonic(),deadline);time.sleep(.05)
+        after=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[created['id']]})[1];self.assertEqual(after,before);self.assertEqual(self.raw_download(token,a['id'],created['blobId']),(200,raw))
+        wrong=dict(self.environments[0],MAIL_ENGINE_DATA=str(self.root/'wrong-storage'));r=subprocess.run([CONFIG.binary,'serve-hosted'],env=wrong,stdin=subprocess.DEVNULL,capture_output=True,timeout=10);self.assertNotEqual(r.returncode,0);self.assertEqual(self.raw_download(token,a['id'],created['blobId']),(200,raw))
+    def test_12_shared_flags_stable_move_and_tombstones(self):
+        t,ps,a,token,raw,_,inbox,upload=self.mail_fixture();created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}},'neighbor':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created'];email=created['one']['id'];neighbor=created['neighbor']['id'];peer=self.token('delegation',{'sub':ps[1]['authSubject'],'tenantId':t['id']});old=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['state']
+        patch={'accountId':a['id'],'ifInState':old,'update':{email:{'keywords/$seen':True}}};result=self.jmap(token,'Email/set',patch);self.assertEqual(result[0],'Email/set');self.assertIn(email,result[1]['updated']);seen_state=result[1]['newState'];self.assertEqual(self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['list'][0]['keywords'],{'$seen':True});self.assertEqual(self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[neighbor]})[1]['list'][0]['keywords'],{})
+        repeat=self.jmap(token,'Email/set',{'accountId':a['id'],'update':{email:{'keywords/$seen':True}}})[1];self.assertEqual(repeat['newState'],seen_state);self.assertEqual(self.jmap(token,'Email/set',patch)[1]['type'],'stateMismatch')
+        archive=self.jmap(token,'Mailbox/set',{'accountId':a['id'],'create':{'archive':{'name':'Archive'}}})[1]['created']['archive']['id'];before_uid=self.sql("SELECT uid FROM engine_memberships WHERE email_id='"+email+"'");self.assertTrue(before_uid.isdigit())
+        moved=self.jmap(token,'Email/set',{'accountId':a['id'],'update':{email:{'mailboxIds/'+inbox:None,'mailboxIds/'+archive:True}}})[1];self.assertIn(email,moved['updated']);value=self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['list'][0];self.assertEqual(value['id'],email);self.assertEqual(value['mailboxIds'],{archive:True});self.assertEqual(self.raw_download(peer,a['id'],value['blobId']),(200,raw));self.assertEqual(self.sql("SELECT uid FROM engine_memberships WHERE email_id='"+email+"'"),'1')
+        self.put('/v1/tenants/'+t['id']+'/accounts/'+a['id']+'/grants/'+ps[1]['id'],{'read':True,'modify':False,'sendAsAddressIds':[]});self.assertEqual(self.jmap(peer,'Email/set',{'accountId':a['id'],'update':{email:{'keywords/$flagged':True}}})[1]['type'],'forbidden')
+        self.assertEqual(self.jmap(token,'Mailbox/set',{'accountId':a['id'],'destroy':[archive]})[1]['notDestroyed'][archive]['type'],'mailboxHasEmail')
+        destroyed=self.jmap(token,'Email/set',{'accountId':a['id'],'destroy':[email]})[1];self.assertEqual(destroyed['destroyed'],[email]);changes=self.jmap(peer,'Email/changes',{'accountId':a['id'],'sinceState':moved['newState']})[1];self.assertEqual(changes['destroyed'],[email]);self.assertEqual(self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['notFound'],[email]);self.assertEqual(self.raw_download(peer,a['id'],value['blobId'])[0],404);self.assertEqual(self.raw_download(peer,a['id'],created['neighbor']['blobId']),(200,raw));self.assertEqual(self.jmap(token,'Mailbox/set',{'accountId':a['id'],'destroy':[archive]})[1]['destroyed'],[archive])
+    def test_13_hierarchy_cycles_duplicates_and_protected_folders(self):
+        _,_,a,token,_,folders,inbox,upload=self.mail_fixture();parents=self.jmap(token,'Mailbox/set',{'accountId':a['id'],'create':{'a':{'name':'Parent A'},'b':{'name':'Parent B'}}})[1]['created'];pa=parents['a']['id'];pb=parents['b']['id'];children=self.jmap(token,'Mailbox/set',{'accountId':a['id'],'create':{'a':{'name':'Child','parentId':pa},'b':{'name':'Child','parentId':pb}}})[1]['created'];ca=children['a']['id'];cb=children['b']['id'];self.assertNotEqual(ca,cb)
+        duplicate=self.jmap(token,'Mailbox/set',{'accountId':a['id'],'create':{'duplicate':{'name':'Child','parentId':pa},'valid':{'name':'Other'}}})[1];self.assertEqual(duplicate['notCreated']['duplicate']['type'],'alreadyExists');self.assertIn('valid',duplicate['created'])
+        cycle=self.jmap(token,'Mailbox/set',{'accountId':a['id'],'update':{pa:{'parentId':ca}}})[1];self.assertEqual(cycle['notUpdated'][pa]['type'],'invalidProperties');self.assertEqual(self.jmap(token,'Mailbox/set',{'accountId':a['id'],'destroy':[pa]})[1]['notDestroyed'][pa]['type'],'mailboxHasChild');self.assertEqual(self.jmap(token,'Mailbox/set',{'accountId':a['id'],'destroy':[inbox]})[1]['notDestroyed'][inbox]['type'],'forbidden')
+        validity=self.sql("SELECT uid_validity FROM engine_folders WHERE id='"+ca+"'");self.assertIn(ca,self.jmap(token,'Mailbox/set',{'accountId':a['id'],'update':{ca:{'name':'Renamed café'}}})[1]['updated']);self.assertEqual(self.sql("SELECT uid_validity FROM engine_folders WHERE id='"+ca+"'"),validity)
+        self.assertEqual(self.jmap(token,'Mailbox/set',{'accountId':a['id'],'destroy':[ca]})[1]['destroyed'],[ca]);changes=self.jmap(token,'Mailbox/changes',{'accountId':a['id'],'sinceState':folders['state']})[1];self.assertNotIn(ca,changes['created']);self.assertNotIn(ca,changes['destroyed']);self.assertIn(cb,changes['created'])
+    def test_14_body_selectors_readonly_and_revoked_content_access(self):
+        t,ps,a,token,_,_,inbox,upload=self.mail_fixture();email=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one']['id'];default=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['list'][0];self.assertEqual(default['bodyValues'],{})
+        limited=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email],'properties':['id','bodyValues'],'fetchTextBodyValues':True,'maxBodyValueBytes':4})[1]['list'][0];self.assertEqual(set(limited),{'id','bodyValues'});self.assertTrue(all(len(v['value'].encode())<=4 and v['isTruncated'] for v in limited['bodyValues'].values()))
+        self.assertEqual(self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[],'properties':['notAProperty']})[1]['type'],'invalidArguments')
+        foreign_state=b64(('v1:'+str(uuid.uuid4())+':Email:0').encode());self.assertEqual(self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':foreign_state})[1]['type'],'cannotCalculateChanges')
+        connection=self.connect();body={'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'methodCalls':[['Email/get',{'accountId':a['id'],'ids':[email]},'r']]}
+        try:
+            self.assertEqual(self.call('POST','/jmap',body,token=token,connection=connection)[1]['methodResponses'][0][0],'Email/get');self.put('/v1/tenants/'+t['id']+'/accounts/'+a['id']+'/grants/'+ps[0]['id'],{'read':False,'modify':False,'sendAsAddressIds':[]});self.assertEqual(self.call('POST','/jmap',body,token=token,connection=connection)[1]['methodResponses'][0][1]['type'],'accountNotFound');self.assertEqual(self.raw_download(token,a['id'],default['blobId'])[0],404)
+        finally:connection.close()
+        peer=self.token('delegation',{'sub':ps[1]['authSubject'],'tenantId':t['id']});self.assertEqual(self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['list'][0]['id'],email)
     @classmethod
     def cleanup(cls):
         for p in cls.processes:

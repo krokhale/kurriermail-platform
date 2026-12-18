@@ -21,7 +21,7 @@ Header: `alg=EdDSA`, a configured `kid`, and a token-kind-specific `typ`. Claims
 
 Recommended issuer: `urn:kurriermail:web`. Use distinct key IDs for management/delegation; key configuration limits each key to one kind. Key material does not confer both capabilities implicitly. A management key does not authorize JMAP, content downloads or content read. A user assertion does not authorize management. Every data request rechecks active tenant/principal/membership and current account grants. No grant list in the JWT is authoritative.
 
-Start with an owner-only static JWKS configuration file and service restart for rotation; distribute new public keys before changing the signer. Retain old verification keys only for the 60-second lifetime plus skew, then remove deliberately. No remote key fetch in request processing. Product logout stops assertion minting; already minted assertions can survive at most 65 seconds. Global Auth session termination needs an explicit disable/revocation notification if a shorter bound is required. Engine membership/grant/credential revocation is enforced independently of assertion expiry. Previously returned bytes/client caches cannot be recalled.
+Start with an owner-only static JWKS configuration file and service restart for rotation; distribute new public keys before changing the signer. Retain old verification keys only for the 60-second lifetime plus skew, then remove deliberately. No remote key fetch in request processing. Product logout stops assertion minting; already minted assertions can begin new requests for at most 65 seconds. In-flight requests may finish afterward; that is not a wall-clock completion guarantee. Global Auth session termination needs an explicit disable/revocation notification if a shorter bound is required. Engine membership/grant/credential revocation is enforced independently of assertion expiry. Previously returned bytes/client caches cannot be recalled.
 
 All HTTP uses TLS except an explicitly selected loopback development test origin; this does not authorize public cleartext listeners. Public URLs come from configured trusted origin rather than request Host/forwarded headers.
 
@@ -70,3 +70,7 @@ Changes/tombstones commit with each mutation. Account-scoped opaque state string
 ## First real acceptance slice
 
 Two principals, one tenant-owned shared account, separate credentials, exact bytes and shared flags; unauthorized third principal and foreign tenant denied. Management retry/concurrent replay and key/body conflicts; wrong token kind/audience/issuer/kid/expiry denied. Remove one grant while its stream/client remains connected, then verify that user loses access and peer/current account data remain intact. Restart preserves IDs/change/revocation state. Current foundation claims only methods actually exercised against disposable PostgreSQL and the real HTTP boundary. SES sending, receiving and DNS readiness must be independently exercised when the provider is added.
+
+## Subsequent tested mail preview
+
+The [mail-preview contract](mail-preview.md) describes the implemented read/import/download, shared mutation and durable-change subset. The original Session/Core-only milestone remains separately fingerprinted in its evidence receipt. Discover current supportedMethods/features instead of inferring capabilities from historical milestones.

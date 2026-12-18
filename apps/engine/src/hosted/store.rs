@@ -19,6 +19,8 @@ pub struct Kernel {
     pub pool: PgPool,
     pub application: String,
     pub blobs: Arc<dyn crate::blob::BlobStorage>,
+    pub object_slots: Arc<tokio::sync::Semaphore>,
+    pub transfer_slots: Arc<tokio::sync::Semaphore>,
 }
 #[derive(Clone)]
 pub struct Actor {
@@ -174,6 +176,7 @@ impl Kernel {
         url: &str,
         application: String,
         blobs: Arc<dyn crate::blob::BlobStorage>,
+        storage_identity: String,
     ) -> ApiResult<Self> {
         let pool = PgPoolOptions::new()
             .max_connections(12)
@@ -188,10 +191,22 @@ impl Kernel {
             .bind(&application)
             .execute(&pool)
             .await?;
+        sqlx::query("INSERT INTO engine_storage_configuration(application,identity) VALUES($1,$2) ON CONFLICT DO NOTHING").bind(&application).bind(&storage_identity).execute(&pool).await?;
+        let actual: String = sqlx::query_scalar(
+            "SELECT identity FROM engine_storage_configuration WHERE application=$1",
+        )
+        .bind(&application)
+        .fetch_one(&pool)
+        .await?;
+        if actual != storage_identity {
+            return Err(ApiError::conflict());
+        }
         Ok(Self {
             pool,
             application,
             blobs,
+            object_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+            transfer_slots: Arc::new(tokio::sync::Semaphore::new(4)),
         })
     }
     async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {

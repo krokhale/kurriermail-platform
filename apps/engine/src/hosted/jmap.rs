@@ -10,7 +10,18 @@ use sqlx::Row;
 use uuid::Uuid;
 pub const CORE: &str = "urn:ietf:params:jmap:core";
 pub const PREVIEW: &str = "urn:kurriermail:params:jmap:mail-preview";
-pub const METHODS: &[&str] = &["Core/echo"];
+pub const METHODS: &[&str] = &[
+    "Core/echo",
+    "Mailbox/get",
+    "Mailbox/query",
+    "Mailbox/changes",
+    "Email/get",
+    "Email/query",
+    "Email/changes",
+    "Email/import",
+    "Email/set",
+    "Mailbox/set",
+];
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Request {
@@ -44,7 +55,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":false,"mailWrite":false,"upload":false,"download":false,"submission":false,"events":false}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":false,"attachmentDownload":false,"submission":false,"events":false}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -65,9 +76,26 @@ impl Kernel {
             self.actor(verified).await?;
             if method == "Core/echo" {
                 responses.push(json!([method, args, id]));
-            } else {
-                responses.push(json!(["error",{"type":"unknownMethod"},id]));
+                continue;
             }
+            if !request.using.iter().any(|s| s == PREVIEW) || !METHODS.contains(&method.as_str()) {
+                responses.push(json!(["error",{"type":"unknownMethod"},id]));
+                continue;
+            }
+            let actor = self.actor(verified).await?;
+            let result = match method.as_str() {
+                "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
+                "Email/get" => self.mail_get(&actor, "Email", args).await,
+                "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
+                "Email/query" => self.mail_query(&actor, "Email", args).await,
+                "Mailbox/changes" => self.mail_changes(&actor, "Mailbox", args).await,
+                "Email/changes" => self.mail_changes(&actor, "Email", args).await,
+                "Email/import" => self.mail_import(&actor, args).await,
+                "Email/set" => self.email_set(&actor, args).await,
+                "Mailbox/set" => self.mailbox_set(&actor, args).await,
+                _ => unreachable!(),
+            };
+            match result {Ok(value)=>responses.push(json!([method,value,id])),Err(error)=>responses.push(json!(["error",{"type":match error.code {"notFound"=>"accountNotFound","forbidden"=>"forbidden","cannotCalculateChanges"=>"cannotCalculateChanges","stateMismatch"=>"stateMismatch","invalidRequest"=>"invalidArguments",_=>"serverFail"}},id]))}
         }
         let state = self.session(verified, origin).await?["state"].clone();
         Ok(json!({"methodResponses":responses,"sessionState":state}))

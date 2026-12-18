@@ -47,8 +47,27 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     }
     let data = PathBuf::from(config("MAIL_ENGINE_DATA")?);
     let blobs = crate::blob::configured(&data).map_err(|_| ApiError::unavailable())?;
-    let kernel =
-        Kernel::connect(database.trim(), auth.application.clone(), Arc::from(blobs)).await?;
+    let storage_identity = if env::var("MAIL_ENGINE_BLOB_BACKEND")
+        .as_deref()
+        .unwrap_or("filesystem")
+        == "filesystem"
+    {
+        use sha2::{Digest, Sha256};
+        let canonical = fs::canonicalize(data.join("blobs")).map_err(|_| ApiError::invalid())?;
+        format!(
+            "filesystem-v2:{:x}",
+            Sha256::digest(canonical.as_os_str().as_encoded_bytes())
+        )
+    } else {
+        blobs.identity()
+    };
+    let kernel = Kernel::connect(
+        database.trim(),
+        auth.application.clone(),
+        Arc::from(blobs),
+        storage_identity,
+    )
+    .await?;
     let service = Arc::new(Service {
         kernel,
         auth,
