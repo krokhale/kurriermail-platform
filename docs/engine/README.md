@@ -57,6 +57,9 @@ conversation milestone and its deliberate immutable-ID/late-bridge behavior.
 [Batch result references](result-reference-contract.md) describe ordered reads and
 strict JSON Pointer/wildcard resolution independently of creation-ID support.
 
+[Creation references](creation-reference-contract.md) define typed bindings,
+Mailbox dependency ordering and the remaining preview validation limits.
+
 [Conversation evidence](evidence-threads-2026-12-18.json): 51 HTTP and 51 verified-TLS
 cases, 34 Rust tests, two explicitly run PostgreSQL probes and an old-binary upgrade
 preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.

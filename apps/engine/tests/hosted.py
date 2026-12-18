@@ -347,7 +347,7 @@ class Hosted(ThreadCases,SubmissionCases,unittest.TestCase):
         for log in cls.logs:log.close()
         privacy_ok=True
         for path in cls.root.glob('server-*.log'):
-            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker'])
+            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker','synthetic_creation_fault_marker','Synthetic thread body'])
         try:
             if cls.database_created:subprocess.run([CONFIG.docker,'exec',CONFIG.container,'dropdb','-U','engine_dev',cls.database],check=True,capture_output=True)
         finally:cls.temp.cleanup()

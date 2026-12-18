@@ -23,8 +23,9 @@ Resolved resource IDs grant no access; each operation still checks current grant
 
 A typical batch is Email/query → Email/get(threadId) → Thread/get(emailIds) →
 Email/get, using `/ids`, `/list/*/threadId` and `/list/*/emailIds` respectively.
-These are result references, not creation-ID substitution. `createdIds` and same-
-call creation dependencies remain a separate unfinished Core surface.
+These are result references, not creation-ID substitution. The subsequent
+[creation-reference slice](creation-reference-contract.md) implements typed
+bindings and Mailbox parent ordering, with remaining standard error gaps explicit.
 
 [Exact-source evidence](evidence-references-2026-12-18.json) records54 PostgreSQL
 HTTP and54 verified-TLS cases,36 Rust tests and warnings-denied Clippy.

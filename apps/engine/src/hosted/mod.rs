@@ -3,6 +3,7 @@ pub mod auth;
 pub mod client_auth;
 mod compose;
 pub mod content;
+mod creation_ids;
 pub mod dav;
 mod dav_content;
 pub mod error;
