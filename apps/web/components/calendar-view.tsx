@@ -143,7 +143,7 @@ export function CalendarView({
               >
                 {day > 0 && day <= days && (
                   <>
-                    <span className="text-[11px] leading-3 tabular-nums text-muted-foreground">
+                    <span className="block text-[11px] leading-3 tabular-nums text-muted-foreground">
                       {day}
                     </span>
                     <div className="mt-1 space-y-0.5">{onDay(key(day)).map(eventLink)}</div>
