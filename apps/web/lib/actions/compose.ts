@@ -1,11 +1,12 @@
 "use server";
-import { EngineError } from "@kurrier/engine";
+import { EngineError, type Identity } from "@kurrier/engine";
 import { WorkspaceError } from "@kurrier/workspaces";
 import { decode, type FormState, handleAction } from "@kurrier/ui/forms";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { mailContext } from "../helpers/mail/context";
 import { observeCompose } from "../helpers/mail/compose-events";
+import { draftIdentity } from "../helpers/mail/draft-identity";
 import { dictionaryFor } from "../i18n/dictionaries";
 
 type Result = FormState<{ id?: string; uncertain?: boolean }>;
@@ -53,6 +54,7 @@ export async function saveDraft(
   mutationId: string,
   state: string,
   replaceId: string | null,
+  identitySnapshot: Identity[],
   _previous: FormState,
   data: FormData,
 ): Promise<Result> {
@@ -68,10 +70,11 @@ export async function saveDraft(
       })
       .parse(decode(data));
     const { engine, actor, session } = await mailContext(workspaceId);
-    const identity = (await engine.mail.identities(actor, session, accountId)).find(
-      (item) => item.id === fields.identityId,
+    const identity = draftIdentity(
+      identitySnapshot,
+      await engine.mail.identities(actor, session, accountId),
+      fields.identityId,
     );
-    if (!identity) throw new EngineError("forbidden", 403);
     return engine.mail.saveDraft(actor, session, accountId, {
       identityId: identity.id,
       from: { email: identity.email, name: identity.name },
@@ -82,8 +85,7 @@ export async function saveDraft(
       body: fields.body,
       mutationId,
       draftsId,
-      ifInState: state,
-      ...(replaceId ? { replaceId } : {}),
+      ...(replaceId ? { replaceId, ifInState: state } : {}),
     });
   }, "mail.draft.save");
   if (result.success) revalidatePath(`/en/w/${workspaceId}/dashboard/mail`, "layout");

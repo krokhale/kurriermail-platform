@@ -5,6 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { EngineError, type Actor } from "@kurrier/engine";
 import { engineClient } from "../lib/helpers/engine/client";
 import { listMailboxes, method } from "../lib/helpers/mail/data";
+import { draftIdentity } from "../lib/helpers/mail/draft-identity";
 
 test("real SDK saves/replaces drafts, safely retries, delivers internally and rejects unauthorized or external sending", async () => {
   assert.equal(
@@ -111,8 +112,31 @@ test("real SDK saves/replaces drafts, safely retries, delivers internally and re
     );
     session = await engine.mail.session(actor);
     assert.equal((await engine.mail.identities(actor, session, source))[0]?.id, identity);
+    const snapshot = await engine.mail.identities(actor, session, source);
+    const frozenSender = draftIdentity(snapshot, snapshot, identity);
+    input.from = { email: frozenSender.email, name: frozenSender.name };
     const saved = await engine.mail.saveDraft(actor, session, source, input);
-    assert.deepEqual(await engine.mail.saveDraft(actor, session, source, input), saved);
+    await engine.management.accounts.upsert(
+      tenant,
+      "sender",
+      { displayName: "Renamed shared sender", active: true },
+      randomUUID(),
+    );
+    const renamed = await engine.mail.identities(actor, session, source);
+    assert.notEqual(renamed[0]?.name, frozenSender.name);
+    const replaySender = draftIdentity(snapshot, renamed, identity);
+    assert.deepEqual(replaySender, frozenSender);
+    assert.throws(
+      () => draftIdentity(snapshot, [], identity),
+      (error) => error instanceof EngineError && error.code === "forbidden",
+    );
+    assert.deepEqual(
+      await engine.mail.saveDraft(actor, session, source, {
+        ...input,
+        from: { email: replaySender.email, name: replaySender.name },
+      }),
+      saved,
+    );
     assert(saved.state);
     const replacement = {
       ...input,

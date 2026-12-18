@@ -33,7 +33,13 @@ export function ComposeForm({
   common: Dictionary["common"];
 }) {
   const router = useRouter();
-  const [intent] = useState({ mutationId, sendMutationId, state, replaceId: item?.id ?? null });
+  const [intent] = useState({
+    mutationId,
+    sendMutationId,
+    state,
+    replaceId: item?.id ?? null,
+    identities,
+  });
   const [mode, setMode] = useState<"idle" | "saving" | "saveUnknown" | "sending" | "sendUnknown">(
     "idle",
   );
@@ -42,9 +48,9 @@ export function ComposeForm({
   const frozen = useRef<FormData | null>(null);
   const base = `/en/w/${workspaceId}/dashboard/mail/${accountId}`;
   const identity =
-    identities.find(
+    intent.identities.find(
       (value) => value.email.toLowerCase() === item?.from?.[0]?.email.toLowerCase(),
-    ) ?? identities[0];
+    ) ?? intent.identities[0];
   const body =
     item?.textBody?.map((part) => item.bodyValues?.[part.partId]?.value ?? "").join("\n\n") ?? "";
   return (
@@ -62,6 +68,7 @@ export function ComposeForm({
               intent.mutationId,
               intent.state,
               intent.replaceId,
+              intent.identities,
               previous,
               frozen.current,
             );
@@ -85,7 +92,7 @@ export function ComposeForm({
             kind: "select",
             name: "identityId",
             label: labels.from,
-            options: identities.map((value) => ({ value: value.id, label: value.email })),
+            options: intent.identities.map((value) => ({ value: value.id, label: value.email })),
             props: {
               defaultValue: identity.id,
               required: true,
