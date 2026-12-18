@@ -6,7 +6,7 @@ test("download filenames preserve Unicode basenames without paths, controls or p
   assert.equal(attachmentFilename("notes café.bin"), "notes café.bin");
   assert.equal(attachmentFilename("../folder/notes.bin"), "notes.bin");
   assert.equal(attachmentFilename("C:\\folder\\notes.bin"), "notes.bin");
-  assert.equal(attachmentFilename("notes\r\n\0.bin"), "notes.bin");
+  assert.equal(attachmentFilename("notes\r\n\0\u0085.bin"), "notes.bin");
   for (const value of [null, undefined, "", ".", "..", "folder/"])
     assert.equal(attachmentFilename(value), "attachment");
   const long = attachmentFilename("📬".repeat(100));

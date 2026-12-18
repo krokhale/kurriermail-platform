@@ -48,7 +48,11 @@ export const downloadMetadata = z
         (value) =>
           Buffer.byteLength(value, "utf8") <= 255 &&
           !/[\\/]/.test(value) &&
-          Array.from(value).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
+          ![".", ".."].includes(value) &&
+          Array.from(value).every(
+            (char) =>
+              char.charCodeAt(0) >= 32 && !(char.charCodeAt(0) >= 127 && char.charCodeAt(0) <= 159),
+          ),
       ),
     type: mimeType,
   })
