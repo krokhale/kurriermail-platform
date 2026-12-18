@@ -49,6 +49,7 @@ fn method_error(code: &str) -> &'static str {
         "stateMismatch" => "stateMismatch",
         "idempotencyConflict" => "idempotencyConflict",
         "invalidEmail" => "invalidEmail",
+        "invalidData" => "invalidData",
         "invalidRecipients" => "invalidRecipients",
         "noRecipients" => "noRecipients",
         "tooManyRecipients" => "tooManyRecipients",
@@ -114,7 +115,7 @@ impl Kernel {
             .provider
             .as_ref()
             .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
-        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(

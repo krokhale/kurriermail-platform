@@ -75,6 +75,6 @@ provider binding, committed send claims, uncertain outcomes, partial inbound
 routing and durable recipient feedback. Its fault/arrival probes and real-send
 qualification are separate; no general domain hosting or production claim follows.
 
-The next [MIME/part-download contract](mime-parts-contract.md) defines bounded
-structure projection and authorized decoded part bytes; implementation and
-qualification are tracked separately from the provider checkpoint.
+The [MIME/part-download preview](mime-parts-contract.md) implements bounded
+structure projection and authorized decoded part bytes. Its [engine evidence](evidence-mime-2026-12-19.json)
+is separate from pending independent SDK/S3/browser qualification and the provider checkpoint.

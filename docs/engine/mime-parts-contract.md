@@ -1,6 +1,6 @@
 # MIME structure and attachment preview
 
-Proposed bounded slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
+Implemented bounded slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
 stacked after the reviewed SES development checkpoint. No full standard Mail
 capability or native PostgreSQL IMAP parity is implied.
 
@@ -28,13 +28,19 @@ CID without brackets/CFWS, language tags, Content-Location and optionally ordere
 raw headers. URI/CID metadata is never fetched. The existing conservative flat
 text/html/attachment classification remains a preview quality choice; this is not
 full RFC recommended decomposition. fetchAllBodyValues includes text attachments;
-body values retain the documented65KiB total UTF-8 preview budget and truncation
-flags. maxBodyValueBytes0 means no extra caller limit, not an empty value; the server
+body values retain the documented64KiB (65,536 bytes) total UTF-8 preview budget and truncation
+flags. Body values normalize CRLF to LF after charset decoding; part downloads
+preserve decoded octets and original line endings. Unknown encodings/charsets and
+malformed text set isEncodingProblem. maxBodyValueBytes0 means no extra caller limit, not an empty value; the server
 preview cap still applies. HTML is not rendered/executed by the engine.
 
 MIME views are derived on demand from canonical raw bytes, including older Emails.
 No new part table, attachment payload copies, mailbox IDs, source bytes or grants.
-Metadata-only listing remains a database read. At most100 IDs and16MiB aggregate
+Metadata-only listing remains a database read when explicit summary properties
+exclude bodyStructure/textBody/htmlBody/attachments/bodyValues. Implicit RFC default
+Email properties include MIME lists and therefore may read raw bytes: the SDK
+mailbox/conversation listing must use a separate typed metadata-only projection,
+rather than silently fill absent body fields or rely on legacy cached MIME. At most100 IDs and16MiB aggregate
 raw inspection per get call; larger MIME batches return preview tooLarge and can
 be split. Existing parser depth30/parts512/header/work limits remain. Object I/O,
 CPU and responses retain explicit bounded preview limits; no streaming claim.
@@ -67,7 +73,8 @@ Content-Type is a validated MIME essence, defaulting to the derived part type wh
 omitted. No-store and nosniff remain. No inline execution, remote resource fetch,
 range support, public presigned URL or new permission path is added.
 
-Advertise preview mimeStructure/attachmentDownload only after behavioral checks.
+The preview capability advertises boolean mimeStructure/attachmentDownload features
+and numeric maxMimeBytesPerGet on the capability object, outside its boolean features map.
 Acceptance covers mixed/alternative/related MIME, encoded binary and Unicode names,
 CID/language/location, opaque attached messages, unknown/broken encodings, empty
 parts, size/path/projection boundaries, byte integrity/restart, wrong-account and
@@ -77,3 +84,8 @@ and actual SDK/browser download qualification against a separately checked fixtu
 References: [RFC8621 body parts/get](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.1.4),
 [RFC8620 downloads](https://www.rfc-editor.org/rfc/rfc8620.html#section-6.2),
 [aerc subParts interoperability case](https://git.jordan.im/aerc/commit/985ce7a92be45fb4998675f47be469fa3472f96f.html).
+
+The p_ scheme fixes the current bounded path/decoding interpretation. Future
+parser changes must preserve existing blob-ID bytes or introduce a new versioned
+ID scheme while retaining the old resolver. Duplicate requested Email IDs are
+returned once, avoiding repeated large projections outside the raw inspection budget.

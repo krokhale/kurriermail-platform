@@ -28,3 +28,5 @@ mod provider_events;
 mod provider_tests;
 
 mod provider_threads;
+
+mod mime_parts;
