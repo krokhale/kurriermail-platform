@@ -1,13 +1,14 @@
 """Independent hosted-engine HTTP/PostgreSQL checks; no production resources or native UI claims."""
 import argparse,base64,concurrent.futures,hashlib,http.client,json,os,pathlib,secrets,shutil,socket,ssl,subprocess,tempfile,time,unittest,uuid
 from urllib.parse import urlsplit,urlunsplit
+from hosted_submission import SubmissionCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(unittest.TestCase):
+class Hosted(SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex
@@ -95,7 +96,7 @@ class Hosted(unittest.TestCase):
         self.assertEqual(self.call('GET','/jmap/session',token=self.token())[0],401)
         self.assertEqual(self.call('GET','/v1/tenants',token=self.token(kid='limited-dev'))[0],403)
     def test_04_session_discovery_current_grants_and_no_fake_capabilities(self):
-        t,ps,a,_=self.fixture();token=self.token('delegation',{'sub':ps[0]['authSubject'],'tenantId':t['id']});code,session=self.call('GET','/.well-known/jmap',token=token);self.assertEqual(code,200);self.assertIn(a['id'],session['accounts']);self.assertFalse(session['accounts'][a['id']]['isPersonal']);self.assertNotIn('urn:ietf:params:jmap:mail',session['capabilities']);self.assertNotIn('urn:ietf:params:jmap:submission',session['capabilities']);self.assertFalse(session['capabilities']['urn:kurriermail:params:jmap:mail-preview']['features']['submission'])
+        t,ps,a,_=self.fixture();token=self.token('delegation',{'sub':ps[0]['authSubject'],'tenantId':t['id']});code,session=self.call('GET','/.well-known/jmap',token=token);self.assertEqual(code,200);self.assertIn(a['id'],session['accounts']);self.assertFalse(session['accounts'][a['id']]['isPersonal']);self.assertNotIn('urn:ietf:params:jmap:mail',session['capabilities']);self.assertNotIn('urn:ietf:params:jmap:submission',session['capabilities']);self.assertTrue(session['capabilities']['urn:kurriermail:params:jmap:mail-preview']['features']['internalSubmission']);self.assertFalse(session['capabilities']['urn:kurriermail:params:jmap:mail-preview']['features']['externalSubmission'])
         code,result=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core'],'methodCalls':[['Core/echo',{'synthetic':'yes'},'e'],['Unimplemented/send',{},'x']]},token=token);self.assertEqual(code,200);self.assertEqual(result['methodResponses'][0],['Core/echo',{'synthetic':'yes'},'e']);self.assertEqual(result['methodResponses'][1][1]['type'],'unknownMethod')
         stranger=self.token('delegation',{'sub':ps[2]['authSubject'],'tenantId':t['id']});self.assertEqual(self.call('GET','/jmap/session',token=stranger)[1]['accounts'],{})
     def test_05_credentials_hash_only_and_replay_after_revoke(self):
@@ -330,6 +331,14 @@ class Hosted(unittest.TestCase):
         from urllib.parse import urlencode
         _,_,tokens,path,c=self.dav_fixture('calendar');token=tokens[0];url,obj=self.dav_create(token,path,{'event':{'title':'Bounded series','allDay':False,'start':'2027-01-01T09:00','end':'2027-01-01T10:00','timeZone':'UTC','recurrenceRule':'FREQ=HOURLY;COUNT=2500'}});query=urlencode({'start':'2027-01-01T00:00:00Z','end':'2027-12-31T00:00:00Z'});code,value=self.call('GET',path+'/objects?'+query,token=token);self.assertEqual(code,400);self.assertEqual(value['error']['code'],'tooManyOccurrences');self.assertEqual(self.call('GET',url,token=token)[1]['object']['etag'],obj['etag']);self.assertEqual(self.call('GET',path+'/objects?'+urlencode({'start':'2027-01-01T00:00:00Z','end':'2029-01-01T00:00:00Z'}),token=token)[0],400)
         code,value=self.call('PATCH',url,{'event':{'description':'x'*(1024*1024)}},token=token,extra_headers={'If-Match':obj['etag']});self.assertEqual(code,413);self.assertEqual(value['error']['code'],'tooLarge');self.assertEqual(self.call('GET',url,token=token)[1]['object']['etag'],obj['etag'])
+    def restart_hosted(self,label):
+        process=self.processes[0];process.kill();process.wait(timeout=10);log=(self.root/('server-a-'+label+'.log')).open('wb');self.logs.append(log);process=subprocess.Popen([CONFIG.binary,'serve-hosted'],env=self.environments[0],stdin=subprocess.DEVNULL,stdout=log,stderr=log);self.processes[0]=process;deadline=time.monotonic()+10
+        while True:
+            self.assertIsNone(process.poll())
+            try:
+                if self.call('GET','/health')[0]==200:return
+            except OSError:pass
+            self.assertLess(time.monotonic(),deadline);time.sleep(.05)
     @classmethod
     def cleanup(cls):
         for p in cls.processes:
@@ -337,7 +346,7 @@ class Hosted(unittest.TestCase):
         for log in cls.logs:log.close()
         privacy_ok=True
         for path in cls.root.glob('server-*.log'):
-            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and 'Synthetic laptop' not in text and 'support-' not in text
+            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker'])
         try:
             if cls.database_created:subprocess.run([CONFIG.docker,'exec',CONFIG.container,'dropdb','-U','engine_dev',cls.database],check=True,capture_output=True)
         finally:cls.temp.cleanup()

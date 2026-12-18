@@ -51,6 +51,13 @@ impl Kernel {
         Ok(())
     }
     pub async fn email_set(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
+        if args
+            .get("create")
+            .and_then(Value::as_object)
+            .is_some_and(|m| !m.is_empty())
+        {
+            return self.draft_set(actor, args).await;
+        }
         let args: SetArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         if args.create.len() + args.update.len() + args.destroy.len() > 100
             || args.destroy.iter().any(|id| args.update.contains_key(id))
@@ -120,7 +127,7 @@ impl Kernel {
             json!({"accountId":args.account_id,"oldState":state(args.account_id,"Email",old),"newState":state(args.account_id,"Email",after),"created":{},"notCreated":not_created,"updated":updated,"notUpdated":not_updated,"destroyed":destroyed,"notDestroyed":not_destroyed}),
         )
     }
-    async fn patch_email(
+    pub(super) async fn patch_email(
         &self,
         tx: &mut Transaction<'_, Postgres>,
         actor: &Actor,
@@ -232,7 +239,7 @@ impl Kernel {
             .await?;
         Ok(())
     }
-    async fn destroy_email(
+    pub(super) async fn destroy_email(
         &self,
         tx: &mut Transaction<'_, Postgres>,
         actor: &Actor,
