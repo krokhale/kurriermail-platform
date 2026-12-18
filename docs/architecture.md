@@ -19,6 +19,14 @@ are reference behavior until their PostgreSQL kernel ports are tested. The engin
 is imported under `apps/engine`, preserving useful existing modules, with a root
 Cargo workspace; crate splitting is driven by actual boundaries.
 
+The current engine preview also caches up to64KiB of decoded text/HTML body values
+per message in PostgreSQL, alongside parsed headers and part metadata. Raw MIME
+remains in the blob store, but object storage alone does not establish a small
+database footprint. Capacity measurements and a deliberate derived-cache/index
+policy are required before hosted-scale claims. Blob transfers currently use
+bounded buffers rather than streaming; permanent-store migration and byte cleanup
+remain separate work.
+
 ## Identity and access
 
 Users have stable Auth issuer/subject identities. Workspace-owned mail accounts
