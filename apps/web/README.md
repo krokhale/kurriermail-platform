@@ -20,8 +20,8 @@ retains its existing independent locale inventory.
 
 Mail data is canonical in the engine. HTML-only messages use the preview fallback;
 HTML rendering/remote images are not implemented. Lists show the newest50 messages;
-full search, grouped threads, attachment-part download, pagination UI and compose/
-submission remain unfinished. Trash does not permanently delete mail; restore UI
+full search, grouped threads, attachment-part download and pagination UI remain
+unfinished. Trash does not permanently delete mail; restore UI
 is follow-up work. No account password is shared between users.
 
 ## Verification checkpoint
@@ -29,7 +29,8 @@ is follow-up work. No account password is shared between users.
 Application builds and focused checks run against the pinned dependencies. The
 independent Auth suite passed8 cases (including local TLS SMTP and exact registered
 logout confirmation policy); SDK fixtures passed
-8 cases including stream framing/bounds and conditional DAV transport; real PostgreSQL product tests exercised
+9 cases including stream framing/bounds, conditional DAV transport and submission
+failure/uncertainty mapping; real PostgreSQL product tests exercised
 one-use/concurrent invitation handling, tenant/role bounds, owner protection,
 two-user grants, durable actor intent, removal and rejoin without restored grants.
 The queued-outage regression covers a delayed old grant, delayed removal and rejoin
@@ -75,3 +76,25 @@ was not clicked in the browser; disposable test records were deleted through the
 SDK. Native hosted DAV, invitations/RSVP, scheduling, photos/groups editing and
 advanced recurrence editing remain outside the preview. Views currently scan the
 first100 resources and show a notice if more are available.
+
+## Drafts and internal delivery
+
+The server-only SDK now exposes current sending identities, immutable draft
+creation/replacement, submission and bounded live job-status reads. The web editor
+uses Save draft, then Send saved draft. Unsaved changes disable sending; an uncertain
+response retains the original request and mutation UUID for an explicit retry.
+Queue acceptance moves the saved attempt into Sent; the status screen separately
+reports queued, delivered within the workspace, or failed. Polling never sends mail.
+
+Only active addresses in the sender's workspace can receive this preview. There is
+no Internet delivery claim. The editor is plain text, with To/Cc/Bcc and an explicit
+authorized From identity. HTML/attachment drafts remain view-only in this editor;
+the SDK can upload octet-stream attachments separately for supported engine drafts.
+
+The real SDK integration test passes Send-as denial, save/replay, conditional
+replacement, old-ID removal, submission replay, terminal internal delivery,
+exactly one To+Bcc recipient copy, stripped recipient Bcc and rejected external
+recipients preserving Drafts. The browser confirms both disabled Compose and direct
+route denial for Bob without Send-as. Positive compose browser qualification is
+pending specific permission to extend the synthetic Bob/Support grant. The automatic
+approval reviewer rejected that runtime permission change; no workaround was used.

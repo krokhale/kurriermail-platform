@@ -1,0 +1,116 @@
+"use server";
+import { EngineError } from "@kurrier/engine";
+import { WorkspaceError } from "@kurrier/workspaces";
+import { decode, type FormState, handleAction } from "@kurrier/ui/forms";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { mailContext } from "../helpers/mail/context";
+import { observeCompose } from "../helpers/mail/compose-events";
+import { dictionaryFor } from "../i18n/dictionaries";
+
+type Result = FormState<{ id?: string; uncertain?: boolean }>;
+function addresses(value: string) {
+  if (!value.trim()) return [];
+  return z
+    .array(z.email().regex(/^[\x21-\x7e]+$/))
+    .max(50)
+    .parse(value.split(",").map((part) => part.trim()))
+    .map((email) => ({ email }));
+}
+async function execute(
+  work: () => Promise<{ id: string }>,
+  operation: "mail.draft.save" | "mail.submission.enqueue",
+): Promise<Result> {
+  const { mail, common } = await dictionaryFor("en");
+  let uncertain = false;
+  const result = await handleAction(
+    async () => ({ success: true, data: await observeCompose(operation, work) }),
+    (error) => {
+      uncertain =
+        !(error instanceof z.ZodError) &&
+        !(error instanceof WorkspaceError) &&
+        !(error instanceof EngineError && error.status >= 400 && error.status < 500);
+      if (uncertain) return mail.uncertain;
+      if (
+        error instanceof EngineError &&
+        ["stateMismatch", "idempotencyConflict"].includes(error.code)
+      )
+        return mail.conflict;
+      if (
+        error instanceof EngineError &&
+        ["invalidRecipients", "noRecipients"].includes(error.code)
+      )
+        return mail.invalidRecipients;
+      return error instanceof z.ZodError ? common.invalid : common.forbidden;
+    },
+  );
+  return { ...result, ...(uncertain ? { data: { uncertain: true } } : {}) };
+}
+export async function saveDraft(
+  workspaceId: string,
+  accountId: string,
+  draftsId: string,
+  mutationId: string,
+  state: string,
+  replaceId: string | null,
+  _previous: FormState,
+  data: FormData,
+): Promise<Result> {
+  const result = await execute(async () => {
+    const fields = z
+      .object({
+        identityId: z.uuid(),
+        subject: z.string().max(500),
+        to: z.string().max(8192),
+        cc: z.string().max(8192),
+        bcc: z.string().max(8192),
+        body: z.string().max(32768),
+      })
+      .parse(decode(data));
+    const { engine, actor, session } = await mailContext(workspaceId);
+    const identity = (await engine.mail.identities(actor, session, accountId)).find(
+      (item) => item.id === fields.identityId,
+    );
+    if (!identity) throw new EngineError("forbidden", 403);
+    return engine.mail.saveDraft(actor, session, accountId, {
+      identityId: identity.id,
+      from: { email: identity.email, name: identity.name },
+      to: addresses(fields.to),
+      cc: addresses(fields.cc),
+      bcc: addresses(fields.bcc),
+      subject: fields.subject,
+      body: fields.body,
+      mutationId,
+      draftsId,
+      ifInState: state,
+      ...(replaceId ? { replaceId } : {}),
+    });
+  }, "mail.draft.save");
+  if (result.success) revalidatePath(`/en/w/${workspaceId}/dashboard/mail`, "layout");
+  return result;
+}
+export async function sendDraft(
+  workspaceId: string,
+  accountId: string,
+  emailId: string,
+  identityId: string,
+  draftsId: string,
+  sentId: string,
+  mutationId: string,
+  _previous: FormState,
+  _data: FormData,
+): Promise<Result> {
+  const result = await execute(async () => {
+    const { engine, actor, session } = await mailContext(workspaceId);
+    const id = await engine.mail.submit(actor, session, accountId, {
+      emailId,
+      identityId,
+      draftsId,
+      sentId,
+      mutationId,
+    });
+    return { id };
+  }, "mail.submission.enqueue");
+  if (result.success) revalidatePath(`/en/w/${workspaceId}/dashboard/mail`, "layout");
+  return result;
+}

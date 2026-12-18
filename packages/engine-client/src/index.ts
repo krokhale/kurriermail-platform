@@ -3,6 +3,7 @@ import { SignJWT } from "jose";
 import { z } from "zod";
 import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
+import { createSubmissionClient } from "./submission";
 import {
   type Actor,
   type Grant,
@@ -17,6 +18,7 @@ import {
 } from "./types";
 
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
+export type { DraftInput, Identity, Submission } from "./submission";
 export * from "./types";
 
 const uuid = z.uuid();
@@ -435,7 +437,12 @@ export function createEngineClient(config: EngineConfig) {
     if (!capability.success || !capability.data.features[name])
       throw new EngineError("unsupportedCapability");
   }
-  async function raw(actor: Actor, destination: string, body?: Uint8Array) {
+  async function raw(
+    actor: Actor,
+    destination: string,
+    body?: Uint8Array,
+    contentType: "message/rfc822" | "application/octet-stream" = "message/rfc822",
+  ) {
     const url = new URL(destination, origin);
     if (url.origin !== origin.origin || url.username || url.password)
       throw new EngineError("invalidDestination");
@@ -448,7 +455,7 @@ export function createEngineClient(config: EngineConfig) {
         signal: AbortSignal.timeout(timeoutMs),
         headers: {
           Authorization: `Bearer ${await token(actor)}`,
-          ...(body ? { "Content-Type": "message/rfc822" } : {}),
+          ...(body ? { "Content-Type": contentType } : {}),
         },
         ...(body ? { body: Uint8Array.from(body).buffer } : {}),
       });
@@ -468,10 +475,21 @@ export function createEngineClient(config: EngineConfig) {
       );
     return response;
   }
-  async function upload(actor: Actor, current: JmapSession, accountId: string, bytes: Uint8Array) {
+  async function upload(
+    actor: Actor,
+    current: JmapSession,
+    accountId: string,
+    bytes: Uint8Array,
+    contentType: "message/rfc822" | "application/octet-stream" = "message/rfc822",
+  ) {
     feature(current, "upload");
     uuid.parse(accountId);
-    const response = await raw(actor, template(current.uploadUrl, { accountId }), bytes);
+    const response = await raw(
+      actor,
+      template(current.uploadUrl, { accountId }),
+      bytes,
+      contentType,
+    );
     return z
       .object({
         accountId: uuid,
@@ -537,7 +555,14 @@ export function createEngineClient(config: EngineConfig) {
   }
   return {
     management,
-    mail: { session, call, upload, download, subscribe },
+    mail: {
+      session,
+      call,
+      upload,
+      download,
+      subscribe,
+      ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
+    },
     dav: createDavClient(request),
   };
 }

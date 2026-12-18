@@ -20,7 +20,9 @@ The engine foundation is developed on its own branch and independently deployed.
 The local application supports verified sign-up/sign-in, workspaces, members and
 invitations, explicit mailbox access assignments, real engine-backed mail reading,
 read/star state, moving messages to Trash and authenticated update hints. The engine
-mail API is explicitly a capability-discovered preview. Internet sending, SES/DNS
+also supports immutable drafts and durable delivery within one workspace, with a
+plain-text compose flow and separate acceptance/delivery status.
+The mail API is explicitly a capability-discovered preview. Internet sending, SES/DNS
 provisioning, production billing and native-client PostgreSQL parity are unfinished.
 Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit
 grants, conditional editors, durable changes, a month grid and phone agenda.

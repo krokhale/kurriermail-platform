@@ -39,3 +39,17 @@ windows. Read labels retain arbitrary imported TYPE strings; typed replacements
 accept the initial known labels. Valid raw events without explicit DTEND have a
 nullable read summary and remain view-only; typed writes require an explicit end.
 No native DAV/scheduling or DAV push capability is inferred.
+
+`mail.identities`, `mail.saveDraft`, `mail.submit` and `mail.submission` adapt the
+[draft/internal submission contract](../../docs/engine/submission-preview-contract.md).
+Retain the same caller-generated mutation UUID and exact payload, including initial
+state, for an explicit uncertain retry. Draft replacement uses Email state; optional
+submission preconditions use EmailSubmission state. The SDK never invents a retry.
+HTTP200 with `notCreated` is a rejection, not acceptance. Accepted result replay
+returns original metadata; `mail.submission` obtains current delivery status.
+
+`mail.upload` defaults to `message/rfc822`; its optional final content type accepts
+`application/octet-stream` for attachment bytes. Draft attachments supply their
+media type and filename separately. Canonical MIME, jobs, shared Sent state and
+recipient copies stay in the engine. No standard submission capability, provider
+acceptance or external delivery is inferred from the internal preview.

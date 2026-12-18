@@ -51,11 +51,13 @@ Agreed and implemented application-owned tables for this selected scope:
   inviter, expiry and accepted/revoked status. Acceptance requires verified matching
   identity, transactionally establishes membership and queues engine reconciliation.
 - `engine_operations`: UUID, workspace, typed operation intent, idempotency key,
-  pending/succeeded/failed state, attempts/next attempt/result reference.
+  pending/succeeded/failed/superseded state, attempts/next attempt/result reference.
   Never store passwords or private signing keys in operation payloads.
 
 Migration001 establishes these product relationships; migration002 adds the
-requesting actor to engine operations. Applied history is immutable. No mail/flag/folder
+requesting actor to engine operations. Migration003 adds membership generations,
+engine acknowledgements and monotonic outbox ordering for immutable removal barriers.
+Applied history is immutable. No mail/flag/folder
 mirror tables. Engine principals/tenants use stable application UUID external keys.
 Explicit grants and account/address records are canonical in the engine. Membership
 revocation must durably disable engine membership as well as application access;

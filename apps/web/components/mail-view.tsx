@@ -17,6 +17,7 @@ export function MailView({
   emails,
   selected,
   canModify,
+  canCompose,
   dictionary,
 }: {
   workspaceId: string;
@@ -28,6 +29,7 @@ export function MailView({
   emails: Email[];
   selected: Email | null;
   canModify: boolean;
+  canCompose: boolean;
   dictionary: Pick<Dictionary, "mail" | "common">;
 }) {
   const base = `/en/w/${workspaceId}/dashboard/mail`;
@@ -55,15 +57,25 @@ export function MailView({
         </div>
         <div className="flex items-center gap-3">
           <MailRefresh label={text.refresh} />
-          <button
-            type="button"
-            disabled
-            title={text.sendingUnavailable}
-            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm opacity-50"
-          >
-            <PenLine className="size-4" aria-hidden />
-            {text.compose}
-          </button>
+          {canCompose ? (
+            <Link
+              className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground"
+              href={`${base}/${accountId}/compose`}
+            >
+              <PenLine className="size-4" aria-hidden />
+              {text.compose}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title={text.noSendAs}
+              className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm opacity-50"
+            >
+              <PenLine className="size-4" aria-hidden />
+              {text.compose}
+            </button>
+          )}
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[9rem_minmax(15rem,22rem)_1fr]">
@@ -190,6 +202,14 @@ export function MailView({
               <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
                 {body || selected.preview}
               </div>
+              {canCompose && selected.keywords.$draft && (
+                <Link
+                  className="mt-5 inline-block text-sm text-primary underline"
+                  href={`${base}/${accountId}/compose/${selected.id}`}
+                >
+                  {text.editDraft}
+                </Link>
+              )}
             </article>
           ) : (
             <div className="flex min-h-72 flex-col items-center justify-center gap-3 text-muted-foreground">

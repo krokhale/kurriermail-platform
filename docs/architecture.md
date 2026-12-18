@@ -60,6 +60,14 @@ session/membership is checked initially and during the connection; engine grants
 are checked independently. Reconnect mints a fresh assertion and refreshes canonical
 JMAP data. No event ID is used as a durable mail cursor.
 
+Plain-text drafts and internal submission use the same delegated SDK and canonical
+engine store. Save/replacement and queue acceptance have independent stable mutation
+UUIDs; uncertain requests are not automatically replayed. Sent records acceptance,
+while a bounded status read reports actual internal delivery or failure. Engine
+workers recheck current permissions and commit recipient copies atomically. This
+preview accepts only active recipient addresses inside the sender's workspace.
+Internet/provider delivery remains a separate adapter and qualification milestone.
+
 ## Remaining boundaries
 
 Contacts and Calendar now use delegated `/dav/v1` preview APIs and engine-owned

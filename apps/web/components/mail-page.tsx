@@ -1,4 +1,4 @@
-import type { Actor, JmapSession } from "@kurrier/engine";
+import { type Actor, type JmapSession, JMAP_PREVIEW } from "@kurrier/engine";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -97,6 +97,17 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
     );
   }
   if (route.emailId && !selected) notFound();
+  const preview = z
+    .object({ features: z.object({ drafts: z.boolean(), internalSubmission: z.boolean() }) })
+    .safeParse(session.capabilities[JMAP_PREVIEW]);
+  let canCompose = false;
+  if (preview.success && preview.data.features.drafts && preview.data.features.internalSubmission) {
+    try {
+      canCompose = (await engine.mail.identities(actor, session, accountId)).length > 0;
+    } catch {
+      /* Mail reading remains available during an identity lookup outage. */
+    }
+  }
   return (
     <MailView
       {...route}
@@ -107,6 +118,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       emails={emails}
       selected={selected}
       canModify={!session.accounts[accountId].isReadOnly}
+      canCompose={canCompose}
       dictionary={{ mail: dictionary.mail, common: dictionary.common }}
     />
   );

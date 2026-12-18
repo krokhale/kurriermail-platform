@@ -32,7 +32,8 @@
     "test:operations": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/operations.test.ts",
     "dev:seed-pim": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-pim.ts",
     "test:pim": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/pim.test.ts",
-    "test:calendar": "node --import tsx --test apps/web/tests/calendar-timing.test.ts"
+    "test:calendar": "node --import tsx --test apps/web/tests/calendar-timing.test.ts",
+    "test:compose": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/compose.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

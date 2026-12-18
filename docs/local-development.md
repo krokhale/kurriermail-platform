@@ -83,6 +83,8 @@ pnpm test:engine-client
 pnpm test:workspaces
 pnpm test:operations
 pnpm test:pim
+pnpm test:calendar
+pnpm test:compose
 ```
 
 Database tests target the isolated product test database and their own synthetic
@@ -91,3 +93,11 @@ no runtime credentials. Web production output uses `.next-production` to preserv
 the running development `.next`; `pnpm --filter @kurrier/web start` selects that
 same production output. Actual browser checks are recorded separately from builds
 and unit/integration tests; no placeholder end-to-end test command is provided.
+
+The compose editor requires an explicit per-address Send-as grant in addition to
+Read/Modify. The named Bob demo currently has no Send-as grant. Its proposed guarded
+fixture (`apps/web/scripts/seed-compose.ts`) is prepared for review but has not run:
+automatic approval review requires specific maintainer permission for that change.
+Do not bypass that pending decision. Compose's real SDK tests use their own isolated
+synthetic tenants. Only within-workspace delivery is supported; no SES or external
+recipient mail is sent.
