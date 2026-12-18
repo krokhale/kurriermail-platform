@@ -596,7 +596,7 @@ impl Kernel {
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
         let mut changes = vec![("Email", id, "created"), ("Thread", thread, "created")];
         for folder in folders {
-            let uid:i64=sqlx::query_scalar("UPDATE engine_folders SET next_uid=next_uid+1 WHERE id=$1 AND account_id=$2 AND next_uid<4294967295 RETURNING next_uid-1").bind(folder).bind(account).fetch_one(&mut **tx).await?;
+            let uid = Self::allocate_uid(tx, account, folder).await?;
             sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;
             changes.push(("Mailbox", folder, "updated"));
         }

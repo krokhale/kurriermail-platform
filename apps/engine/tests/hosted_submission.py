@@ -311,3 +311,50 @@ class SubmissionCases:
         self.job_status(f, new_job, 'delivered')
         self.assertEqual(len(self.target_messages(f)), 1)
         self.assertEqual(len(self.target_messages(f, 1)), 1)
+
+    def test_41_uid_capacity_failure_rolls_back_batch_move_draft_and_delivery(self):
+        _, _, account, token, _, _, inbox, upload = self.mail_fixture()
+        archive = self.jmap(token, 'Mailbox/set', {'accountId': account['id'], 'create': {'archive': {'name': 'Capacity test'}}})[1]['created']['archive']['id']
+        self.sql("UPDATE engine_folders SET next_uid=4294967295 WHERE id='" + archive + "'")
+        before = self.jmap(token, 'Email/get', {'accountId': account['id'], 'ids': None})[1]
+        frontier = self.sql("SELECT id,next_uid FROM engine_folders WHERE account_id='" + account['id'] + "' ORDER BY id")
+        batch = {'accountId': account['id'], 'emails': {'a-valid': {'blobId': upload['blobId'], 'mailboxIds': {inbox: True}}, 'z-full': {'blobId': upload['blobId'], 'mailboxIds': {archive: True}}}}
+        self.assertEqual(self.jmap(token, 'Email/import', batch)[1]['type'], 'serverFail')
+        self.assertEqual(self.jmap(token, 'Email/get', {'accountId': account['id'], 'ids': None})[1], before)
+        self.assertEqual(self.sql("SELECT id,next_uid FROM engine_folders WHERE account_id='" + account['id'] + "' ORDER BY id"), frontier)
+        message = self.jmap(token, 'Email/import', {'accountId': account['id'], 'emails': {'one': {'blobId': upload['blobId'], 'mailboxIds': {inbox: True}}}})[1]['created']['one']['id']
+        before = self.jmap(token, 'Email/get', {'accountId': account['id'], 'ids': [message]})[1]
+        move = {'accountId': account['id'], 'update': {message: {'mailboxIds': {archive: True}, 'keywords/$seen': True}}}
+        self.assertEqual(self.jmap(token, 'Email/set', move)[1]['type'], 'serverFail')
+        self.assertEqual(self.jmap(token, 'Email/get', {'accountId': account['id'], 'ids': [message]})[1], before)
+        f = self.compose_fixture()
+        draft, saved = self.save_draft(f)
+        self.sql("UPDATE engine_folders SET next_uid=4294967295 WHERE id='" + f['roles']['drafts'] + "'")
+        replacement = self.draft_args(f)
+        replacement.update(kurrierReplaceDraftId=draft['id'], ifInState=saved['newState'])
+        before = self.jmap(f['tokens'][0], 'Email/get', {'accountId': f['sender']['id'], 'ids': None})[1]
+        self.assertEqual(self.jmap(f['tokens'][0], 'Email/set', replacement)[1]['type'], 'serverFail')
+        self.assertEqual(self.jmap(f['tokens'][0], 'Email/get', {'accountId': f['sender']['id'], 'ids': None})[1], before)
+        self.sql("UPDATE engine_folders SET next_uid=4294967295 WHERE id='" + f['roles']['sent'] + "'")
+        sending = self.send_args(f, draft)
+        self.assertEqual(self.send_call(f, sending)[0][1]['type'], 'serverFail')
+        self.assertEqual(self.sql("SELECT count(*) FROM engine_submissions WHERE account_id='" + f['sender']['id'] + "'"), '0')
+        self.assertEqual(self.jmap(f['tokens'][0], 'Email/get', {'accountId': f['sender']['id'], 'ids': None})[1], before)
+        self.sql("UPDATE engine_folders SET next_uid=1 WHERE id='" + f['roles']['sent'] + "'")
+        self.queue_barrier()
+        job, _ = self.submit(f, draft, sending)
+        target_inbox = self.jmap(f['tokens'][1], 'Mailbox/get', {'accountId': f['targets'][0]['id'], 'ids': None})[1]['list']
+        target_inbox = next(folder['id'] for folder in target_inbox if folder['role'] == 'inbox')
+        self.sql("UPDATE engine_folders SET next_uid=4294967295 WHERE id='" + target_inbox + "'")
+        self.release_job(job)
+        deadline = time.monotonic() + 5
+        while int(self.sql("SELECT attempts FROM engine_submissions WHERE id='" + job + "'")) < 1:
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(.1)
+        self.assertEqual(self.target_messages(f), [])
+        self.assertEqual(self.sql("SELECT count(*) FROM engine_submission_deliveries WHERE submission_id='" + job + "'"), '0')
+        self.assertEqual(self.job_status(f, job, 'queued')['undoStatus'], 'pending')
+        self.sql("UPDATE engine_folders SET next_uid=1 WHERE id='" + target_inbox + "'")
+        self.release_job(job)
+        self.job_status(f, job, 'delivered')
+        self.assertEqual(len(self.target_messages(f)), 1)
