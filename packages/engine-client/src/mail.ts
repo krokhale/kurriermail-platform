@@ -97,6 +97,7 @@ const queryInput = z
     position: z.number().int().nonnegative().optional(),
     limit: z.number().int().min(0).max(1000).optional(),
     calculateTotal: z.boolean().optional(),
+    collapseThreads: z.boolean().optional(),
   })
   .strict();
 const messagePatch = z.record(
@@ -118,6 +119,18 @@ export type Email = z.infer<typeof email>;
 export type MailChanges = z.infer<typeof changes>;
 export type MessageQuery = z.input<typeof queryInput>;
 export type MessagePatch = z.input<typeof messagePatch>;
+const thread = z.object({ id, emailIds: z.array(id) });
+export type Thread = z.infer<typeof thread>;
+const reply = z.object({
+  accountId: id,
+  emailId: id,
+  to: z.array(address),
+  cc: z.array(address),
+  subject: z.string(),
+  inReplyTo: z.array(z.string()).max(100),
+  references: z.array(z.string()).max(100),
+});
+export type PreparedReply = z.infer<typeof reply>;
 
 export function createMailClient(call: Call, failure: Failure) {
   const method = createMethodCaller(call, failure);
@@ -131,7 +144,7 @@ export function createMailClient(call: Call, failure: Failure) {
     actor: Actor,
     session: JmapSession,
     accountId: string,
-    kind: "Email" | "Mailbox",
+    kind: "Email" | "Mailbox" | "Thread",
     sinceState: string,
     maxChanges?: number,
   ) =>
@@ -149,6 +162,45 @@ export function createMailClient(call: Call, failure: Failure) {
       accountId,
     );
   return {
+    getThreads: async (actor: Actor, session: JmapSession, accountId: string, ids: string[]) =>
+      resultAccount(
+        parse(
+          z.object({ accountId: id, state, list: z.array(thread), notFound: z.array(id) }),
+          await method(actor, session, "Thread/get", {
+            accountId: account(accountId),
+            ids: z.array(id).max(100).parse(ids),
+          }),
+        ),
+        accountId,
+      ),
+    threadChanges: (
+      actor: Actor,
+      session: JmapSession,
+      accountId: string,
+      sinceState: string,
+      maxChanges?: number,
+    ) => change(actor, session, accountId, "Thread", sinceState, maxChanges),
+    prepareReply: async (
+      actor: Actor,
+      session: JmapSession,
+      accountId: string,
+      emailId: string,
+      replyAll = false,
+    ) => {
+      const result = resultAccount(
+        parse(
+          reply,
+          await method(actor, session, "Email/prepareReply", {
+            accountId: account(accountId),
+            emailId: id.parse(emailId),
+            replyAll: z.boolean().parse(replyAll),
+          }),
+        ),
+        accountId,
+      );
+      if (result.emailId !== emailId) throw failure("invalidResponse");
+      return result;
+    },
     getMailboxes: async (
       actor: Actor,
       session: JmapSession,

@@ -19,8 +19,16 @@ import {
 } from "./types";
 
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
-export type { DraftInput, Identity, Submission } from "./submission";
-export type { Mailbox, Email, MailChanges, MessageQuery, MessagePatch } from "./mail";
+export type { DraftInput, Identity, Submission, ReplyHeaders } from "./submission";
+export type {
+  Mailbox,
+  Email,
+  MailChanges,
+  MessageQuery,
+  MessagePatch,
+  Thread,
+  PreparedReply,
+} from "./mail";
 export * from "./types";
 
 const uuid = z.uuid();
@@ -504,7 +512,14 @@ export function createEngineClient(config: EngineConfig) {
   async function* subscribe(actor: Actor, current: JmapSession, signal: AbortSignal) {
     feature(current, "events");
     const destination = template(current.eventSourceUrl, {
-      types: "Email,Mailbox",
+      types:
+        current.capabilities[JMAP_MAIL] ||
+        z
+          .object({ supportedMethods: z.array(z.string()) })
+          .safeParse(current.capabilities[JMAP_PREVIEW])
+          .data?.supportedMethods.includes("Thread/get")
+          ? "Email,Mailbox,Thread"
+          : "Email,Mailbox",
       closeafter: "no",
       ping: "30",
     });

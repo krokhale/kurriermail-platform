@@ -1,5 +1,5 @@
 "use server";
-import { EngineError, type Identity } from "@kurrier/engine";
+import { EngineError, type Identity, type ReplyHeaders } from "@kurrier/engine";
 import { WorkspaceError } from "@kurrier/workspaces";
 import { decode, type FormState, handleAction } from "@kurrier/ui/forms";
 import { z } from "zod";
@@ -54,6 +54,7 @@ export async function saveDraft(
   state: string,
   replaceId: string | null,
   identitySnapshot: Identity[],
+  replyHeaders: ReplyHeaders,
   _previous: FormState,
   data: FormData,
 ): Promise<Result> {
@@ -84,6 +85,8 @@ export async function saveDraft(
       body: fields.body,
       mutationId,
       draftsId,
+      inReplyTo: replyHeaders.inReplyTo,
+      references: replyHeaders.references,
       ...(replaceId ? { replaceId, ifInState: state } : {}),
     });
   }, "mail.draft.save");

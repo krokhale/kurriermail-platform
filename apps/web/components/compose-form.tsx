@@ -1,5 +1,5 @@
 "use client";
-import type { Identity } from "@kurrier/engine";
+import type { Identity, PreparedReply } from "@kurrier/engine";
 import { ReusableForm, ReusableFormButton } from "@kurrier/ui/mantine";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -16,6 +16,7 @@ export function ComposeForm({
   mutationId,
   sendMutationId,
   item,
+  prepared,
   identities,
   labels,
   common,
@@ -28,6 +29,7 @@ export function ComposeForm({
   mutationId: string;
   sendMutationId: string;
   item: Email | null;
+  prepared: PreparedReply | null;
   identities: Identity[];
   labels: Dictionary["mail"];
   common: Dictionary["common"];
@@ -39,6 +41,12 @@ export function ComposeForm({
     state,
     replaceId: item?.id ?? null,
     identities,
+    replyHeaders: {
+      ...(item?.inReplyTo || prepared ? { inReplyTo: item?.inReplyTo ?? prepared?.inReplyTo } : {}),
+      ...(item?.references || prepared
+        ? { references: item?.references ?? prepared?.references }
+        : {}),
+    },
   });
   const [mode, setMode] = useState<"idle" | "saving" | "saveUnknown" | "sending" | "sendUnknown">(
     "idle",
@@ -69,6 +77,7 @@ export function ComposeForm({
               intent.state,
               intent.replaceId,
               intent.identities,
+              intent.replyHeaders,
               previous,
               frozen.current,
             );
@@ -104,7 +113,10 @@ export function ComposeForm({
             name,
             label: labels[name],
             props: {
-              defaultValue: item?.[name]?.map((value) => value.email).join(", ") ?? "",
+              defaultValue:
+                (item?.[name] ?? (name !== "bcc" ? prepared?.[name] : []))
+                  ?.map((value) => value.email)
+                  .join(", ") ?? "",
               maxLength: 8192,
               disabled: locked,
             },
@@ -112,7 +124,11 @@ export function ComposeForm({
           {
             name: "subject",
             label: labels.subject,
-            props: { defaultValue: item?.subject ?? "", maxLength: 500, disabled: locked },
+            props: {
+              defaultValue: item?.subject ?? prepared?.subject ?? "",
+              maxLength: 500,
+              disabled: locked,
+            },
           },
           {
             kind: "textarea",

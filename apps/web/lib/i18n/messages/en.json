@@ -111,7 +111,13 @@
     "deliveryTitle": "Delivery status",
     "checkStatus": "Check status",
     "viewSent": "Open Sent",
-    "restoreToInbox": "Restore to Inbox"
+    "restoreToInbox": "Restore to Inbox",
+    "conversation": "Conversation",
+    "messages": "messages",
+    "conversationLimit": "Showing up to 100 recent messages, including the selected message.",
+    "reply": "Reply",
+    "replyAll": "Reply all",
+    "replyingTo": "Replying to"
   },
   "hosting": {
     "title": "Kurrier Mail",
@@ -213,14 +219,6 @@
     "today": "This month",
     "series": "Changes apply to the complete series.",
     "noTitle": "Untitled event",
-    "days": [
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat",
-      "Sun"
-    ]
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   }
 }

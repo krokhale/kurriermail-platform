@@ -4,7 +4,11 @@ const stateChange = z.object({
   "@type": z.literal("StateChange"),
   changed: z.record(
     z.uuid(),
-    z.object({ Email: z.string().max(2048).optional(), Mailbox: z.string().max(2048).optional() }),
+    z.object({
+      Email: z.string().max(2048).optional(),
+      Mailbox: z.string().max(2048).optional(),
+      Thread: z.string().max(2048).optional(),
+    }),
   ),
 });
 export type StateChange = z.infer<typeof stateChange>;

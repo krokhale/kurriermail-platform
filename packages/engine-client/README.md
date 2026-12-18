@@ -72,3 +72,11 @@ returns original metadata; `mail.submission` obtains current delivery status.
 media type and filename separately. Canonical MIME, jobs, shared Sent state and
 recipient copies stay in the engine. No standard submission capability, provider
 acceptance or external delivery is inferred from the internal preview.
+
+`mail.getThreads`, `threadChanges`, `prepareReply` and `queryMessages` with
+`collapseThreads` follow the [conversation contract](../../docs/engine/thread-reply-contract.md).
+Thread notifications are included when discovered. A prepared reply contains
+recipients, subject and ancestry, without quoting/sending or Bcc copying. Pass its
+`inReplyTo`/`references` into `saveDraft`; retain them through replacement/retry.
+The engine validates and builds MIME headers. Thread IDs and logical Email IDs
+remain immutable; existing singleton conversations are not destructively regrouped.

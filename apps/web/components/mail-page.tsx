@@ -84,10 +84,49 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
   if (!mailboxId || !folders.some((folder) => folder.id === mailboxId)) notFound();
   let emails: Email[];
   let selected: Email | null;
+  let conversation: Email[] = [];
+  let conversationTotal = 0;
+  const threadCounts: Record<string, number> = {};
+  const preview = z
+    .object({
+      features: z.object({
+        drafts: z.boolean(),
+        internalSubmission: z.boolean(),
+        threadGrouping: z.boolean().optional(),
+        prepareReply: z.boolean().optional(),
+      }),
+    })
+    .safeParse(session.capabilities[JMAP_PREVIEW]);
+  const threaded = preview.success && preview.data.features.threadGrouping === true;
   try {
-    emails = await listEmails(engine, actor, session, accountId, mailboxId);
+    emails = await listEmails(engine, actor, session, accountId, mailboxId, threaded);
     const emailId = route.emailId ?? emails[0]?.id;
     selected = emailId ? await getEmail(engine, actor, session, accountId, emailId) : null;
+    if (threaded) {
+      const ids = [
+        ...new Set([
+          ...emails.map((email) => email.threadId),
+          ...(selected ? [selected.threadId] : []),
+        ]),
+      ];
+      const threads = await engine.mail.getThreads(actor, session, accountId, ids);
+      for (const thread of threads.list) threadCounts[thread.id] = thread.emailIds.length;
+      const selectedThread = threads.list.find((thread) => thread.id === selected?.threadId);
+      if (selectedThread && selected) {
+        conversationTotal = selectedThread.emailIds.length;
+        const latest = selectedThread.emailIds.slice(-100);
+        if (!latest.includes(selected.id)) {
+          latest.shift();
+          latest.unshift(selected.id);
+        }
+        const result = await engine.mail.getMessages(actor, session, accountId, latest);
+        const byId = new Map(result.list.map((email) => [email.id, email]));
+        conversation = latest.flatMap((id) => {
+          const email = byId.get(id);
+          return email ? [email] : [];
+        });
+      }
+    }
   } catch {
     return (
       <section className="p-8">
@@ -97,9 +136,6 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
     );
   }
   if (route.emailId && !selected) notFound();
-  const preview = z
-    .object({ features: z.object({ drafts: z.boolean(), internalSubmission: z.boolean() }) })
-    .safeParse(session.capabilities[JMAP_PREVIEW]);
   let canCompose = false;
   if (preview.success && preview.data.features.drafts && preview.data.features.internalSubmission) {
     try {
@@ -117,8 +153,12 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       folders={folders}
       emails={emails}
       selected={selected}
+      conversation={conversation}
+      conversationTotal={conversationTotal}
+      threadCounts={threadCounts}
       canModify={!session.accounts[accountId].isReadOnly}
       canCompose={canCompose}
+      canReply={canCompose && preview.success && preview.data.features.prepareReply === true}
       dictionary={{ mail: dictionary.mail, common: dictionary.common }}
     />
   );

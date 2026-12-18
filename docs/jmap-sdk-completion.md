@@ -24,8 +24,35 @@ Email/Mailbox changes and denial after grant revocation using an existing Sessio
 SDK fixtures additionally cover capability separation, partial import results,
 expired-cursor/full-resync errors, malformed responses and private diagnostics.
 
-Next checkpoints add the engine's reference-based conversations/reply contract,
-conversation navigation and reply preparation, then remaining RFC operations.
+The conversation checkpoint implements the engine's reference-based
+[thread/reply contract](engine/thread-reply-contract.md) through typed SDK methods.
+Mail lists collapse conversations after the engine's filter/sort; the reading pane
+links individual messages in chronological order, preserving existing URLs. It
+shows at most100 recent conversation members plus the selected older member.
+Reply and Reply all use explicit routes and engine-prepared recipients/ancestry.
+Bcc is never copied. Reply headers are frozen with the draft intent and preserved
+when a saved draft is reloaded or replaced. Only explicit header fields are forwarded
+by the action; no arbitrary submitted object is spread into an authorized request.
+
+Real SDK coverage includes reverse arrival, collapsed queries, Thread changes,
+Reply-To/self-exclusion/deduplication, MIME ancestry, stable Message-ID through
+replacement/replay, local delivery and separate account thread IDs. Independent
+engine checks built exact eab5599 and passed51 HTTP/PG cases plus an old-v8 upgrade
+probe preserving existing mail/IDs/raw bytes. Other engine checks retain author
+attribution in its evidence files.
+
+Desktop and390px phone browser checks used synthetic Bob/Support with the already
+approved Send-as grant. Two imported messages appear as one conversation; parent
+and child navigation works. A direct reply was saved, reloaded, revised and delivered.
+Reply all preserved the expected Cc and omitted Bcc. An external Cc was rejected
+without leaving the draft; removing it, replacing the draft and sending succeeded.
+Queued-to-delivered status and a four-message conversation were observed. Subsequent
+SDK readback verified correct parent/reference chains, absent replaced drafts, both
+terminal deliveries and exactly one recipient copy of each reply. Next diagnostics
+reported zero compilation, configuration or session errors. Screenshots are retained
+outside Git; PR publication/render verification remains an explicit draft gate.
+
+The remaining RFC operations continue against the coverage matrix.
 SES/S3 is a subsequent isolated development integration tracked in
 [issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Internet sending,
 native PostgreSQL protocol parity, conformance and production deployment are not

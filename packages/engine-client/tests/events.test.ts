@@ -15,7 +15,7 @@ function stream(chunks: string[]) {
 test("state hints survive arbitrary chunk boundaries, CRLF and pings without inventing durable cursors", async () => {
   const change = {
     "@type": "StateChange",
-    changed: { [randomUUID()]: { Email: "opaque:3", Mailbox: "opaque:2" } },
+    changed: { [randomUUID()]: { Email: "opaque:3", Mailbox: "opaque:2", Thread: "opaque:4" } },
   };
   const value = `event: ping\r\ndata: {"interval":30}\r\n\r\nevent: state\r\ndata: ${JSON.stringify(change)}\r\n\r\n`;
   const chunks = Array.from(value);

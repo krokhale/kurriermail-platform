@@ -21,12 +21,14 @@ export async function listEmails(
   session: JmapSession,
   accountId: string,
   mailboxId: string,
+  collapseThreads = false,
 ) {
   const query = await engine.mail.queryMessages(actor, session, accountId, {
     filter: { inMailbox: mailboxId },
     sort: [{ property: "receivedAt", isAscending: false }],
     limit: 50,
     calculateTotal: true,
+    ...(collapseThreads ? { collapseThreads: true } : {}),
   });
   const { ids } = query;
   if (!ids.length) return [];

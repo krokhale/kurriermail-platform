@@ -16,8 +16,12 @@ export function MailView({
   folders,
   emails,
   selected,
+  conversation,
+  conversationTotal,
+  threadCounts,
   canModify,
   canCompose,
+  canReply,
   dictionary,
 }: {
   workspaceId: string;
@@ -28,8 +32,12 @@ export function MailView({
   folders: Mailbox[];
   emails: Email[];
   selected: Email | null;
+  conversation: Email[];
+  conversationTotal: number;
+  threadCounts: Record<string, number>;
   canModify: boolean;
   canCompose: boolean;
+  canReply: boolean;
   dictionary: Pick<Dictionary, "mail" | "common">;
 }) {
   const base = `/en/w/${workspaceId}/dashboard/mail`;
@@ -115,7 +123,7 @@ export function MailView({
                 <Link
                   key={email.id}
                   href={`${base}/${accountId}/${mailboxId}/${email.id}`}
-                  className={`block border-b px-4 py-4 ${selected?.id === email.id ? "border-l-2 border-l-primary bg-primary/5" : "hover:bg-accent/60"}`}
+                  className={`block border-b px-4 py-4 ${selected?.threadId === email.threadId ? "border-l-2 border-l-primary bg-primary/5" : "hover:bg-accent/60"}`}
                 >
                   <div className="flex items-center gap-2 text-sm">
                     <span
@@ -123,6 +131,14 @@ export function MailView({
                     >
                       {email.from?.[0]?.name || email.from?.[0]?.email || "—"}
                     </span>
+                    {(threadCounts[email.threadId] ?? 0) > 1 && (
+                      <span
+                        className="rounded-full bg-accent px-2 text-xs tabular-nums"
+                        aria-label={`${threadCounts[email.threadId]} ${text.messages}`}
+                      >
+                        {threadCounts[email.threadId]}
+                      </span>
+                    )}
                     <time className="shrink-0 text-xs text-muted-foreground">
                       {new Intl.DateTimeFormat("en", {
                         month: "short",
@@ -159,6 +175,41 @@ export function MailView({
               >
                 {dictionary.common.back}
               </Link>
+              {conversationTotal > 1 && (
+                <nav className="mb-6 border-b pb-4" aria-label={text.conversation}>
+                  <h2 className="mb-3 text-xs font-medium text-muted-foreground">
+                    {conversationTotal} {text.messages}
+                  </h2>
+                  <ol className="grid gap-1">
+                    {conversation.map((message) => (
+                      <li key={message.id}>
+                        <Link
+                          href={`${base}/${accountId}/${mailboxId}/${message.id}`}
+                          aria-current={message.id === selected.id ? "true" : undefined}
+                          className={`flex min-w-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-xs ${message.id === selected.id ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent/60"}`}
+                        >
+                          <span className="min-w-0 truncate">
+                            {message.from?.[0]?.name || message.from?.[0]?.email || text.noSubject}
+                            {message.keywords.$draft ? ` · ${text.drafts}` : ""}
+                          </span>
+                          <time className="shrink-0" dateTime={message.receivedAt}>
+                            {new Intl.DateTimeFormat("en", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                              timeZone: "UTC",
+                            }).format(new Date(message.receivedAt))}
+                          </time>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                  {conversationTotal > conversation.length && (
+                    <p className="mt-3 text-xs text-muted-foreground">{text.conversationLimit}</p>
+                  )}
+                </nav>
+              )}
               <div className="flex items-start justify-between gap-4">
                 <h2 className="text-xl font-semibold">{selected.subject || text.noSubject}</h2>
                 {canModify && (
@@ -170,7 +221,8 @@ export function MailView({
                     seen={Boolean(selected.keywords.$seen)}
                     starred={Boolean(selected.keywords.$flagged)}
                     inTrash={folders.some(
-                      (folder) => folder.id === mailboxId && folder.role === "trash",
+                      (folder) =>
+                        Boolean(selected.mailboxIds[folder.id]) && folder.role === "trash",
                     )}
                     labels={{
                       read: text.markRead,
@@ -206,6 +258,22 @@ export function MailView({
               <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
                 {body || selected.preview}
               </div>
+              {canReply && !selected.keywords.$draft && (
+                <div className="mt-6 flex flex-wrap gap-4 border-t pt-4 text-sm">
+                  <Link
+                    className="text-primary underline"
+                    href={`${base}/${accountId}/reply/${selected.id}`}
+                  >
+                    {text.reply}
+                  </Link>
+                  <Link
+                    className="text-primary underline"
+                    href={`${base}/${accountId}/reply-all/${selected.id}`}
+                  >
+                    {text.replyAll}
+                  </Link>
+                </div>
+              )}
               {canCompose && selected.keywords.$draft && (
                 <Link
                   className="mt-5 inline-block text-sm text-primary underline"

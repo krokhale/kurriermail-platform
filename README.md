@@ -11,6 +11,7 @@ server-only TypeScript engine SDK.
 - [Application implementation and verification](apps/web/README.md)
 - [Independent Auth](apps/auth/README.md)
 - [Engine SDK](packages/engine-client/README.md)
+- [JMAP and SDK completion](docs/jmap-sdk-completion.md)
 - [UI conventions](docs/ui.md), [logging](docs/logging.md), [provenance](docs/conventions-origin.md)
 
 Node `24.22.2`, pnpm `12.30.1`; exact dependency versions are in the manifests and

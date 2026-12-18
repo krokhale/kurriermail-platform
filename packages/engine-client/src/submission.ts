@@ -15,6 +15,33 @@ const address = z.object({
 });
 const identity = z.object({ id, email: z.email(), name: z.string() });
 export type Identity = z.infer<typeof identity>;
+export const replyHeaders = z
+  .object({
+    inReplyTo: z
+      .array(
+        z
+          .string()
+          .min(3)
+          .max(998)
+          .regex(/^[\x21-\x7e]+$/)
+          .regex(/^[^<>]+@[^<>]+$/),
+      )
+      .max(100)
+      .optional(),
+    references: z
+      .array(
+        z
+          .string()
+          .min(3)
+          .max(998)
+          .regex(/^[\x21-\x7e]+$/)
+          .regex(/^[^<>]+@[^<>]+$/),
+      )
+      .max(100)
+      .optional(),
+  })
+  .strict();
+export type ReplyHeaders = z.infer<typeof replyHeaders>;
 export const draftInput = z.object({
   identityId: id,
   from: address,
@@ -37,6 +64,7 @@ export const draftInput = z.object({
   draftsId: id,
   replaceId: id.optional(),
   ifInState: z.string().max(2048).optional(),
+  ...replyHeaders.shape,
 });
 export type DraftInput = z.input<typeof draftInput>;
 export const submissionSchema = z.object({
@@ -93,6 +121,8 @@ export function createSubmissionClient(call: Call, failure: Failure) {
             cc: value.cc,
             bcc: value.bcc,
             subject: value.subject,
+            ...(value.inReplyTo === undefined ? {} : { inReplyTo: value.inReplyTo }),
+            ...(value.references === undefined ? {} : { references: value.references }),
             textBody: [{ partId: "text", type: "text/plain" }],
             bodyValues: { text: { value: value.body } },
             ...(value.attachments ? { attachments: value.attachments } : {}),
