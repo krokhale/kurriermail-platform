@@ -89,6 +89,71 @@ test("unknown provider diagnostics fail validation and internal delivery remains
   assert.equal(deliverySchema.safeParse({ ...base, recipientResults: {} }).success, false);
 });
 
+test("a delivered label cannot override missing or negative recipient evidence", () => {
+  for (const schema of [deliverySchema, deliveryProgressSchema]) {
+    assert.equal(schema.safeParse({ ...base, status: "delivered" }).success, false);
+    const accepted = { ...empty, smtpAcceptedAt: acceptedAt };
+    assert.equal(
+      schema.safeParse({
+        ...base,
+        status: "delivered",
+        recipientResults: { "alice@fixture.example.invalid": accepted },
+      }).success,
+      true,
+    );
+    for (const negative of ["bouncedAt", "complainedAt", "delayedAt", "rejectedAt"]) {
+      assert.equal(
+        schema.safeParse({
+          ...base,
+          status: "delivered",
+          recipientResults: {
+            "alice@fixture.example.invalid": {
+              ...accepted,
+              [negative]: "2026-12-18T21:36:00Z",
+            },
+          },
+        }).success,
+        false,
+      );
+    }
+  }
+});
+
+test("a later delay keeps reconciliation active; later acceptance resolves it without erasing history", () => {
+  const pending = deliveryProgressSchema.parse({
+    ...base,
+    status: "deliveryIssue",
+    errorCode: "deliveryDelayed",
+    recipientResults: {
+      "alice@fixture.example.invalid": {
+        ...empty,
+        smtpAcceptedAt: acceptedAt,
+        delayedAt: "2026-12-18T21:36:00Z",
+        errorCode: "deliveryDelayed",
+      },
+    },
+  });
+  assert.equal(deliveryPending(pending), true);
+  const completed = deliverySchema.parse({
+    ...base,
+    status: "delivered",
+    recipientResults: {
+      "alice@fixture.example.invalid": {
+        ...empty,
+        smtpAcceptedAt: "2026-12-18T22:37:00+01:00",
+        delayedAt: "2026-12-18T21:36:00Z",
+      },
+    },
+  });
+  assert.equal(deliveryPending(completed), false);
+  assert.equal(completed.transport, "ses");
+  if (completed.transport === "ses")
+    assert.equal(
+      completed.recipientResults["alice@fixture.example.invalid"]?.delayedAt,
+      "2026-12-18T21:36:00Z",
+    );
+});
+
 test("SDK status reads retain provider facts and reject unknown status without replaying submission", async () => {
   let reads = 0;
   let delivery = base;

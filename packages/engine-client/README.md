@@ -109,6 +109,10 @@ Opaque provider IDs do not identify RFC Message-ID headers. Recipient acceptance
 bounce, complaint, delay and rejection facts coexist; a later negative fact does
 not erase an earlier SMTP acceptance. Every accepted envelope recipient must have
 an entry from enqueue, including those still awaiting feedback.
+A `delivered` label contradicting missing acceptance, terminal negative recipient
+facts or an unresolved later delay fails validation. A later SMTP acceptance can
+resolve a delay without erasing its history. Clients must not show an unsupported
+successful outcome.
 
 The client-safe `@kurrier/engine/types` entry exports `deliveryProgressSchema` and
 `deliveryPending` for bounded read polling. The progress DTO omits the opaque

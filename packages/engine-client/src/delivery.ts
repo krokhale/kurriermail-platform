@@ -49,12 +49,36 @@ const ses = z.object({
     .record(z.email(), recipient)
     .refine((items) => Object.keys(items).length >= 1 && Object.keys(items).length <= 50),
 });
-export const deliverySchema = z.discriminatedUnion("transport", [internal, ses]);
-export type Delivery = z.infer<typeof deliverySchema>;
-export const deliveryProgressSchema = z.discriminatedUnion("transport", [
+const progress = z.discriminatedUnion("transport", [
   internal,
   ses.pick({ transport: true, status: true, errorCode: true, recipientResults: true }),
 ]);
+function unresolvedDelay(value: z.infer<typeof recipient>) {
+  return (
+    value.delayedAt !== null &&
+    (value.smtpAcceptedAt === null ||
+      Date.parse(value.delayedAt) > Date.parse(value.smtpAcceptedAt))
+  );
+}
+function consistentDelivery(value: z.infer<typeof progress>) {
+  if (value.transport !== "ses" || value.status !== "delivered") return true;
+  return Object.values(value.recipientResults).every(
+    (recipient) =>
+      recipient.smtpAcceptedAt !== null &&
+      recipient.bouncedAt === null &&
+      recipient.complainedAt === null &&
+      !unresolvedDelay(recipient) &&
+      recipient.rejectedAt === null,
+  );
+}
+export const deliverySchema = z
+  .discriminatedUnion("transport", [internal, ses])
+  .refine(consistentDelivery, "Delivery status contradicts recipient facts");
+export type Delivery = z.infer<typeof deliverySchema>;
+export const deliveryProgressSchema = progress.refine(
+  consistentDelivery,
+  "Delivery status contradicts recipient facts",
+);
 export type DeliveryProgress = z.infer<typeof deliveryProgressSchema>;
 
 // Polling only reconciles facts. It never submits or retries a message.
@@ -66,7 +90,7 @@ export function deliveryPending(delivery: DeliveryProgress): boolean {
     delivery.status === "deliveryIssue" &&
     Object.values(delivery.recipientResults).some(
       (recipient) =>
-        !recipient.smtpAcceptedAt &&
+        (!recipient.smtpAcceptedAt || unresolvedDelay(recipient)) &&
         !recipient.bouncedAt &&
         !recipient.complainedAt &&
         !recipient.rejectedAt,
