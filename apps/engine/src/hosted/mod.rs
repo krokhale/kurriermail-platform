@@ -2,6 +2,7 @@
 pub mod auth;
 pub mod content;
 pub mod error;
+pub mod events;
 pub mod http;
 pub mod jmap;
 pub mod mail;

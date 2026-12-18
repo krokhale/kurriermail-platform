@@ -3,7 +3,7 @@ use super::{
     error::{ApiError, ApiResult},
     store::Kernel,
 };
-use http_body_util::{BodyExt, Full, Limited};
+use http_body_util::{BodyExt, Full, Limited, combinators::UnsyncBoxBody};
 use hyper::{
     Request, Response,
     body::{Bytes, Incoming},
@@ -19,16 +19,17 @@ use std::{
 };
 use tokio::io::{AsyncRead, AsyncWrite};
 use uuid::Uuid;
+pub(super) type Body = UnsyncBoxBody<Bytes, Infallible>;
 #[derive(Clone)]
 pub struct Service {
     pub kernel: Kernel,
     pub auth: Arc<Authenticator>,
     pub origin: String,
 }
-fn response(status: u16, value: Value) -> Response<Full<Bytes>> {
-    let mut response = Response::new(Full::new(Bytes::from(
-        serde_json::to_vec(&value).unwrap_or_default(),
-    )));
+fn response(status: u16, value: Value) -> Response<Body> {
+    let mut response = Response::new(
+        Full::new(Bytes::from(serde_json::to_vec(&value).unwrap_or_default())).boxed_unsync(),
+    );
     *response.status_mut() =
         hyper::StatusCode::from_u16(status).unwrap_or(hyper::StatusCode::INTERNAL_SERVER_ERROR);
     response.headers_mut().insert(
@@ -48,11 +49,24 @@ fn response(status: u16, value: Value) -> Response<Full<Bytes>> {
     response
 }
 impl Service {
-    async fn dispatch(&self, request: Request<Incoming>) -> ApiResult<Response<Full<Bytes>>> {
+    async fn dispatch(&self, request: Request<Incoming>) -> ApiResult<Response<Body>> {
         if request.uri().path().len() > 2048
             || request.uri().query().is_some_and(|q| q.len() > 2048)
         {
             return Err(ApiError::invalid());
+        }
+        if request.method() == hyper::Method::GET && request.uri().path() == "/jmap/events" {
+            let bearer = request
+                .headers()
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.strip_prefix("Bearer "))
+                .ok_or_else(ApiError::unauthenticated)?;
+            let verified = self.auth.verify(bearer, TokenKind::Delegation)?;
+            return self
+                .kernel
+                .event_stream(verified, request.uri().query())
+                .await;
         }
         let parts = request
             .uri()
@@ -122,7 +136,7 @@ impl Service {
             if request.method() == hyper::Method::GET && parts.len() == 5 && parts[1] == "download"
             {
                 let (bytes, content_type) = self.kernel.download(&actor, account, parts[3]).await?;
-                let mut result = Response::new(Full::new(Bytes::from(bytes)));
+                let mut result = Response::new(Full::new(Bytes::from(bytes)).boxed_unsync());
                 result.headers_mut().insert(
                     header::CONTENT_TYPE,
                     header::HeaderValue::from_str(&content_type)

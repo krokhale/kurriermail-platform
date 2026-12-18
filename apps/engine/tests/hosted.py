@@ -188,6 +188,48 @@ class Hosted(unittest.TestCase):
             self.assertEqual(self.call('POST','/jmap',body,token=token,connection=connection)[1]['methodResponses'][0][0],'Email/get');self.put('/v1/tenants/'+t['id']+'/accounts/'+a['id']+'/grants/'+ps[0]['id'],{'read':False,'modify':False,'sendAsAddressIds':[]});self.assertEqual(self.call('POST','/jmap',body,token=token,connection=connection)[1]['methodResponses'][0][1]['type'],'accountNotFound');self.assertEqual(self.raw_download(token,a['id'],default['blobId'])[0],404)
         finally:connection.close()
         peer=self.token('delegation',{'sub':ps[1]['authSubject'],'tenantId':t['id']});self.assertEqual(self.jmap(peer,'Email/get',{'accountId':a['id'],'ids':[email]})[1]['list'][0]['id'],email)
+    def open_events(self,token,query='types=Email,Mailbox&closeafter=no&ping=1'):
+        connection=self.connect();connection.request('GET','/jmap/events?'+query,headers={'Authorization':'Bearer '+token});response=connection.getresponse();self.assertEqual(response.status,200);self.assertEqual(response.getheader('Content-Type'),'text/event-stream');return connection,response
+    def read_event(self,response):
+        event=None;data=None
+        for _ in range(32):
+            line=response.readline()
+            if not line:return None,None
+            if line.startswith(b'event: '):event=line[7:].decode().strip()
+            if line.startswith(b'data: '):data=json.loads(line[6:])
+            if line in [b'\n',b'\r\n'] and event:return event,data
+        self.fail('Stream did not produce a bounded event frame')
+    def test_15_live_changes_reconnect_and_revocation_preserves_peer(self):
+        t,ps,a,token,_,_,inbox,upload=self.mail_fixture();created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one'];peer=self.token('delegation',{'sub':ps[1]['authSubject'],'tenantId':t['id']});connection,response=self.open_events(token);peer_connection,peer_response=self.open_events(peer)
+        try:
+            first=self.read_event(response);self.assertEqual(first[0],'state');self.assertIn(a['id'],first[1]['changed']);cursor=first[1]['changed'][a['id']]['Email'];self.assertEqual(self.read_event(peer_response)[0],'state')
+            self.jmap(peer,'Email/set',{'accountId':a['id'],'update':{created['id']:{'keywords/$flagged':True}}});deadline=time.monotonic()+4
+            while True:
+                kind,value=self.read_event(response)
+                if kind=='state':break
+                self.assertLess(time.monotonic(),deadline)
+            self.assertNotEqual(cursor,value['changed'][a['id']]['Email']);changes=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':cursor})[1];self.assertEqual(changes['updated'],[created['id']]);cursor=changes['newState']
+            self.put('/v1/tenants/'+t['id']+'/accounts/'+a['id']+'/grants/'+ps[0]['id'],{'read':False,'modify':False,'sendAsAddressIds':[]});deadline=time.monotonic()+4
+            while self.read_event(response)[0] is not None:self.assertLess(time.monotonic(),deadline)
+            self.jmap(peer,'Email/set',{'accountId':a['id'],'update':{created['id']:{'keywords/$seen':True}}});deadline=time.monotonic()+4
+            while True:
+                kind,value=self.read_event(peer_response)
+                if kind=='state' and value['changed'][a['id']]['Email']!=cursor:break
+                self.assertLess(time.monotonic(),deadline)
+            self.assertEqual(self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[created['id']]})[1]['type'],'accountNotFound')
+        finally:connection.close();peer_connection.close()
+        reconnect,r=self.open_events(peer,'types=Email&closeafter=state&ping=0')
+        try:
+            event,value=self.read_event(r);self.assertEqual(event,'state');self.assertEqual(set(value['changed'][a['id']]),{'Email'});self.assertEqual(r.read(),b'');self.assertEqual(self.jmap(peer,'Email/changes',{'accountId':a['id'],'sinceState':cursor})[1]['updated'],[created['id']])
+        finally:reconnect.close()
+    def test_16_event_expiry_and_request_validation(self):
+        t,ps,a,_,_,_,_,_=self.mail_fixture();now=int(time.time());token=self.token('delegation',{'sub':ps[0]['authSubject'],'tenantId':t['id'],'iat':now-59,'exp':now+1});connection,response=self.open_events(token,'types=*&closeafter=no&ping=0');started=time.monotonic()
+        try:
+            self.assertEqual(self.read_event(response)[0],'state');self.assertEqual(response.read(),b'');self.assertLess(time.monotonic()-started,7)
+        finally:connection.close()
+        fresh=self.token('delegation',{'sub':ps[0]['authSubject'],'tenantId':t['id']})
+        for query in ['types=Unknown','closeafter=invalid','ping=-1','ping=1&ping=2']:
+            self.assertEqual(self.call('GET','/jmap/events?'+query,token=fresh)[0],400)
     @classmethod
     def cleanup(cls):
         for p in cls.processes:
