@@ -188,7 +188,7 @@ impl Fixture {
             "Complaint" => "complaint",
             _ => "mail",
         };
-        let mut event = json!({"eventType":kind,"mail":{"messageId":"opaque-provider-id","timestamp":"2026-12-19T01:00:00Z","source":self.sender,"sendingAccountId":"000000000000","destination":["success@simulator.amazonses.com",self.sender],"tags":{"ses:configuration-set":["owned-dev"],"engine-attempt":[attempt.to_string()]},"commonHeaders":{"messageId":"<observed-wire@provider.example.invalid>"}}});
+        let mut event = json!({"eventType":kind,"mail":{"messageId":"opaque-provider-id","timestamp":"2026-12-19T01:00:00Z","source":self.sender,"sendingAccountId":"000000000000","destination":["success@simulator.amazonses.com",self.sender],"tags":{"ses:configuration-set":["owned-dev"],"engine-attempt":[attempt.to_string()]},"commonHeaders":{"messageId":"<opaque-provider-id@eu-west-1.amazonses.com>"}}});
         event[part] = if kind == "Delivery" {
             json!({"timestamp":"2026-12-19T01:01:00Z","recipients":recipients})
         } else {
@@ -330,7 +330,7 @@ async fn ses_claim_replay_uncertainty_late_feedback_and_current_grants() {
         .fetch_one(&f.kernel.pool)
         .await
         .unwrap();
-    let alias:Uuid=sqlx::query_scalar("SELECT thread_id FROM engine_thread_keys WHERE account_id=$1 AND message_hash=encode(sha256(convert_to('observed-wire@provider.example.invalid','UTF8')),'hex')").bind(f.account).fetch_one(&f.kernel.pool).await.unwrap();
+    let alias:Uuid=sqlx::query_scalar("SELECT thread_id FROM engine_thread_keys WHERE account_id=$1 AND message_hash=encode(sha256(convert_to('opaque-provider-id@eu-west-1.amazonses.com','UTF8')),'hex')").bind(f.account).fetch_one(&f.kernel.pool).await.unwrap();
     assert_eq!(thread, alias);
     let mut tx = f.kernel.pool.begin().await.unwrap();
     assert!(
@@ -523,5 +523,262 @@ async fn ses_real_arrival_versions_partial_routes_quarantine_and_replay() {
         .await
         .unwrap();
     assert_eq!(count, 1);
+    // Crash after pinning V1, before any Email commit. Replacing the latest
+    // key must not success-ack a permanently pending receipt or deliver V2.
+    for identity_conflict in [false, true] {
+        use sha2::Digest;
+        let name = if identity_conflict {
+            "pending-identity-conflict"
+        } else {
+            "pending-version-recovery"
+        };
+        let key = format!("{base}{name}");
+        upload(key.clone(),b"From: sender@example.invalid\r\nSubject: Pinned V1 recovery\r\n\r\nOriginal V1 bytes.\r\n".to_vec()).await;
+        let original = p
+            .adapter
+            .s3
+            .head_object()
+            .bucket(&p.adapter.config.arrival.bucket)
+            .key(&key)
+            .expected_bucket_owner(&p.adapter.config.aws_account_id)
+            .send()
+            .await
+            .unwrap();
+        let event = event(name, &key, "PASS", "PASS");
+        let bytes = serde_json::to_vec(&event).unwrap();
+        let hash = format!("{:x}", sha2::Sha256::digest(&bytes));
+        let event_blob = f.kernel.put_bytes(bytes).await.unwrap();
+        let rid = Uuid::new_v4();
+        sqlx::query("INSERT INTO engine_ingest_receipts(id,instance_id,tenant_id,receipt_id,source_bucket,source_key,source_version,source_size,event_hash,event_blob_hash,envelope,verdicts,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending')").bind(rid).bind(pid).bind(f.actor.tenant).bind(name).bind(&p.adapter.config.arrival.bucket).bind(&key).bind(original.version_id()).bind(original.content_length()).bind(if identity_conflict {"0".repeat(64)}else{hash}).bind(event_blob).bind(event["receipt"]["recipients"].clone()).bind(json!({"virus":"PASS","spam":"PASS"})).execute(&f.kernel.pool).await.unwrap();
+        upload(
+            key,
+            b"Different latest V2; never deliver this instead of the durable pin".to_vec(),
+        )
+        .await;
+        f.kernel.ingest_ses_receipt(event).await.unwrap();
+        let row = sqlx::query("SELECT * FROM engine_ingest_receipts WHERE id=$1")
+            .bind(rid)
+            .fetch_one(&f.kernel.pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            row.get::<Option<String>, _>("anomaly_code").as_deref(),
+            Some("sourceConflict")
+        );
+        assert_eq!(
+            row.get::<Option<String>, _>("source_version").as_deref(),
+            original.version_id()
+        );
+        if identity_conflict {
+            assert_eq!(row.get::<String, _>("status"), "quarantined");
+            assert_eq!(
+                row.get::<Option<String>, _>("error_code").as_deref(),
+                Some("sourceConflict")
+            );
+        } else {
+            assert_eq!(row.get::<String, _>("status"), "imported");
+            let stored = f
+                .kernel
+                .load_bytes(row.get::<Option<String>, _>("source_hash").unwrap())
+                .await
+                .unwrap();
+            assert!(stored.ends_with(b"Original V1 bytes.\r\n"));
+        }
+    }
+    f.kernel.pool.close().await;
+}
+
+impl Fixture {
+    async fn receive_observed(
+        &self,
+        account: Uuid,
+        subject: &str,
+        id: &str,
+        reference: Option<&str>,
+    ) -> (Uuid, Uuid) {
+        let raw=format!("From: sender@example.invalid\r\nSubject: {subject}\r\nMessage-ID: <{id}>\r\n{}\r\nObserved wire fixture.\r\n",reference.map(|r|format!("References: <{r}>\r\nIn-Reply-To: <{r}>\r\n")).unwrap_or_default()).into_bytes();
+        let parsed = super::content::parsed_metadata(&raw).unwrap();
+        let size = raw.len() as i64;
+        let hash = self.kernel.put_bytes(raw).await.unwrap();
+        let inbox: Uuid = sqlx::query_scalar(
+            "SELECT id FROM engine_folders WHERE account_id=$1 AND role='inbox'",
+        )
+        .bind(account)
+        .fetch_one(&self.kernel.pool)
+        .await
+        .unwrap();
+        let mut tx = self.kernel.pool.begin().await.unwrap();
+        self.kernel
+            .tenant(&mut tx, self.actor.tenant)
+            .await
+            .unwrap();
+        self.kernel
+            .bind_observed_ses_thread_keys(&mut tx, account, &parsed)
+            .await
+            .unwrap();
+        let eid = Uuid::new_v4();
+        self.kernel
+            .insert_email(
+                &mut tx,
+                account,
+                super::compose::NewEmail {
+                    id: eid,
+                    thread: None,
+                    hash,
+                    size,
+                    parsed,
+                    keywords: json!({}),
+                    folders: vec![inbox],
+                },
+            )
+            .await
+            .unwrap();
+        let thread: Uuid = sqlx::query_scalar("SELECT thread_id FROM engine_emails WHERE id=$1")
+            .bind(eid)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        (eid, thread)
+    }
+    async fn proven(&self, api: &str) -> (Uuid, Uuid) {
+        let (id, _, _) = self.submit().await;
+        let candidate = self.candidate(id).await;
+        let attempt = self.kernel.claim_ses(&candidate).await.unwrap().unwrap();
+        self.kernel
+            .finish_ses(attempt, SendOutcome::Accepted(api.to_string()))
+            .await
+            .unwrap();
+        (id, candidate.get("thread_id"))
+    }
+}
+#[tokio::test]
+#[ignore = "requires disposable engine_auth_test_* PostgreSQL; no AWS calls or sends"]
+async fn ses_observed_thread_tokens_are_scoped_stable_and_honest_when_proof_is_late() {
+    let f = Fixture::new().await;
+    let api = format!("known-{}", Uuid::new_v4());
+    let (_job, original) = f.proven(&api).await;
+    // The synthetic test supplies a full received RFC token. Production only
+    // reads such tokens; it never generates a wire ID from a provider API ID.
+    let observed = format!("{api}@eu-west-1.amazonses.com");
+    let (_, thread) = f
+        .receive_observed(f.account, "Provider states", &observed, None)
+        .await;
+    assert_eq!(thread, original);
+    let (_, reply) = f
+        .receive_observed(
+            f.account,
+            "Re: Provider states",
+            "reply@outside.example.invalid",
+            Some(&observed),
+        )
+        .await;
+    assert_eq!(reply, original);
+    let (_, different_subject) = f
+        .receive_observed(
+            f.account,
+            "Different subject",
+            "changed@outside.example.invalid",
+            Some(&observed),
+        )
+        .await;
+    assert_ne!(different_subject, original);
+    for domain in [
+        "other.example.invalid",
+        "eu-west-1.amazonses.com.evil.invalid",
+        "us-east-1.amazonses.com",
+    ] {
+        let (_, thread) = f
+            .receive_observed(
+                f.account,
+                "Provider states",
+                &format!("{api}@{domain}"),
+                None,
+            )
+            .await;
+        assert_ne!(thread, original);
+    }
+    let (_, wrong_case) = f
+        .receive_observed(
+            f.account,
+            "Provider states",
+            &format!("{}@eu-west-1.amazonses.com", api.to_ascii_uppercase()),
+            None,
+        )
+        .await;
+    assert_ne!(wrong_case, original);
+    let other = put(
+        &f.kernel,
+        &f.management,
+        &format!("/v1/tenants/{}/accounts/other", f.actor.tenant),
+        json!({"displayName":"Other account","active":true}),
+    )
+    .await;
+    let (_, other_thread) = f
+        .receive_observed(other, "Provider states", &observed, None)
+        .await;
+    assert_ne!(other_thread, original);
+    // Two proven attempts under the same account/subject with a conflicting
+    // provider ID are ambiguous, even though each individual thread is live.
+    let ambiguous = format!("ambiguous-{}", Uuid::new_v4());
+    let (_, a) = f.proven(&ambiguous).await;
+    let (_, b) = f.proven(&ambiguous).await;
+    let (_, none) = f
+        .receive_observed(
+            f.account,
+            "Provider states",
+            &format!("{ambiguous}@eu-west-1.amazonses.com"),
+            None,
+        )
+        .await;
+    assert_ne!(none, a);
+    assert_ne!(none, b);
+    // A deleted original cannot claim a new published message's thread.
+    let dead = format!("dead-{}", Uuid::new_v4());
+    let (job, dead_thread) = f.proven(&dead).await;
+    let source: Uuid = f.candidate(job).await.get("email_id");
+    f.kernel
+        .email_set(&f.actor, json!({"accountId":f.account,"destroy":[source]}))
+        .await
+        .unwrap();
+    let (_, new_thread) = f
+        .receive_observed(
+            f.account,
+            "Provider states",
+            &format!("{dead}@eu-west-1.amazonses.com"),
+            None,
+        )
+        .await;
+    assert_ne!(new_thread, dead_thread);
+    // Receipt-before-proof publishes ordinary grouping. Late proof must not
+    // overwrite that key or retrospectively reassign either published Email.
+    let late = format!("late-{}", Uuid::new_v4());
+    let (job, _, _) = f.submit().await;
+    let candidate = f.candidate(job).await;
+    let attempt = f.kernel.claim_ses(&candidate).await.unwrap().unwrap();
+    let canonical: Uuid = candidate.get("thread_id");
+    let wire = format!("{late}@eu-west-1.amazonses.com");
+    let (early_id, early) = f
+        .receive_observed(f.account, "Provider states", &wire, None)
+        .await;
+    assert_ne!(early, canonical);
+    f.kernel
+        .finish_ses(attempt, SendOutcome::Accepted(late))
+        .await
+        .unwrap();
+    let (_, later) = f
+        .receive_observed(f.account, "Provider states", &wire, None)
+        .await;
+    assert_eq!(later, early);
+    let still: Uuid = sqlx::query_scalar("SELECT thread_id FROM engine_emails WHERE id=$1")
+        .bind(early_id)
+        .fetch_one(&f.kernel.pool)
+        .await
+        .unwrap();
+    assert_eq!(still, early);
+    assert_eq!(
+        f.candidate(job).await.get::<Uuid, _>("thread_id"),
+        canonical
+    );
     f.kernel.pool.close().await;
 }

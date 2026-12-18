@@ -163,6 +163,53 @@ impl Kernel {
             .map_err(|_| ApiError::unavailable())?;
         Ok(true)
     }
+    async fn read_ses_source(
+        &self,
+        key: &str,
+        version: &str,
+        size: i64,
+    ) -> ApiResult<Option<Vec<u8>>> {
+        use aws_sdk_s3::error::ProvideErrorMetadata;
+        let p = self.provider.as_ref().ok_or_else(ApiError::unavailable)?;
+        let config = &p.adapter.config;
+        let response = match p
+            .adapter
+            .s3
+            .get_object()
+            .bucket(&config.arrival.bucket)
+            .key(key)
+            .version_id(version)
+            .expected_bucket_owner(&config.aws_account_id)
+            .send()
+            .await
+        {
+            Ok(value) => value,
+            Err(error)
+                if matches!(
+                    error.as_service_error().and_then(|e| e.code()),
+                    Some("NoSuchKey" | "NoSuchVersion")
+                ) =>
+            {
+                return Ok(None);
+            }
+            Err(_) => return Err(ApiError::unavailable()),
+        };
+        if response.version_id() != Some(version) || response.content_length() != Some(size) {
+            return Err(ApiError::conflict());
+        }
+        let mut bytes = Vec::new();
+        response
+            .body
+            .into_async_read()
+            .take((crate::blob::MAX_BLOB + 1) as u64)
+            .read_to_end(&mut bytes)
+            .await
+            .map_err(|_| ApiError::unavailable())?;
+        if bytes.len() <= crate::blob::MAX_BLOB && bytes.len() as i64 != size {
+            return Err(ApiError::unavailable());
+        }
+        Ok(Some(bytes))
+    }
     pub(super) async fn ingest_ses_receipt(&self, event: Value) -> ApiResult<()> {
         let p = self.provider.as_ref().ok_or_else(ApiError::unavailable)?;
         let config = &p.adapter.config;
@@ -182,6 +229,10 @@ impl Kernel {
         let recipients = recipients.into_iter().collect::<BTreeSet<_>>();
         let (event_hash, event_bytes) = digest(&event)?;
         let event_blob = self.put_bytes(event_bytes).await?;
+        // A retry reads its durable pin, even when HEAD now resolves to another
+        // version or a delete marker. Latest-version checks are anomaly evidence,
+        // never permission to discard a still-pending pinned receipt.
+        let prior=sqlx::query("SELECT source_version,source_size FROM engine_ingest_receipts WHERE instance_id=$1 AND (receipt_id=$2 OR (source_bucket=$3 AND source_key=$4))").bind(p.id).bind(receipt_id).bind(&config.arrival.bucket).bind(key).fetch_optional(&self.pool).await?;
         let head = p
             .adapter
             .s3
@@ -190,30 +241,73 @@ impl Kernel {
             .key(key)
             .expected_bucket_owner(&config.aws_account_id)
             .send()
-            .await
-            .map_err(|_| ApiError::unavailable())?;
-        let version = head
-            .version_id()
-            .filter(|v| !v.is_empty() && v.len() <= 2048 && *v != "null")
-            .ok_or_else(ApiError::unavailable)?
-            .to_string();
-        let size = head
-            .content_length()
-            .filter(|n| *n >= 0)
+            .await;
+        let observed = match head {
+            Ok(head) => Some((
+                head.version_id()
+                    .filter(|v| !v.is_empty() && v.len() <= 2048 && *v != "null")
+                    .ok_or_else(ApiError::unavailable)?
+                    .to_string(),
+                head.content_length()
+                    .filter(|n| *n >= 0)
+                    .ok_or_else(ApiError::unavailable)?,
+            )),
+            Err(_) if prior.is_some() => None,
+            Err(_) => return Err(ApiError::unavailable()),
+        };
+        let initial_version = prior
+            .as_ref()
+            .and_then(|r| r.get::<Option<String>, _>("source_version"))
+            .or_else(|| observed.as_ref().map(|v| v.0.clone()))
+            .ok_or_else(ApiError::unavailable)?;
+        let initial_size = prior
+            .as_ref()
+            .and_then(|r| r.get::<Option<i64>, _>("source_size"))
+            .or_else(|| observed.as_ref().map(|v| v.1))
             .ok_or_else(ApiError::unavailable)?;
         let verdicts = json!({"virus":verdict(&event["receipt"],"virusVerdict"),"spam":verdict(&event["receipt"],"spamVerdict"),"spf":verdict(&event["receipt"],"spfVerdict"),"dkim":verdict(&event["receipt"],"dkimVerdict"),"dmarc":verdict(&event["receipt"],"dmarcVerdict")});
         let mut tx = self.pool.begin().await?;
         self.tenant(&mut tx, config.tenant_id).await?;
         let id = Uuid::new_v4();
         sqlx::query("INSERT INTO engine_ingest_receipts(id,instance_id,tenant_id,receipt_id,source_bucket,source_key,source_version,source_size,event_hash,event_blob_hash,envelope,verdicts,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending') ON CONFLICT DO NOTHING")
-            .bind(id).bind(p.id).bind(config.tenant_id).bind(receipt_id).bind(&config.arrival.bucket).bind(key).bind(&version).bind(size).bind(&event_hash).bind(event_blob).bind(json!(recipients)).bind(&verdicts).execute(&mut *tx).await?;
+            .bind(id).bind(p.id).bind(config.tenant_id).bind(receipt_id).bind(&config.arrival.bucket).bind(key).bind(&initial_version).bind(initial_size).bind(&event_hash).bind(event_blob).bind(json!(recipients)).bind(&verdicts).execute(&mut *tx).await?;
         let row=sqlx::query("SELECT * FROM engine_ingest_receipts WHERE instance_id=$1 AND (receipt_id=$2 OR (source_bucket=$3 AND source_key=$4)) FOR UPDATE").bind(p.id).bind(receipt_id).bind(&config.arrival.bucket).bind(key).fetch_one(&mut *tx).await?;
         let id: Uuid = row.get("id");
         if row.get::<String, _>("receipt_id") != receipt_id
             || row.get::<String, _>("source_bucket") != config.arrival.bucket
             || row.get::<String, _>("source_key") != key
-            || row.get::<Option<String>, _>("source_version").as_deref() != Some(version.as_str())
             || row.get::<String, _>("event_hash") != event_hash
+        {
+            let pending = row.get::<String, _>("status") == "pending";
+            let frozen: Value = row.get("envelope");
+            let frozen = frozen
+                .as_array()
+                .ok_or_else(ApiError::unavailable)?
+                .iter()
+                .map(|v| {
+                    v.as_str()
+                        .map(|s| {
+                            (
+                                s.to_string(),
+                                json!({"disposition":"quarantined","errorCode":"sourceConflict"}),
+                            )
+                        })
+                        .ok_or_else(ApiError::unavailable)
+                })
+                .collect::<ApiResult<serde_json::Map<_, _>>>()?;
+            sqlx::query("UPDATE engine_ingest_receipts SET anomaly_code='sourceConflict',status=CASE WHEN $2 THEN 'quarantined' ELSE status END,error_code=CASE WHEN $2 THEN 'sourceConflict' ELSE error_code END,outcomes=CASE WHEN $2 THEN $3 ELSE outcomes END,completed_at=CASE WHEN $2 THEN now() ELSE completed_at END WHERE id=$1").bind(id).bind(pending).bind(Value::Object(frozen)).execute(&mut *tx).await?;
+            tx.commit().await?;
+            return Ok(());
+        }
+        let version = row
+            .get::<Option<String>, _>("source_version")
+            .ok_or_else(ApiError::unavailable)?;
+        let size = row
+            .get::<Option<i64>, _>("source_size")
+            .ok_or_else(ApiError::unavailable)?;
+        if observed
+            .as_ref()
+            .is_some_and(|(latest, n)| latest != &version || *n != size)
         {
             sqlx::query(
                 "UPDATE engine_ingest_receipts SET anomaly_code='sourceConflict' WHERE id=$1",
@@ -221,8 +315,6 @@ impl Kernel {
             .bind(id)
             .execute(&mut *tx)
             .await?;
-            tx.commit().await?;
-            return Ok(());
         }
         if row.get::<String, _>("status") != "pending" {
             tx.commit().await?;
@@ -248,51 +340,30 @@ impl Kernel {
                     .await
                     .map_err(|_| ApiError::unavailable())?,
             );
-            let response = p
-                .adapter
-                .s3
-                .get_object()
-                .bucket(&config.arrival.bucket)
-                .key(key)
-                .version_id(&version)
-                .expected_bucket_owner(&config.aws_account_id)
-                .send()
-                .await
-                .map_err(|_| ApiError::unavailable())?;
-            if response.version_id() != Some(version.as_str())
-                || response.content_length() != Some(size)
-            {
-                return Err(ApiError::conflict());
+            let bytes = self.read_ses_source(key, &version, size).await?;
+            if bytes.is_none() {
+                quarantine = Some("sourceMissing");
             }
-            let mut bytes = Vec::new();
-            response
-                .body
-                .into_async_read()
-                .take((crate::blob::MAX_BLOB + 1) as u64)
-                .read_to_end(&mut bytes)
-                .await
-                .map_err(|_| ApiError::unavailable())?;
-            if bytes.len() as i64 != size && bytes.len() <= crate::blob::MAX_BLOB {
-                return Err(ApiError::unavailable());
-            }
-            if bytes.len() > crate::blob::MAX_BLOB {
-                quarantine = Some("objectTooLarge")
-            } else {
-                let for_parse = bytes.clone();
-                let parse_lease = lease.clone();
-                let parsed = tokio::task::spawn_blocking(move || {
-                    let _lease = parse_lease;
-                    parsed_metadata(&for_parse)
-                })
-                .await
-                .map_err(|_| ApiError::unavailable())?;
-                drop(lease);
-                match parsed {
-                    Ok(parsed) => {
-                        metadata = Some(parsed);
-                        blob = Some(self.put_bytes(bytes).await?);
+            if let Some(bytes) = bytes {
+                if bytes.len() > crate::blob::MAX_BLOB {
+                    quarantine = Some("objectTooLarge")
+                } else {
+                    let for_parse = bytes.clone();
+                    let parse_lease = lease.clone();
+                    let parsed = tokio::task::spawn_blocking(move || {
+                        let _lease = parse_lease;
+                        parsed_metadata(&for_parse)
+                    })
+                    .await
+                    .map_err(|_| ApiError::unavailable())?;
+                    drop(lease);
+                    match parsed {
+                        Ok(parsed) => {
+                            metadata = Some(parsed);
+                            blob = Some(self.put_bytes(bytes).await?);
+                        }
+                        Err(_) => quarantine = Some("invalidMessage"),
                     }
-                    Err(_) => quarantine = Some("invalidMessage"),
                 }
             }
         }
@@ -348,6 +419,12 @@ impl Kernel {
                             .fetch_one(&mut *tx)
                             .await?;
                             let eid = Uuid::new_v4();
+                            self.bind_observed_ses_thread_keys(
+                                &mut tx,
+                                account,
+                                metadata.as_ref().ok_or_else(ApiError::unavailable)?,
+                            )
+                            .await?;
                             self.insert_email(
                                 &mut tx,
                                 account,
@@ -568,11 +645,10 @@ impl Kernel {
                         .fetch_optional(&mut *tx)
                         .await?;
                         if let Some(parsed) = subject {
-                            self.assign_thread(
+                            self.bind_observed_ses_thread_keys(
                                 &mut tx,
                                 row.get("account_id"),
                                 &json!({"subject":parsed["subject"],"messageId":[wire]}),
-                                Some(row.get("thread_id")),
                             )
                             .await?;
                         }
