@@ -2,7 +2,6 @@
 import { EngineError, type Identity } from "@kurrier/engine";
 import { WorkspaceError } from "@kurrier/workspaces";
 import { decode, type FormState, handleAction } from "@kurrier/ui/forms";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { mailContext } from "../helpers/mail/context";
 import { observeCompose } from "../helpers/mail/compose-events";
@@ -88,7 +87,8 @@ export async function saveDraft(
       ...(replaceId ? { replaceId, ifInState: state } : {}),
     });
   }, "mail.draft.save");
-  if (result.success) revalidatePath(`/en/w/${workspaceId}/dashboard/mail`, "layout");
+  // The client navigates to the new immutable draft ID. Revalidating this
+  // route first would render the now-deleted old draft before consuming the result.
   return result;
 }
 export async function sendDraft(
@@ -113,6 +113,7 @@ export async function sendDraft(
     });
     return { id };
   }, "mail.submission.enqueue");
-  if (result.success) revalidatePath(`/en/w/${workspaceId}/dashboard/mail`, "layout");
+  // Navigate to the fresh submission ID; the current draft has left Drafts.
+  // Mail views reconcile canonical state through their initial stream snapshot.
   return result;
 }
