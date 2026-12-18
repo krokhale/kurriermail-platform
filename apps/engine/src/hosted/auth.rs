@@ -86,6 +86,7 @@ impl Authenticator {
             return Err(ApiError::invalid());
         }
         let mut keys = BTreeMap::new();
+        let mut key_kinds = BTreeMap::new();
         for key in config.keys {
             if key.kid.is_empty()
                 || key.kid.len() > 128
@@ -94,6 +95,12 @@ impl Authenticator {
                     .map_err(|_| ApiError::invalid())?
                     .len()
                     != 32
+            {
+                return Err(ApiError::invalid());
+            }
+            if key_kinds
+                .insert(key.x.clone(), key.kind)
+                .is_some_and(|kind| kind != key.kind)
             {
                 return Err(ApiError::invalid());
             }

@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::Row;
+use std::time::Instant;
 use uuid::Uuid;
 pub const CORE: &str = "urn:ietf:params:jmap:core";
 pub const PREVIEW: &str = "urn:kurriermail:params:jmap:mail-preview";
@@ -28,6 +29,48 @@ struct Request {
     using: Vec<String>,
     method_calls: Vec<(String, Value, String)>,
     created_ids: Option<Map<String, Value>>,
+}
+fn method_error(code: &str) -> &'static str {
+    match code {
+        "notFound" => "accountNotFound",
+        "forbidden" => "forbidden",
+        "cannotCalculateChanges" => "cannotCalculateChanges",
+        "stateMismatch" => "stateMismatch",
+        "invalidRequest" => "invalidArguments",
+        _ => "serverFail",
+    }
+}
+fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
+    let diagnostic = Uuid::new_v4();
+    let duration_ms = started.elapsed().as_millis() as u64;
+    match result {
+        Ok(value) => {
+            let count = |field: &str| {
+                value.get(field).map_or(0, |v| {
+                    v.as_object()
+                        .map_or_else(|| v.as_array().map_or(0, Vec::len), Map::len)
+                })
+            };
+            let accepted = count("created")
+                + count("updated")
+                + count("destroyed")
+                + count("list")
+                + count("ids");
+            let rejected = count("notCreated") + count("notUpdated") + count("notDestroyed");
+            let outcome = if rejected > 0 && accepted == 0 {
+                "rejected"
+            } else {
+                "succeeded"
+            };
+            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome,code="processed",accepted_count=accepted,rejected_count=rejected,duration_ms,diagnostic=%diagnostic);
+        }
+        Err(error) if error.status < 500 => {
+            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome="rejected",code=method_error(error.code),duration_ms,diagnostic=%diagnostic)
+        }
+        Err(error) => {
+            tracing::error!(event="engine.jmap.method.completed",operation=method,outcome="failed",code=method_error(error.code),duration_ms,diagnostic=%diagnostic)
+        }
+    }
 }
 impl Kernel {
     pub async fn session(&self, verified: &Verified, origin: &str) -> ApiResult<Value> {
@@ -83,6 +126,7 @@ impl Kernel {
                 continue;
             }
             let actor = self.actor(verified).await?;
+            let started = Instant::now();
             let result = match method.as_str() {
                 "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
                 "Email/get" => self.mail_get(&actor, "Email", args).await,
@@ -95,7 +139,11 @@ impl Kernel {
                 "Mailbox/set" => self.mailbox_set(&actor, args).await,
                 _ => unreachable!(),
             };
-            match result {Ok(value)=>responses.push(json!([method,value,id])),Err(error)=>responses.push(json!(["error",{"type":match error.code {"notFound"=>"accountNotFound","forbidden"=>"forbidden","cannotCalculateChanges"=>"cannotCalculateChanges","stateMismatch"=>"stateMismatch","invalidRequest"=>"invalidArguments",_=>"serverFail"}},id]))}
+            observe_method(&method, started, &result);
+            match result {
+                Ok(value) => responses.push(json!([method, value, id])),
+                Err(error) => responses.push(json!(["error",{"type":method_error(error.code)},id])),
+            }
         }
         let state = self.session(verified, origin).await?["state"].clone();
         Ok(json!({"methodResponses":responses,"sessionState":state}))

@@ -73,6 +73,16 @@ struct ImportEmail {
     keywords: BTreeMap<String, bool>,
     received_at: Option<chrono::DateTime<chrono::Utc>>,
 }
+struct PreparedImport {
+    item: ImportEmail,
+    upload: Uuid,
+    hash: String,
+    size: i64,
+    metadata: Value,
+}
+fn import_error(error: &ApiError) -> Value {
+    json!({"type":match error.code {"invalidEmail"=>"invalidEmail","forbidden"=>"forbidden","notFound"=>"notFound",_=>"invalidProperties"}})
+}
 pub fn state(account: Uuid, kind: &str, value: i64) -> String {
     URL_SAFE_NO_PAD.encode(format!("v1:{account}:{kind}:{value}"))
 }
@@ -245,6 +255,9 @@ impl Kernel {
                     let object = parsed
                         .as_object_mut()
                         .expect("database parsed object constraint");
+                    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
+                        object.entry(field.to_owned()).or_insert(Value::Null);
+                    }
                     object.insert("id".into(), json!(id));
                     object.insert("blobId".into(), json!(raw_blob_id(id)));
                     object.insert("threadId".into(), json!(r.get::<Uuid, _>("thread_id")));
@@ -474,7 +487,24 @@ impl Kernel {
         let mut initial = self.pool.begin().await?;
         self.lock_account(&mut initial, actor, args.account_id, true)
             .await?;
-        let before = current(&mut initial, args.account_id, "Email").await?;
+        initial.commit().await?;
+        let mut prepared = Vec::new();
+        let mut not_created = Map::new();
+        for (creation, item) in args.emails {
+            match self.prepare_import(actor, args.account_id, item).await {
+                Ok(item) => prepared.push((creation, item)),
+                Err(error) if error.status < 500 => {
+                    not_created.insert(creation, import_error(&error));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        // Blob work is outside the write transaction. Recheck state/access once at
+        // the actual serialized mutation boundary, then commit the complete batch.
+        let mut tx = self.pool.begin().await?;
+        self.lock_account(&mut tx, actor, args.account_id, true)
+            .await?;
+        let before = current(&mut tx, args.account_id, "Email").await?;
         if args
             .if_in_state
             .as_ref()
@@ -485,36 +515,33 @@ impl Kernel {
                 code: "stateMismatch",
             });
         }
-        initial.commit().await?;
         let mut created = Map::new();
-        let mut not_created = Map::new();
-        for (creation, item) in args.emails {
-            let result = self.import_one(actor, args.account_id, item).await;
-            match result {
+        for (creation, item) in prepared {
+            match self
+                .import_prepared(&mut tx, actor, args.account_id, item)
+                .await
+            {
                 Ok(value) => {
                     created.insert(creation, value);
                 }
                 Err(error) if error.status < 500 => {
-                    not_created.insert(creation,json!({"type":match error.code {"invalidEmail"=>"invalidEmail","forbidden"=>"forbidden","notFound"=>"notFound",_=>"invalidProperties"}}));
+                    not_created.insert(creation, import_error(&error));
                 }
                 Err(error) => return Err(error),
             }
         }
-        let mut final_tx = self.pool.begin().await?;
-        self.lock_account(&mut final_tx, actor, args.account_id, false)
-            .await?;
-        let after = current(&mut final_tx, args.account_id, "Email").await?;
-        final_tx.commit().await?;
+        let after = current(&mut tx, args.account_id, "Email").await?;
+        tx.commit().await?;
         Ok(
             json!({"accountId":args.account_id,"oldState":state(args.account_id,"Email",before),"newState":state(args.account_id,"Email",after),"created":created,"notCreated":not_created}),
         )
     }
-    async fn import_one(
+    async fn prepare_import(
         &self,
         actor: &Actor,
         account: Uuid,
         item: ImportEmail,
-    ) -> ApiResult<Value> {
+    ) -> ApiResult<PreparedImport> {
         keywords(&item.keywords)?;
         if item.mailbox_ids.is_empty()
             || item.mailbox_ids.len() > 100
@@ -529,16 +556,36 @@ impl Kernel {
         )
         .map_err(|_| ApiError::not_found())?;
         let (hash, size, metadata) = self.upload_metadata(actor, account, upload).await?;
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, account, true).await?;
-        sqlx::query("SELECT id FROM engine_uploads WHERE id=$1 AND account_id=$2 AND principal_id=$3 AND expires_at>now() FOR SHARE").bind(upload).bind(account).bind(actor.principal).fetch_one(&mut *tx).await?;
+        Ok(PreparedImport {
+            item,
+            upload,
+            hash,
+            size,
+            metadata,
+        })
+    }
+    async fn import_prepared(
+        &self,
+        tx: &mut Transaction<'_, Postgres>,
+        actor: &Actor,
+        account: Uuid,
+        prepared: PreparedImport,
+    ) -> ApiResult<Value> {
+        let PreparedImport {
+            item,
+            upload,
+            hash,
+            size,
+            metadata,
+        } = prepared;
+        sqlx::query("SELECT id FROM engine_uploads WHERE id=$1 AND account_id=$2 AND principal_id=$3 AND expires_at>now() FOR SHARE").bind(upload).bind(account).bind(actor.principal).fetch_one(&mut **tx).await?;
         let folders = item.mailbox_ids.keys().copied().collect::<Vec<_>>();
         let count: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM engine_folders WHERE id=ANY($1) AND account_id=$2",
         )
         .bind(&folders)
         .bind(account)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut **tx)
         .await?;
         if count != folders.len() as i64 {
             return Err(ApiError::not_found());
@@ -546,17 +593,16 @@ impl Kernel {
         let id = Uuid::new_v4();
         let thread = Uuid::new_v4();
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
-        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
         let mut changes = vec![("Email", id, "created"), ("Thread", thread, "created")];
         for folder in folders {
-            let uid:i64=sqlx::query_scalar("UPDATE engine_folders SET next_uid=next_uid+1 WHERE id=$1 AND account_id=$2 AND next_uid<4294967295 RETURNING next_uid-1").bind(folder).bind(account).fetch_one(&mut *tx).await?;
-            sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut *tx).await?;
+            let uid:i64=sqlx::query_scalar("UPDATE engine_folders SET next_uid=next_uid+1 WHERE id=$1 AND account_id=$2 AND next_uid<4294967295 RETURNING next_uid-1").bind(folder).bind(account).fetch_one(&mut **tx).await?;
+            sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;
             changes.push(("Mailbox", folder, "updated"));
         }
-        Self::changes(&mut tx, account, &changes).await?;
-        self.record_mail_audit(&mut tx, actor, "email.import", id)
+        Self::changes(tx, account, &changes).await?;
+        self.record_mail_audit(tx, actor, "email.import", id)
             .await?;
-        tx.commit().await?;
         Ok(json!({"id":id,"blobId":raw_blob_id(id),"threadId":thread,"size":size}))
     }
 }
