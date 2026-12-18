@@ -41,3 +41,8 @@ The [hosted Contacts/Calendar preview](dav-preview-contract.md) adds canonical
 RFC resources, explicit collection grants, conditional edits, durable changes and
 bounded recurrence windows. Its PostgreSQL HTTP/TLS evidence does not qualify
 native Apple/Thunderbird DAV access against the hosted runtime.
+
+[Drafts and durable internal submission](submission-preview-contract.md) add
+current Send-as identities, OSS-built MIME, immutable draft replacement, private
+attachments and restartable same-workspace delivery. External recipients reject
+before acceptance; no provider or Internet delivery is configured by this slice.

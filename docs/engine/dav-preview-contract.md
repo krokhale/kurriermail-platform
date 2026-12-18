@@ -56,6 +56,10 @@ when replacing the field would leave companion labels stale. vCard3 birthdays
 retain full-date/Apple omitted-year syntax; new vCard4 uses basic/reduced dates.
 The mobile phone label maps to RFC TYPE=cell and back; vCard4 plain phone values
 declare VALUE=text.
+Read projections retain arbitrary existing TYPE labels (for example voice,
+internet or a custom label). The home/work/other/mobile list restricts typed
+replacements, not imported data or reads. Editors must send only changed fields
+and preserve unknown labels/parameters on untouched fields.
 
 Four DAV requests and four parser/object jobs are admitted concurrently (shared
 transfer/object gates with mail); excess transfers return429 rateLimited. RFC

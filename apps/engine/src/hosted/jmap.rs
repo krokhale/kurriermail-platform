@@ -22,6 +22,9 @@ pub const METHODS: &[&str] = &[
     "Email/import",
     "Email/set",
     "Mailbox/set",
+    "Identity/get",
+    "EmailSubmission/get",
+    "EmailSubmission/set",
 ];
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -36,6 +39,14 @@ fn method_error(code: &str) -> &'static str {
         "forbidden" => "forbidden",
         "cannotCalculateChanges" => "cannotCalculateChanges",
         "stateMismatch" => "stateMismatch",
+        "idempotencyConflict" => "idempotencyConflict",
+        "invalidEmail" => "invalidEmail",
+        "invalidRecipients" => "invalidRecipients",
+        "noRecipients" => "noRecipients",
+        "tooManyRecipients" => "tooManyRecipients",
+        "forbiddenFrom" => "forbiddenFrom",
+        "forbiddenMailFrom" => "forbiddenMailFrom",
+        "tooLarge" => "tooLarge",
         "invalidRequest" => "invalidArguments",
         _ => "serverFail",
     }
@@ -45,6 +56,11 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
     let duration_ms = started.elapsed().as_millis() as u64;
     match result {
         Ok(value) => {
+            let value = if method == "EmailSubmission/set" {
+                &value["submission"]
+            } else {
+                value
+            };
             let count = |field: &str| {
                 value.get(field).map_or(0, |v| {
                     v.as_object()
@@ -75,7 +91,7 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
 impl Kernel {
     pub async fn session(&self, verified: &Verified, origin: &str) -> ApiResult<Value> {
         let actor = self.actor(verified).await?;
-        let rows=sqlx::query("SELECT a.id,a.display_name,g.can_modify,EXISTS(SELECT 1 FROM engine_send_as s JOIN engine_addresses d ON d.id=s.address_id WHERE s.account_id=a.id AND s.principal_id=g.principal_id AND d.active) AS can_send FROM engine_accounts a JOIN engine_grants g ON g.account_id=a.id JOIN engine_members m ON m.tenant_id=g.tenant_id AND m.principal_id=g.principal_id JOIN engine_principals p ON p.id=g.principal_id JOIN engine_tenants t ON t.id=g.tenant_id WHERE g.tenant_id=$1 AND g.principal_id=$2 AND g.can_read AND a.active AND m.active AND p.active AND t.active AND t.application=$3 ORDER BY a.id")
+        let rows=sqlx::query("SELECT a.id,a.display_name,g.can_modify,g.can_modify AND EXISTS(SELECT 1 FROM engine_send_as s JOIN engine_addresses d ON d.id=s.address_id WHERE s.account_id=a.id AND s.principal_id=g.principal_id AND d.active) AS can_send FROM engine_accounts a JOIN engine_grants g ON g.account_id=a.id JOIN engine_members m ON m.tenant_id=g.tenant_id AND m.principal_id=g.principal_id JOIN engine_principals p ON p.id=g.principal_id JOIN engine_tenants t ON t.id=g.tenant_id WHERE g.tenant_id=$1 AND g.principal_id=$2 AND g.can_read AND a.active AND m.active AND p.active AND t.active AND t.application=$3 ORDER BY a.id")
             .bind(actor.tenant).bind(actor.principal).bind(&self.application).fetch_all(&self.pool).await?;
         let mut accounts = Map::new();
         let mut first = None;
@@ -98,7 +114,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":false,"attachmentDownload":false,"submission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":false,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -127,6 +143,22 @@ impl Kernel {
             }
             let actor = self.actor(verified).await?;
             let started = Instant::now();
+            if method == "EmailSubmission/set" {
+                let result = self.submission_set(&actor, args).await;
+                observe_method(&method, started, &result);
+                match result {
+                    Ok(value) => {
+                        responses.push(json!([method, value["submission"], id]));
+                        if !value["implicitEmail"].is_null() {
+                            responses.push(json!(["Email/set", value["implicitEmail"], id]));
+                        }
+                    }
+                    Err(error) => {
+                        responses.push(json!(["error",{"type":method_error(error.code)},id]))
+                    }
+                };
+                continue;
+            }
             let result = match method.as_str() {
                 "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
                 "Email/get" => self.mail_get(&actor, "Email", args).await,
@@ -137,6 +169,8 @@ impl Kernel {
                 "Email/import" => self.mail_import(&actor, args).await,
                 "Email/set" => self.email_set(&actor, args).await,
                 "Mailbox/set" => self.mailbox_set(&actor, args).await,
+                "Identity/get" => self.identity_get(&actor, args).await,
+                "EmailSubmission/get" => self.submission_get(&actor, args).await,
                 _ => unreachable!(),
             };
             observe_method(&method, started, &result);

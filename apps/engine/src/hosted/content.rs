@@ -14,7 +14,7 @@ pub fn raw_blob_id(id: Uuid) -> String {
 pub fn upload_blob_id(id: Uuid) -> String {
     format!("u_{id}")
 }
-fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
+pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
     let mail = crate::mime::parse(raw).map_err(|_| ApiError {
         status: 400,
         code: "invalidEmail",

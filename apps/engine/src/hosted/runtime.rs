@@ -77,6 +77,32 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
         .await
         .map_err(|_| ApiError::unavailable())?;
     let slots = Arc::new(Semaphore::new(64));
+    let jobs = service.kernel.clone();
+    let dispatcher = tokio::spawn(async move {
+        loop {
+            let started = std::time::Instant::now();
+            match jobs.dispatch_internal_one().await {
+                Ok(true) => {
+                    tracing::info!(
+                        event = "engine.submission.dispatch.completed",
+                        operation = "engine.submission.internal",
+                        outcome = "succeeded",
+                        duration_ms = started.elapsed().as_millis() as u64
+                    );
+                    continue;
+                }
+                Ok(false) => {}
+                Err(_) => tracing::error!(
+                    event = "engine.submission.dispatch.completed",
+                    operation = "engine.submission.internal",
+                    outcome = "failed",
+                    code = "unavailable",
+                    duration_ms = started.elapsed().as_millis() as u64
+                ),
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    });
     tracing::info!(event = "engine.hosted.ready", outcome = "succeeded");
     loop {
         tokio::select! {
@@ -89,7 +115,7 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
                     else {service.serve(socket).await;}
                 });
             },
-            _=tokio::signal::ctrl_c()=>{service.kernel.pool.close().await;return Ok(());}
+            _=tokio::signal::ctrl_c()=>{dispatcher.abort();service.kernel.pool.close().await;return Ok(());}
         }
     }
 }
