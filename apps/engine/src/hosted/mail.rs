@@ -16,6 +16,7 @@ struct GetArgs {
     account_id: Uuid,
     ids: Option<Vec<String>>,
     properties: Option<Vec<String>>,
+    body_properties: Option<Vec<String>>,
     fetch_text_body_values: Option<bool>,
     #[serde(rename = "fetchHTMLBodyValues")]
     fetch_html_body_values: Option<bool>,
@@ -167,6 +168,7 @@ const EMAIL_PROPERTIES: &[&str] = &[
     "htmlBody",
     "attachments",
     "bodyValues",
+    "bodyStructure",
 ];
 impl Kernel {
     async fn mailbox_rows(
@@ -201,6 +203,21 @@ impl Kernel {
         }) {
             return Err(ApiError::invalid());
         }
+        super::mime_parts::validate_fields(args.body_properties.as_deref())?;
+        let needs_mime = kind == "Email"
+            && args.properties.as_ref().is_none_or(|p| {
+                p.iter().any(|s| {
+                    [
+                        "bodyStructure",
+                        "textBody",
+                        "htmlBody",
+                        "attachments",
+                        "bodyValues",
+                    ]
+                    .contains(&s.as_str())
+                })
+            });
+        let mut references = BTreeMap::new();
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
@@ -219,68 +236,143 @@ impl Kernel {
                 .filter_map(|s| Uuid::parse_str(s).ok())
                 .collect();
             let rows=sqlx::query("SELECT e.*,COALESCE((SELECT jsonb_object_agg(m.folder_id::text,true) FROM engine_memberships m WHERE m.email_id=e.id),'{}'::jsonb) AS mailboxes FROM engine_emails e WHERE e.account_id=$1 AND e.id=ANY($2) ORDER BY e.id").bind(args.account_id).bind(&ids).fetch_all(&mut *tx).await?;
-            rows.into_iter()
-                .map(|r| {
-                    let id: Uuid = r.get("id");
-                    let received: chrono::DateTime<chrono::Utc> = r.get("received_at");
-                    let mut parsed: Value = r.get("parsed");
-                    let object = parsed
-                        .as_object_mut()
-                        .expect("database parsed object constraint");
-                    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
-                        object.entry(field.to_owned()).or_insert(Value::Null);
-                    }
-                    object.insert("id".into(), json!(id));
-                    object.insert("blobId".into(), json!(raw_blob_id(id)));
-                    object.insert("threadId".into(), json!(r.get::<Uuid, _>("thread_id")));
-                    object.insert("mailboxIds".into(), r.get("mailboxes"));
-                    object.insert("keywords".into(), r.get("keywords"));
-                    object.insert("size".into(), json!(r.get::<i64, _>("size")));
-                    object.insert(
-                        "receivedAt".into(),
-                        json!(received.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),
-                    );
-                    let mut selected = BTreeSet::new();
-                    if args.fetch_all_body_values == Some(true)
-                        && let Some(values) = object.get("bodyValues").and_then(Value::as_object)
+            if needs_mime
+                && rows
+                    .iter()
+                    .try_fold(0i64, |sum, r| sum.checked_add(r.get::<i64, _>("size")))
+                    .is_none_or(|sum| sum > crate::blob::MAX_BLOB as i64)
+            {
+                return Err(ApiError {
+                    status: 413,
+                    code: "tooLarge",
+                });
+            }
+            tx.commit().await?;
+            let mut converted = Vec::new();
+            for r in rows {
+                let id: Uuid = r.get("id");
+                let received: chrono::DateTime<chrono::Utc> = r.get("received_at");
+                let mut parsed: Value = r.get("parsed");
+                let object = parsed
+                    .as_object_mut()
+                    .expect("database parsed object constraint");
+                for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
+                    object.entry(field.to_owned()).or_insert(Value::Null);
+                }
+                let hash: String = r.get("blob_hash");
+                references.insert(id, hash.clone());
+                if needs_mime {
+                    let view = self
+                        .mime_view(
+                            &hash,
+                            id,
+                            super::mime_parts::Fetch {
+                                text: args.fetch_text_body_values == Some(true),
+                                html: args.fetch_html_body_values == Some(true),
+                                all: args.fetch_all_body_values == Some(true),
+                                max: args.max_body_value_bytes.unwrap_or(0),
+                            },
+                        )
+                        .await?;
+                    object.insert("bodyStructure".into(), view.structure);
+                    object.insert("textBody".into(), json!(view.text));
+                    object.insert("htmlBody".into(), json!(view.html));
+                    object.insert("attachments".into(), json!(view.attachments));
+                    object.insert("bodyValues".into(), Value::Object(view.values));
+                }
+                object.insert("id".into(), json!(id));
+                object.insert("blobId".into(), json!(raw_blob_id(id)));
+                object.insert("threadId".into(), json!(r.get::<Uuid, _>("thread_id")));
+                object.insert("mailboxIds".into(), r.get("mailboxes"));
+                object.insert("keywords".into(), r.get("keywords"));
+                object.insert("size".into(), json!(r.get::<i64, _>("size")));
+                object.insert(
+                    "receivedAt".into(),
+                    json!(received.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),
+                );
+                let mut selected = BTreeSet::new();
+                if args.fetch_all_body_values == Some(true)
+                    && let Some(values) = object.get("bodyValues").and_then(Value::as_object)
+                {
+                    selected.extend(values.keys().cloned());
+                }
+                for (flag, field) in [
+                    (args.fetch_text_body_values, "textBody"),
+                    (args.fetch_html_body_values, "htmlBody"),
+                ] {
+                    if flag == Some(true)
+                        && let Some(parts) = object.get(field).and_then(Value::as_array)
                     {
-                        selected.extend(values.keys().cloned());
+                        selected.extend(
+                            parts
+                                .iter()
+                                .filter_map(|v| v["partId"].as_str().map(str::to_string)),
+                        );
                     }
-                    for (flag, field) in [
-                        (args.fetch_text_body_values, "textBody"),
-                        (args.fetch_html_body_values, "htmlBody"),
-                    ] {
-                        if flag == Some(true)
-                            && let Some(parts) = object.get(field).and_then(Value::as_array)
-                        {
-                            selected.extend(
-                                parts
-                                    .iter()
-                                    .filter_map(|v| v["partId"].as_str().map(str::to_string)),
-                            );
+                }
+                if let Some(values) = object.get_mut("bodyValues").and_then(Value::as_object_mut) {
+                    values.retain(|id, _| selected.contains(id));
+                    for value in values.values_mut() {
+                        if let Some(text) = value["value"].as_str() {
+                            let max = args
+                                .max_body_value_bytes
+                                .filter(|n| *n > 0)
+                                .unwrap_or(65536)
+                                .min(65536);
+                            let mut cutoff = text.len().min(max);
+                            while !text.is_char_boundary(cutoff) {
+                                cutoff -= 1;
+                            }
+                            let truncated = cutoff < text.len() || value["isTruncated"] == true;
+                            let text = text[..cutoff].to_string();
+                            value["value"] = json!(text);
+                            value["isTruncated"] = json!(truncated);
                         }
                     }
-                    if let Some(values) =
-                        object.get_mut("bodyValues").and_then(Value::as_object_mut)
-                    {
-                        values.retain(|id, _| selected.contains(id));
-                        for value in values.values_mut() {
-                            if let Some(text) = value["value"].as_str() {
-                                let max = args.max_body_value_bytes.unwrap_or(65536).min(65536);
-                                let mut cutoff = text.len().min(max);
-                                while !text.is_char_boundary(cutoff) {
-                                    cutoff -= 1;
-                                }
-                                let truncated = cutoff < text.len() || value["isTruncated"] == true;
-                                let text = text[..cutoff].to_string();
-                                value["value"] = json!(text);
-                                value["isTruncated"] = json!(truncated);
+                }
+                if needs_mime {
+                    if let Some(structure) = object.get_mut("bodyStructure") {
+                        *structure =
+                            super::mime_parts::project(structure, args.body_properties.as_deref());
+                    }
+                    for field in ["textBody", "htmlBody", "attachments"] {
+                        if let Some(parts) = object.get_mut(field).and_then(Value::as_array_mut) {
+                            for part in parts {
+                                *part = super::mime_parts::project(
+                                    part,
+                                    args.body_properties.as_deref(),
+                                );
                             }
                         }
                     }
-                    parsed
-                })
-                .collect()
+                }
+                converted.push(parsed);
+            }
+            tx = self.pool.begin().await?;
+            self.lock_account(&mut tx, actor, args.account_id, false)
+                .await?;
+            if needs_mime {
+                let live = sqlx::query(
+                    "SELECT id,blob_hash FROM engine_emails WHERE account_id=$1 AND id=ANY($2)",
+                )
+                .bind(args.account_id)
+                .bind(references.keys().copied().collect::<Vec<_>>())
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .map(|r| (r.get::<Uuid, _>("id"), r.get::<String, _>("blob_hash")))
+                .collect::<BTreeMap<_, _>>();
+                converted.retain(|v| {
+                    v["id"]
+                        .as_str()
+                        .and_then(|s| Uuid::parse_str(s).ok())
+                        .is_some_and(|id| {
+                            live.get(&id)
+                                .is_some_and(|hash| Some(hash) == references.get(&id))
+                        })
+                });
+            }
+            converted
         };
         let mut list = Vec::new();
         let mut not_found = Vec::new();
@@ -290,7 +382,12 @@ impl Kernel {
             EMAIL_PROPERTIES
         };
         if let Some(ids) = &args.ids {
+            let mut emitted = BTreeSet::new();
             for id in ids {
+                if !emitted.insert(id) {
+                    continue;
+                }
+
                 if let Some(index) = objects
                     .iter()
                     .position(|o| o["id"].as_str() == Some(id.as_str()))
@@ -306,6 +403,14 @@ impl Kernel {
             }
             for value in objects.drain(..) {
                 list.push(project(value, &args.properties, allowed)?);
+            }
+        }
+        if kind == "Email" && args.properties.is_none() {
+            for value in &mut list {
+                value
+                    .as_object_mut()
+                    .expect("Email object")
+                    .remove("bodyStructure");
             }
         }
         tx.commit().await?;

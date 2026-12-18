@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-19",
+  "parentCommit": "13e83bc",
+  "providerBase": "2c57898b6f78a74dc660012c52d5a225ab48608b",
+  "scope": "Bounded MIME structure and authenticated decoded part download; no schema, canonical byte or ID rewrite.",
+  "validation": {
+    "rustPassed": 48,
+    "rustSeconds": 2.19,
+    "ordinaryIgnored": {
+      "provider": 4,
+      "awsStorage": 1,
+      "postgres": 2
+    },
+    "httpPassed": 71,
+    "httpSeconds": 60.761,
+    "verifiedTlsPassed": 71,
+    "verifiedTlsSeconds": 60.525,
+    "explicitPostgresPassed": 2,
+    "explicitPostgresSeconds": 3.53,
+    "finalFocusedHttpPassed": 4,
+    "finalFocusedHttpSeconds": 10.947,
+    "finalFocusedTlsPassed": 4,
+    "finalFocusedTlsSeconds": 11.366,
+    "clippyWarningsDenied": true,
+    "formatAndDiffPassed": true
+  },
+  "evidenceReuse": "The full71HTTP/71TLS and2PG runs preceded the final CRLF normalization and capability limit placement. Final48Rust,Clippy,build and4HTTP/4TLS MIME cases check those final changes, including exact CRLF part octets and boolean feature-map shape. Unchanged concurrency/authorization paths reuse full-suite/PG evidence.",
+  "scenarios": [
+    "recursive projection/defaults/field ordering",
+    "metadata-only batch skips object I/O",
+    "binary/charset/Unicode filename/CID/language/location/ordered headers",
+    "unknown encoding/charset and malformed text flags",
+    "body values LF vs exact downloaded CRLF",
+    "empty vs invalid known encoding; raw source recoverable",
+    "opaque attached message",
+    "shared Read/current grant/wrong account/deletion",
+    "revocation/deletion completes during gated object read",
+    "cancelled blocking work retains capacity",
+    "bounded batch/depth/path and duplicate IDs",
+    "restart and exact original raw bytes"
+  ],
+  "logSha256": {
+    "mime-http-final.log": "f297b800c7d47ebc8e421eac4fedbebb2ac3e93aba58304fb1d045d1f8bddf6d",
+    "mime-tls-final.log": "94e862383c03ba178777b62e6cbb56c42c6e6c9a5fe621aa37eb48613480e4d3",
+    "mime-postgres-race-probes.log": "0f8508c4de1f6c58c5fabf09b156af5f44538a2b2a47a184bc1a392e49ddbe49",
+    "mime-http-normalized.log": "6071e7ab2b55c759747255ea9a674420a4e303adf20c61f6cdee06b65fa6351b",
+    "mime-tls-normalized.log": "1c6896639f3e06a590b51576f84615637571b6dd96571d2d0852e1c43afdf715",
+    "mime-clippy-normalized.log": "45e63f1c58d3922228b87586a7dcbd414e22ba7daddf6bf5957d4bdc75d27d7e",
+    "mime-build-final-normalized.log": "73596b79c23573c30ea3176cec2df235cf5a72cea804331b01f4aa027afa4a13"
+  },
+  "sourceSha256": {
+    "Cargo.lock": "578dafa22b0fd3c9da49f9be05e4a4c3fe2a2f486fa3710922af1512485ca25f",
+    "apps/engine/Cargo.toml": "c11cb8cc4edf1fe172e298c5ff940bc816bb07d42caf81315892f10ab99400f4",
+    "apps/engine/src/hosted/mime_parts.rs": "04574d70d5afcca22d4bd2c571162e5322bd83d7b10307f8e0313dcf0ef54a15",
+    "apps/engine/src/hosted/content.rs": "da170cc5a4b8a1bea08a051f5db56ad683ede634094c02a9dcab8a6c755235ef",
+    "apps/engine/src/hosted/mail.rs": "507d7f7b25256ca5b3667c2d16f7061ce6aedafa0d0dc7826afb9f3784207e2a",
+    "apps/engine/src/hosted/http.rs": "fa9c4921c4bec1201dab578c52f8cdd1fd8edea9cc7a5c2062ecd4aae6a8eeca",
+    "apps/engine/src/hosted/jmap.rs": "87df0d8e1dc373343e9b40b96ac1997acd2c8bd77b9c9371453e0cf5c957fcb7",
+    "apps/engine/tests/hosted_mime.py": "c1ccaad3b0bb87c992119ec2e8b9b3a6d27155a7c11e619c45225e3dd841b005",
+    "apps/engine/tests/hosted_pg.rs": "18c6abc225fa11e6a2fb72e24a6813d35d9875799fd9078302d2228fac434118"
+  },
+  "limits": [
+    "Independent engine review pending",
+    "Actual SDK/S3 and browser download qualification pending",
+    "Live provider fixture remains pinned2c with all7 accepted jobs untouched",
+    "No new SES sends or migration",
+    "Not full standard JMAP/MIME decomposition, streaming, native PG protocol parity or production qualification"
+  ],
+  "environmentNotes": [
+    "First focused final network run could not access local Docker in sandbox; rerun with authorized local network completed.",
+    "Earlier header-case assertion and structured-language comment test failures were corrected before passing checks."
+  ]
+}
