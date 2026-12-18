@@ -92,6 +92,8 @@ test("MIME structure requests preserve full recursive projection and optional or
 test("MIME response validation rejects excessive trees and malformed leaf metadata before recursive parsing", () => {
   let deep: unknown = leaf;
   for (let i = 0; i < 30; i++) deep = { ...tree, subParts: [deep] };
+  assert(bodyStructure.safeParse(deep).success);
+  deep = { ...tree, subParts: [deep] };
   for (const invalid of [
     deep,
     { ...tree, subParts: Array.from({ length: 512 }, () => leaf) },

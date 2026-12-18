@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // MIME metadata is untrusted. Bound the tree before recursive schema parsing.
 const treeBound = z.unknown().refine((value) => {
-  const pending = [{ value, depth: 1 }];
+  const pending = [{ value, depth: 0 }];
   let remaining = 512;
   while (pending.length) {
     const item = pending.pop();
@@ -32,8 +32,12 @@ export const mimeType = z
 export const partBlobId = z
   .string()
   .max(255)
-  .regex(
-    /^p_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_[1-9][0-9]*(?:_[1-9][0-9]*){0,29}$/,
+  .regex(/^p_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_1(?:_[1-9][0-9]*){0,30}$/)
+  .refine((value) =>
+    value
+      .split("_")
+      .slice(2)
+      .every((segment) => Number(segment) <= 512),
   );
 export const downloadMetadata = z
   .object({
