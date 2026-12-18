@@ -59,3 +59,16 @@ class MimeCases:
         args={'accountId':a['id'],'ids':[first['id'],second['id']]};self.assertEqual(self.jmap(tokens[0],'Email/get',args)[1]['type'],'tooLarge')
         summary=self.jmap(tokens[0],'Email/get',dict(args,properties=['id','subject','size']))[1];self.assertEqual(len(summary['list']),2);self.assertTrue(all('bodyValues' not in v for v in summary['list']))
         duplicate=self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[first['id']]*100})[1];self.assertEqual(len(duplicate['list']),1)
+    def test_72_mime_quoted_printable_strict_errors_empty_and_soft_breaks(self):
+        for kind,body in [('application/octet-stream',b'=GG'),('text/plain',b'=GG'),('application/octet-stream',b'=')]:
+            raw=b'Content-Type: '+kind.encode()+b'\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n'+body
+            _,_,a,tokens,_,message=self.mime_fixture(raw)
+            self.assertEqual(self.part_get(tokens[0],a['id'],'p_'+message['id']+'_1')[0],400)
+            self.assertEqual(self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[message['id']],'properties':['bodyValues'],'fetchTextBodyValues':True})[1]['type'],'invalidData')
+            self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
+        for body,expected in [(b'',b''),(b'first=\r\nsecond=3D\r\nthird',b'firstsecond=\r\nthird')]:
+            raw=b'Content-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n'+body
+            _,_,a,tokens,_,message=self.mime_fixture(raw)
+            self.assertEqual(self.part_get(tokens[0],a['id'],'p_'+message['id']+'_1')[:2],(200,expected))
+            value=self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[message['id']],'properties':['bodyValues'],'fetchTextBodyValues':True})[1]['list'][0]['bodyValues']['1']
+            self.assertEqual(value['value'],expected.decode().replace('\r\n','\n'));self.assertFalse(value['isEncodingProblem'])

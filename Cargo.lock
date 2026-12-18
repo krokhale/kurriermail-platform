@@ -2010,6 +2010,7 @@ dependencies = [
  "mail-builder",
  "mailparse",
  "percent-encoding",
+ "quoted_printable",
  "rand 0.8.8",
  "roxmltree",
  "rrule",

@@ -46,17 +46,23 @@
     "mime-http-normalized.log": "6071e7ab2b55c759747255ea9a674420a4e303adf20c61f6cdee06b65fa6351b",
     "mime-tls-normalized.log": "1c6896639f3e06a590b51576f84615637571b6dd96571d2d0852e1c43afdf715",
     "mime-clippy-normalized.log": "45e63f1c58d3922228b87586a7dcbd414e22ba7daddf6bf5957d4bdc75d27d7e",
-    "mime-build-final-normalized.log": "73596b79c23573c30ea3176cec2df235cf5a72cea804331b01f4aa027afa4a13"
+    "mime-build-final-normalized.log": "73596b79c23573c30ea3176cec2df235cf5a72cea804331b01f4aa027afa4a13",
+    "mime-qp-rust-final.log": "02a59f6ff8458f655110b2ed905c8dd5686955bebc45f396b15943ec0b83e1f0",
+    "mime-http-qp-final.log": "f89f60acd943c6d9e3fbd03cca2320fd2c119c81f3fc42717ceb0e749cd89085",
+    "mime-tls-qp-final.log": "7467f81683a97457cff2d0517da5f482ad83e2729cb56d3ab5c43a5c5e59bda7",
+    "mime-clippy-qp.log": "195f87b62852e32cacbeb0c9a7559499701286c0cd99da6f9796a2b1edc47990",
+    "mime-build-qp-final.log": "299f16a2c523be18fef769975d2df00e0505521db047540feea3a74b94666887",
+    "mime-qp-rust.log": "586824940f9d5d42642d70881ae7293a02a39fbbe0a6fcc307a5438f365dce72"
   },
   "sourceSha256": {
-    "Cargo.lock": "578dafa22b0fd3c9da49f9be05e4a4c3fe2a2f486fa3710922af1512485ca25f",
-    "apps/engine/Cargo.toml": "c11cb8cc4edf1fe172e298c5ff940bc816bb07d42caf81315892f10ab99400f4",
-    "apps/engine/src/hosted/mime_parts.rs": "ea4521ebb46bd88bd53ca50b356cfcd1c6c9b7fd0b174ff9e7bf156b2c0a5292",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9",
+    "apps/engine/Cargo.toml": "6dffc8f7b66d5e65aee5108082bb62cd49394adbed0fab193f63142049405afe",
+    "apps/engine/src/hosted/mime_parts.rs": "f9c4094f45d044af02fc5773d2064e2a0b36f0eb2b59d951fd9c686c0d5391d5",
     "apps/engine/src/hosted/content.rs": "da170cc5a4b8a1bea08a051f5db56ad683ede634094c02a9dcab8a6c755235ef",
     "apps/engine/src/hosted/mail.rs": "507d7f7b25256ca5b3667c2d16f7061ce6aedafa0d0dc7826afb9f3784207e2a",
     "apps/engine/src/hosted/http.rs": "fa9c4921c4bec1201dab578c52f8cdd1fd8edea9cc7a5c2062ecd4aae6a8eeca",
     "apps/engine/src/hosted/jmap.rs": "87df0d8e1dc373343e9b40b96ac1997acd2c8bd77b9c9371453e0cf5c957fcb7",
-    "apps/engine/tests/hosted_mime.py": "c1ccaad3b0bb87c992119ec2e8b9b3a6d27155a7c11e619c45225e3dd841b005",
+    "apps/engine/tests/hosted_mime.py": "48ca02b4997366090aa43929e98ef2da8c8fe0dab61f412c6cf688146af8529d",
     "apps/engine/tests/hosted_pg.rs": "18c6abc225fa11e6a2fb72e24a6813d35d9875799fd9078302d2228fac434118"
   },
   "limits": [
@@ -75,5 +81,19 @@
     "focusedRustPassed": 1,
     "scenario": "Nested related/alternative paths, plain+HTML values and inline CID exact binary bytes; no URI fetching.",
     "logSha256": "822525a24684813a5405363e5525ef9450077b300e5c9785b0a8dd78d1e78a2e"
+  },
+  "quotedPrintableCorrection": {
+    "finding": "Independent f140 review reproduced malformed hex being robustly decoded instead of invalidData.",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/13#pullrequestreview-6419766262",
+    "implementation": "Existing quoted_printable0.5.2 Strict API, plus a terminal lone-equals truncation guard for an uncovered strict-mode edge; no dependency version changes.",
+    "rustPassed": 50,
+    "rustSeconds": 2.18,
+    "focusedHttpPassed": 5,
+    "focusedHttpSeconds": 11.772,
+    "focusedTlsPassed": 5,
+    "focusedTlsSeconds": 12.197,
+    "clippyWarningsDenied": true,
+    "scope": "Malformed QP binary/text denial with exact raw recovery, valid empty and CRLF soft breaks; previous grant/race/provider paths unchanged and evidence reused.",
+    "initialRegression": "Strict library alone accepted a terminal equals sign as empty bytes; explicit guard added before final passing run."
   }
 }

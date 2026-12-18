@@ -56,7 +56,12 @@ keep their existing behavior.
 Use the existing authenticated Session downloadUrl template. Part bytes are decoded
 only for known Content-Transfer-Encoding, with no charset conversion. Unknown
 encoding returns original body octets; malformed known encoding rejects with a
-safe finite invalidData error rather than silently returning empty bytes. Bytes
+safe finite invalidData error rather than silently returning empty bytes. Quoted-printable
+uses the established decoder in Strict mode, plus a truncated-final-escape guard;
+invalid hex, lowercase hex, invalid CRLF/bytes and excessive encoded line lengths
+reject rather than return the library's robust approximation. Valid empty data
+and CRLF soft line breaks remain distinct. This is an explicit preview strictness
+choice; raw MIME downloads remain available to authorized readers. Bytes
 are rederived deterministically; raw source and Sent bytes are untouched.
 
 Each request validates current Read permission and the live Email/account/hash
