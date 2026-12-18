@@ -66,5 +66,10 @@ advertisement.
 
 The subsequent [result-reference milestone](result-reference-contract.md) implements
 ordered previous-result substitution with pointer/wildcard behavior and bounded
-expansions. Creation-ID maps and same-call dependency ordering are still separate
-unfinished work; it does not change the standard capability gate.
+expansions. Creation-ID maps and same-call dependency ordering were separate at
+that checkpoint; the next slice below records their narrower implemented subset.
+
+The later [creation-reference slice](creation-reference-contract.md) accepts and
+returns global creation maps, resolves known record ID fields and orders Mailbox
+parent dependencies. Complete standard per-item errors and general MIME creation
+remain unfinished, so this still does not open the standard capability gate.

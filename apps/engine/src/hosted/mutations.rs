@@ -287,7 +287,12 @@ impl Kernel {
             .await?;
         Ok(())
     }
-    pub async fn mailbox_set(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
+    pub async fn mailbox_set(
+        &self,
+        actor: &Actor,
+        args: Value,
+        creation_ids: &Map<String, Value>,
+    ) -> ApiResult<Value> {
         let args: SetArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         if args.create.len() + args.update.len() + args.destroy.len() > 100 {
             return Err(ApiError::invalid());
@@ -312,12 +317,41 @@ impl Kernel {
         let mut not_updated = Map::new();
         let mut destroyed = Vec::new();
         let mut not_destroyed = Map::new();
-        for (key, value) in args.create {
-            let result = self
-                .put_folder(&mut tx, actor, args.account_id, None, value)
-                .await;
+        let mut ids = creation_ids.clone();
+        let mut pending = args.create;
+        while !pending.is_empty() {
+            let ready = pending
+                .iter()
+                .find(|(_, value)| {
+                    value["parentId"]
+                        .as_str()
+                        .and_then(|s| s.strip_prefix('#'))
+                        .is_none_or(|key| !pending.contains_key(key))
+                })
+                .map(|(key, _)| key.clone());
+            let Some(key) = ready else {
+                for key in pending.keys() {
+                    not_created.insert(
+                        key.clone(),
+                        json!({"type":"invalidProperties","properties":["parentId"]}),
+                    );
+                }
+                break;
+            };
+            let mut value = pending.remove(&key).expect("selected pending create");
+            if args.destroy.iter().any(|id| id == &format!("#{key}")) {
+                not_created.insert(key, json!({"type":"willDestroy"}));
+                continue;
+            }
+            let result = if super::creation_ids::record(&mut value, &ids).is_err() {
+                Err(ApiError::invalid())
+            } else {
+                self.put_folder(&mut tx, actor, args.account_id, None, value)
+                    .await
+            };
             match result {
                 Ok(id) => {
+                    ids.insert(key.clone(), json!(id));
                     created.insert(key, json!({"id":id}));
                 }
                 Err(e) if e.status < 500 => {
@@ -326,7 +360,12 @@ impl Kernel {
                 Err(e) => return Err(e),
             }
         }
-        for (key, value) in args.update {
+        for (key, mut value) in args.update {
+            let key = super::creation_ids::resolve(&key, &ids);
+            if super::creation_ids::record(&mut value, &ids).is_err() {
+                not_updated.insert(key, json!({"type":"invalidProperties"}));
+                continue;
+            }
             let result = match Uuid::parse_str(&key) {
                 Ok(id) => {
                     self.put_folder(&mut tx, actor, args.account_id, Some(id), value)
@@ -345,6 +384,7 @@ impl Kernel {
             }
         }
         for key in args.destroy {
+            let key = super::creation_ids::resolve(&key, &ids);
             let result = match Uuid::parse_str(&key) {
                 Ok(id) => {
                     self.destroy_folder(&mut tx, actor, args.account_id, id)

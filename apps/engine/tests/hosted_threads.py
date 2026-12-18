@@ -237,3 +237,94 @@ class ThreadCases:
         self.assertEqual([r[0] for r in response],['EmailSubmission/set','Email/set','error','Core/echo'])
         self.assertEqual(response[2][1]['type'],'invalidResultReference')
         self.assertEqual(response[3][1]['state'],response[0][1]['newState'])
+
+    def test_55_creation_dependencies_reused_ids_and_return_map(self):
+        f=self.compose_fixture(); account=f['sender']['id']
+        calls=[['Mailbox/set',{'accountId':account,'create':{'aChild':{'name':'Child','parentId':'#zParent'},'zParent':{'name':'Parent'}}},'folders'],
+               ['Mailbox/set',{'accountId':account,'create':{'other':{'name':'Other','parentId':'#zParent'}}},'next']]
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'methodCalls':calls,'createdIds':{'preserved':'existing-id'},'futureRequestExtension':True},token=f['tokens'][0])
+        self.assertEqual(code,200); self.assertEqual([r[0] for r in value['methodResponses']],['Mailbox/set','Mailbox/set'])
+        ids=value['createdIds']; self.assertEqual(ids['preserved'],'existing-id')
+        self.assertEqual(set(ids),{'preserved','aChild','zParent','other'})
+        folders=self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1]['list']
+        self.assertEqual(next(r for r in folders if r['id']==ids['aChild'])['parentId'],ids['zParent'])
+        self.assertEqual(next(r for r in folders if r['id']==ids['other'])['parentId'],ids['zParent'])
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'createdIds':ids,'methodCalls':[
+            ['Mailbox/set',{'accountId':account,'create':{'zParent':{'name':'New parent'}}},'reuse'],
+            ['Mailbox/set',{'accountId':account,'create':{'newChild':{'name':'New child','parentId':'#zParent'}}},'use']]},token=f['tokens'][0])
+        self.assertEqual(code,200); self.assertNotEqual(value['createdIds']['zParent'],ids['zParent'])
+        new_parent=value['createdIds']['zParent']; new_child=value['createdIds']['newChild']
+        self.assertEqual(self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account,'ids':[new_child]})[1]['list'][0]['parentId'],new_parent)
+
+    def test_56_creation_cycles_missing_parents_and_will_destroy_do_not_create(self):
+        f=self.compose_fixture(); account=f['sender']['id']
+        result=self.batch(f['tokens'][0],[['Mailbox/set',{'accountId':account,'create':{
+            'a':{'name':'A','parentId':'#b'},'b':{'name':'B','parentId':'#a'},
+            'missing':{'name':'Missing','parentId':'#noSuchParent'},'good':{'name':'Good'},'gone':{'name':'Never created'}},'destroy':['#gone']},'c']])[0][1]
+        self.assertEqual(set(result['created']),{'good'})
+        for key in ['a','b','missing']: self.assertEqual(result['notCreated'][key]['type'],'invalidProperties')
+        self.assertEqual(result['notCreated']['gone']['type'],'willDestroy')
+        self.assertEqual(result['notDestroyed']['#gone']['type'],'notFound')
+
+    def test_57_creation_references_import_and_update_preserve_text(self):
+        f=self.compose_fixture(); account=f['sender']['id']
+        raw=b'From: a@engine.test\r\nSubject: #folder\r\n\r\n#folder\r\n'
+        code,upload=self.call('POST','/jmap/upload/'+account,raw=raw,token=f['tokens'][0],extra_headers={'Content-Type':'message/rfc822'});self.assertEqual(code,201)
+        responses=self.batch(f['tokens'][0],[
+            ['Mailbox/set',{'accountId':account,'create':{'folder':{'name':'Target'}}},'f'],
+            ['Email/import',{'accountId':account,'emails':{'message':{'blobId':upload['blobId'],'mailboxIds':{'#folder':True}}}},'i'],
+            ['Email/set',{'accountId':account,'update':{'#message':{'keywords/$seen':True}}},'u']])
+        self.assertEqual([r[0] for r in responses],['Mailbox/set','Email/import','Email/set'])
+        folder=responses[0][1]['created']['folder']['id']; message=responses[1][1]['created']['message']['id']
+        self.assertEqual(responses[2][1]['updated'],{message:None})
+        item=self.jmap(f['tokens'][0],'Email/get',{'accountId':account,'ids':[message]})[1]['list'][0]
+        self.assertEqual(item['mailboxIds'],{folder:True});self.assertEqual(item['subject'],'#folder')
+        self.assertEqual(self.raw_download(f['tokens'][0],account,item['blobId']),(200,raw))
+
+    def test_58_initial_creation_bindings_grant_no_access_or_body_substitution(self):
+        f=self.compose_fixture(); other=self.compose_fixture(); account=f['sender']['id']
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],
+            'createdIds':{'foreign':other['roles']['inbox']},'methodCalls':[
+                ['Mailbox/set',{'accountId':account,'create':{'invalid':{'name':'No access','parentId':'#foreign'}}},'f'],
+                ['Core/echo',{'subject':'#foreign'},'e']]},token=f['tokens'][0])
+        self.assertEqual(code,200); self.assertEqual(value['createdIds'],{'foreign':other['roles']['inbox']})
+        self.assertEqual(value['methodResponses'][0][1]['notCreated']['invalid']['type'],'notFound')
+        self.assertEqual(value['methodResponses'][1][1],{'subject':'#foreign'})
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core'],'createdIds':{'bad/id':'x'},'methodCalls':[]},token=f['tokens'][0]);self.assertEqual(code,400)
+
+    def test_59_draft_to_submission_creation_reference_and_receipt_map(self):
+        f=self.compose_fixture(); args=self.draft_args(f)
+        sending=self.send_args(f,{'id':'#draft'})
+        code,value=self.call('POST','/jmap',{'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'createdIds':{},'methodCalls':[
+            ['Email/set',args,'draft'],['EmailSubmission/set',sending,'send']]},token=f['tokens'][0])
+        self.assertEqual(code,200);self.assertEqual([r[0] for r in value['methodResponses']],['Email/set','EmailSubmission/set','Email/set'])
+        self.assertEqual(set(value['createdIds']),{'draft','send'})
+        self.assertEqual(value['createdIds']['draft'],value['methodResponses'][0][1]['created']['draft']['id'])
+        self.job_status(f,value['createdIds']['send'],'delivered')
+
+    def test_60_failed_dependency_transaction_publishes_no_creation_bindings(self):
+        f=self.compose_fixture(); account=f['sender']['id']
+        before=self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1]
+        self.sql("CREATE FUNCTION engine_test_creation_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='folder.create' AND EXISTS(SELECT 1 FROM engine_folders WHERE id=NEW.resource_id AND name='Child failure') THEN RAISE EXCEPTION 'synthetic_creation_fault_marker'; END IF; RETURN NEW; END $$; CREATE TRIGGER engine_test_creation_fault BEFORE INSERT ON engine_audit FOR EACH ROW EXECUTE FUNCTION engine_test_creation_fault();")
+        body={'using':['urn:ietf:params:jmap:core','urn:kurriermail:params:jmap:mail-preview'],'createdIds':{'kept':'existing'},'methodCalls':[
+            ['Mailbox/set',{'accountId':account,'create':{'parent':{'name':'Parent'},'child':{'name':'Child failure','parentId':'#parent'}}},'folders'],
+            ['Core/echo',{'alive':True},'after']]}
+        try:
+            code,value=self.call('POST','/jmap',body,token=f['tokens'][0]);self.assertEqual(code,200)
+            self.assertEqual(value['methodResponses'][0][1]['type'],'serverFail')
+            self.assertEqual(value['methodResponses'][1][1],{'alive':True})
+            self.assertEqual(value['createdIds'],{'kept':'existing'})
+        finally:
+            self.sql('DROP TRIGGER engine_test_creation_fault ON engine_audit; DROP FUNCTION engine_test_creation_fault();')
+        self.assertEqual(self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1],before)
+        code,value=self.call('POST','/jmap',body,token=f['tokens'][0]);self.assertEqual(code,200)
+        self.assertEqual(set(value['createdIds']),{'kept','parent','child'})
+
+    def test_61_creation_key_validation_applies_after_result_resolution(self):
+        f=self.compose_fixture();account=f['sender']['id']
+        before=self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1]
+        result=self.batch(f['tokens'][0],[
+            ['Core/echo',{'records':{'bad/id':{'name':'Must not create'}}},'source'],
+            ['Mailbox/set',{'accountId':account,'#create':{'resultOf':'source','name':'Core/echo','path':'/records'}},'bad']])
+        self.assertEqual(result[1][1]['type'],'invalidArguments')
+        self.assertEqual(self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1],before)
