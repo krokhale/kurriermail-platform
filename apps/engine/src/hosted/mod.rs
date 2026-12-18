@@ -13,6 +13,7 @@ pub mod jmap;
 pub mod mail;
 pub mod models;
 pub mod mutations;
+mod query;
 mod references;
 pub mod runtime;
 pub mod store;

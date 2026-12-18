@@ -35,6 +35,7 @@ def main():
         account=f['sender']['id']; token=f['tokens'][0]
         manifest_sql="SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY id),'[]') FROM engine_emails e WHERE account_id='"+account+"'"
         before = cls.sql(manifest_sql)
+        session_before=case.call('GET','/jmap/session',token=token)[1]['state']
         raw_before = case.raw_download(token, account, first['blobId'])
         old = cls.processes[0]; old.terminate(); old.wait(timeout=10)
         log=(cls.root/'server-a-migration.log').open('wb'); cls.logs.append(log)
@@ -51,6 +52,7 @@ def main():
             assert time.monotonic()<deadline, 'Upgrade health deadline'
             time.sleep(.05)
         assert cls.sql(manifest_sql) == before, 'Migration changed published mail'
+        assert case.call('GET','/jmap/session',token=token)[1]['state'] != session_before, 'Discovery state failed to reflect upgraded capabilities'
         assert case.raw_download(token, account, first['blobId']) == raw_before
         current=case.thread_get(f, [first['threadId'], second['threadId']])
         assert len(current['list']) == 2
@@ -58,7 +60,8 @@ def main():
         assert child['threadId'] == first['threadId'], 'Deterministic oldest own-ID mapping not used'
         assert case.thread_get(f, [second['threadId']])['list'][0]['emailIds'] == [second['id']]
         print(json.dumps({'upgrade':'pass','publishedIdsPreserved':True,'rawBytesPreserved':True,
-                          'existingSingletonsNotRegrouped':True,'newReplyUsesSeededKey':True}))
+                          'existingSingletonsNotRegrouped':True,'newReplyUsesSeededKey':True,
+                          'sessionStateReflectsCapabilityUpgrade':True}))
     finally:
         cls.doClassCleanups()
 

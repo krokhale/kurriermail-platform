@@ -18,6 +18,8 @@ pub const METHODS: &[&str] = &[
     "Mailbox/changes",
     "Email/get",
     "Email/query",
+    "Email/queryChanges",
+    "Mailbox/queryChanges",
     "Email/changes",
     "Thread/get",
     "Thread/changes",
@@ -41,6 +43,9 @@ fn method_error(code: &str) -> &'static str {
         "notFound" => "accountNotFound",
         "forbidden" => "forbidden",
         "cannotCalculateChanges" => "cannotCalculateChanges",
+        "unsupportedFilter" => "unsupportedFilter",
+        "unsupportedSort" => "unsupportedSort",
+        "anchorNotFound" => "anchorNotFound",
         "stateMismatch" => "stateMismatch",
         "idempotencyConflict" => "idempotencyConflict",
         "invalidEmail" => "invalidEmail",
@@ -105,11 +110,17 @@ impl Kernel {
             }
             accounts.insert(id,json!({"name":row.get::<String,_>("display_name"),"isPersonal":false,"isReadOnly":!row.get::<bool,_>("can_modify"),"accountCapabilities":{PREVIEW:{"maySend":row.get::<bool,_>("can_send")}}}));
         }
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
-                serde_json::to_vec(&json!([actor.tenant, actor.principal, accounts]))
-                    .map_err(|_| ApiError::unavailable())?
+                serde_json::to_vec(&json!([
+                    actor.tenant,
+                    actor.principal,
+                    accounts,
+                    capabilities
+                ]))
+                .map_err(|_| ApiError::unavailable())?
             )
         );
         let mut primary = Map::new();
@@ -117,7 +128,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":capabilities,"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -204,6 +215,9 @@ impl Kernel {
                 "Email/prepareReply" => self.prepare_reply(&actor, args).await,
                 "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
                 "Email/query" => self.mail_query(&actor, "Email", args).await,
+                "Email/queryChanges" | "Mailbox/queryChanges" => {
+                    self.query_changes(&actor, args).await
+                }
                 "Mailbox/changes" => self.mail_changes(&actor, "Mailbox", args).await,
                 "Email/changes" => self.mail_changes(&actor, "Email", args).await,
                 "Thread/changes" => self.mail_changes(&actor, "Thread", args).await,
