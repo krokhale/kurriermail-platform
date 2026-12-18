@@ -1,6 +1,7 @@
 import "server-only";
 import type { Actor, EngineClient, JmapSession } from "@kurrier/engine";
-export type { Mailbox, Email } from "@kurrier/engine";
+
+export type { Email, EmailSummary, Mailbox } from "@kurrier/engine";
 export async function listMailboxes(
   engine: EngineClient,
   actor: Actor,
@@ -32,7 +33,7 @@ export async function listEmails(
   });
   const { ids } = query;
   if (!ids.length) return [];
-  const value = await engine.mail.getMessages(actor, session, accountId, ids);
+  const value = await engine.mail.getMessageSummaries(actor, session, accountId, ids);
   // /get ordering is independent of /query; retain the engine's sorted query IDs.
   const byId = new Map(value.list.map((email) => [email.id, email]));
   return ids.flatMap((id) => {

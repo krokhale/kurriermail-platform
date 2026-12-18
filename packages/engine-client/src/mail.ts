@@ -1,13 +1,16 @@
 import { z } from "zod";
 import {
+  type Call,
   createMethodCaller,
+  type Failure,
   methodError,
   methodResult,
   read,
-  type Call,
-  type Failure,
 } from "./method";
-import type { Actor, JmapSession } from "./types";
+import { bodyStructure, partBlobId, structureProperties } from "./mime";
+import { type Actor, JMAP_MAIL, JMAP_PREVIEW, type JmapSession } from "./types";
+
+export type { EmailBodyPart } from "./mime";
 
 const id = z.uuid();
 const state = z.string().max(2048);
@@ -15,6 +18,7 @@ const address = z.object({ name: z.string().nullable().optional(), email: z.stri
 const membership = z.record(z.string(), z.literal(true));
 const part = z.object({
   partId: z.string(),
+  blobId: partBlobId.nullable().optional(),
   type: z.string().optional(),
   name: z.string().nullable().optional(),
   charset: z.string().nullable().optional(),
@@ -66,6 +70,9 @@ const email = z.object({
     }),
   ),
 });
+const summary = email.omit({ textBody: true, htmlBody: true, attachments: true, bodyValues: true });
+const summaryProperties = Object.keys(summary.shape);
+export type EmailSummary = z.infer<typeof summary>;
 const changes = z.object({
   accountId: id,
   oldState: state,
@@ -273,7 +280,11 @@ export function createMailClient(call: Call, failure: Failure) {
         ["Email/query", { ...base, filter: { inMailbox: mailboxIdValue } }, "query"],
         [
           "Email/get",
-          { accountId: accountIdValue, "#ids": reference("query", "Email/query", "/ids") },
+          {
+            accountId: accountIdValue,
+            "#ids": reference("query", "Email/query", "/ids"),
+            properties: summaryProperties,
+          },
           "emails",
         ],
         [
@@ -329,7 +340,7 @@ export function createMailClient(call: Call, failure: Failure) {
       ) => resultAccount(parse(schema, methodResult(result, name, callId, failure)), accountId);
       const selected = item(query, "Email/query", "query");
       const emails = item(
-        z.object({ accountId: id, state, list: z.array(email), notFound: z.array(z.string()) }),
+        z.object({ accountId: id, state, list: z.array(summary), notFound: z.array(z.string()) }),
         "Email/get",
         "emails",
       );
@@ -441,6 +452,23 @@ export function createMailClient(call: Call, failure: Failure) {
         ),
         accountId,
       ),
+    getMessageSummaries: async (
+      actor: Actor,
+      session: JmapSession,
+      accountId: string,
+      ids: string[],
+    ) =>
+      resultAccount(
+        parse(
+          z.object({ accountId: id, state, list: z.array(summary), notFound: z.array(z.string()) }),
+          await method(actor, session, "Email/get", {
+            accountId: account(accountId),
+            ids: z.array(id).max(100).parse(ids),
+            properties: summaryProperties,
+          }),
+        ),
+        accountId,
+      ),
     getMessages: async (
       actor: Actor,
       session: JmapSession,
@@ -473,6 +501,47 @@ export function createMailClient(call: Call, failure: Failure) {
         ),
         accountId,
       );
+    },
+    getMessageStructure: async (
+      actor: Actor,
+      session: JmapSession,
+      accountId: string,
+      emailId: string,
+      includeHeaders = false,
+    ) => {
+      if (
+        !session.capabilities[JMAP_MAIL] &&
+        !z
+          .object({ features: z.object({ mimeStructure: z.literal(true) }) })
+          .safeParse(session.capabilities[JMAP_PREVIEW]).success
+      )
+        throw failure("unsupportedCapability");
+      const result = resultAccount(
+        parse(
+          z.object({
+            accountId: id,
+            state,
+            list: z.array(z.object({ id, bodyStructure })).max(1),
+            notFound: z.array(id),
+          }),
+          await method(actor, session, "Email/get", {
+            accountId: account(accountId),
+            ids: [id.parse(emailId)],
+            properties: ["id", "bodyStructure"],
+            bodyProperties: [
+              ...structureProperties,
+              ...(z.boolean().parse(includeHeaders) ? ["headers"] : []),
+            ],
+          }),
+        ),
+        accountId,
+      );
+      if (
+        result.list.some((email) => email.id !== emailId) ||
+        result.notFound.some((value) => value !== emailId)
+      )
+        throw failure("invalidResponse");
+      return result;
     },
     messageChanges: (
       actor: Actor,

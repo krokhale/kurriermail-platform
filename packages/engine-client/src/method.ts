@@ -18,6 +18,7 @@ const safeCodes = new Set([
   "invalidEmail",
   "invalidProperties",
   "invalidArguments",
+  "invalidData",
   "notFound",
   "tooLarge",
   "idempotencyConflict",

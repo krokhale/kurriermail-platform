@@ -1,10 +1,11 @@
 import { type KeyObject, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { z } from "zod";
-import { createDavClient, type RequestOptions } from "./dav";
 import { requestCapabilities } from "./capabilities";
+import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
 import { createMailClient } from "./mail";
+import { downloadMetadata, partBlobId } from "./mime";
 import { createSubmissionClient } from "./submission";
 import {
   type Actor,
@@ -20,17 +21,19 @@ import {
 } from "./types";
 
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
-export type { DraftInput, Identity, Submission, ReplyHeaders } from "./submission";
 export type {
-  Mailbox,
   Email,
+  EmailBodyPart,
+  EmailSummary,
+  Mailbox,
   MailChanges,
-  MessageQuery,
   MessageFilter,
   MessagePatch,
-  Thread,
+  MessageQuery,
   PreparedReply,
+  Thread,
 } from "./mail";
+export type { DraftInput, Identity, ReplyHeaders, Submission } from "./submission";
 export * from "./types";
 
 const uuid = z.uuid();
@@ -486,13 +489,15 @@ export function createEngineClient(config: EngineConfig) {
     }
     if (!response.ok)
       throw new EngineError(
-        response.status === 413
-          ? "tooLarge"
-          : response.status === 403
-            ? "forbidden"
-            : response.status === 404
-              ? "notFound"
-              : "unavailable",
+        response.status === 400
+          ? "invalidData"
+          : response.status === 413
+            ? "tooLarge"
+            : response.status === 403
+              ? "forbidden"
+              : response.status === 404
+                ? "notFound"
+                : "unavailable",
         response.status,
       );
     return response;
@@ -533,6 +538,19 @@ export function createEngineClient(config: EngineConfig) {
         type: "message/rfc822",
       }),
     );
+  }
+  async function downloadPart(
+    actor: Actor,
+    current: JmapSession,
+    accountId: string,
+    blobId: string,
+    metadata: { name: string; type: string },
+  ) {
+    feature(current, "attachmentDownload");
+    uuid.parse(accountId);
+    const part = partBlobId.parse(blobId);
+    const fields = downloadMetadata.parse(metadata);
+    return raw(actor, template(current.downloadUrl, { accountId, blobId: part, ...fields }));
   }
   async function* subscribe(actor: Actor, current: JmapSession, signal: AbortSignal) {
     feature(current, "events");
@@ -589,6 +607,7 @@ export function createEngineClient(config: EngineConfig) {
       call,
       upload,
       download,
+      downloadPart,
       subscribe,
       ...createMailClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),

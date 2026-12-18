@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { EngineError } from "../src/index";
-import { createMailClient } from "../src/mail";
 import type { MessageQuery } from "../src/mail";
+import { createMailClient } from "../src/mail";
 import type { Call } from "../src/method";
 import type { JmapSession, Json } from "../src/types";
 
@@ -88,6 +88,7 @@ test("read helpers preserve explicit full-resync errors, enforce account respons
       400,
     ],
     ["error", { type: "serverFail", description: "PRIVATE DATABASE" }, "unavailable", 503],
+    ["error", { type: "invalidData", description: "PRIVATE MIME" }, "invalidData", 400],
     [
       "Email/changes",
       {

@@ -32,7 +32,9 @@ export async function mutateMessage(
       tenantId: context.tenantId,
     };
     const session = await context.engine.mail.session(actor);
-    const read = await context.engine.mail.getMessages(actor, session, accountId, [emailId]);
+    const read = await context.engine.mail.getMessageSummaries(actor, session, accountId, [
+      emailId,
+    ]);
     if (!read.list[0]) throw new EngineError("notFound", 404);
     const keywords = { ...read.list[0].keywords };
     let patch: MessagePatch;

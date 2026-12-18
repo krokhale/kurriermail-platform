@@ -1,6 +1,6 @@
 import { FileText, Folder, Inbox, Mail, PenLine, Send, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
-import type { Email, Mailbox } from "@/lib/helpers/mail/data";
+import type { Email, EmailSummary, Mailbox } from "@/lib/helpers/mail/data";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { MailActions } from "./mail-actions";
 import { MailLiveUpdates } from "./mail-live-updates";
@@ -23,6 +23,7 @@ export function MailView({
   canModify,
   canCompose,
   canReply,
+  canDownload,
   dictionary,
 }: {
   workspaceId: string;
@@ -31,15 +32,16 @@ export function MailView({
   mailboxId: string;
   emailId?: string;
   folders: Mailbox[];
-  emails: Email[];
+  emails: EmailSummary[];
   selected: Email | null;
-  conversation: Email[];
+  conversation: EmailSummary[];
   conversationTotal: number;
   threadCounts: Record<string, number>;
   threadFlags: Record<string, { unread: boolean; starred: boolean }>;
   canModify: boolean;
   canCompose: boolean;
   canReply: boolean;
+  canDownload: boolean;
   dictionary: Pick<Dictionary, "mail" | "common">;
 }) {
   const base = `/en/w/${workspaceId}/dashboard/mail`;
@@ -139,11 +141,9 @@ export function MailView({
                       {email.from?.[0]?.name || email.from?.[0]?.email || "—"}
                     </span>
                     {(threadCounts[email.threadId] ?? 0) > 1 && (
-                      <span
-                        className="rounded-full bg-accent px-2 text-xs tabular-nums"
-                        aria-label={`${threadCounts[email.threadId]} ${text.messages}`}
-                      >
+                      <span className="rounded-full bg-accent px-2 text-xs tabular-nums">
                         {threadCounts[email.threadId]}
+                        <span className="sr-only"> {text.messages}</span>
                       </span>
                     )}
                     <time className="shrink-0 text-xs text-muted-foreground">
@@ -268,6 +268,43 @@ export function MailView({
               <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
                 {body || selected.preview}
               </div>
+              {selected.attachments.length > 0 && (
+                <section className="mt-6 border-t pt-4" aria-label={text.attachments}>
+                  <h3 className="mb-3 text-sm font-medium">{text.attachments}</h3>
+                  <ul className="grid gap-2 text-sm">
+                    {selected.attachments.map((part) => (
+                      <li key={part.partId} className="min-w-0 break-words">
+                        {canDownload && part.blobId ? (
+                          <a
+                            className="text-primary underline"
+                            href={`/api/workspaces/${workspaceId}/mail/${accountId}/messages/${selected.id}/attachments/${encodeURIComponent(part.blobId)}`}
+                            download
+                          >
+                            <span className="sr-only">{text.downloadAttachment} </span>
+                            {part.name || text.attachmentUnnamed}
+                          </a>
+                        ) : (
+                          <span>{part.name || text.attachmentUnnamed}</span>
+                        )}
+                        {part.size !== undefined && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {new Intl.NumberFormat("en", {
+                              style: "unit",
+                              unit: "byte",
+                              unitDisplay: "short",
+                            }).format(part.size)}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {!canDownload && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {text.attachmentUnavailable}
+                    </p>
+                  )}
+                </section>
+              )}
               {canReply && !selected.keywords.$draft && (
                 <div className="mt-6 flex flex-wrap gap-4 border-t pt-4 text-sm">
                   <Link

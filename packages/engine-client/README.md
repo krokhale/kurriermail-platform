@@ -120,3 +120,29 @@ provider ID and provider-acceptance timestamp. Polling can reconcile pending
 recipients and uncertain acceptance; it never submits or automatically resends.
 The status schema and controlled fixtures do not qualify actual SES delivery or
 permanent S3 storage. Those require the separate isolated engine/provider journey.
+
+## MIME structure and attachment preview
+
+The next MIME SDK slice follows the agreed engine contract; actual candidate-engine
+and browser download qualification is still pending. `getMessageSummaries` and the
+mailbox page helper send explicit metadata properties, excluding all MIME/body
+fields. Use this summary DTO for lists and conversation navigation: default
+`Email/get` includes part data and can require canonical object reads.
+
+`getMessageStructure` requests one Email's full recursive `bodyStructure`, explicitly
+including `subParts`; ordered raw part headers are opt-in. Its response parser bounds
+depth and part count before recursive validation. MIME-aware selected-message reads
+preserve stable leaf blob IDs; multipart nodes are not downloadable. The engine
+retains its bounded body-value preview, which is separate from exact decoded bytes.
+
+`downloadPart` requires discovered attachment support, a scoped opaque part ID and
+bounded filename/type metadata. It uses the same authenticated, origin-checked
+Session download template; no public S3 URL or new mail authority is introduced.
+The host must verify the product session and workspace eligibility first. The engine
+independently checks current Read rights and the live Email/blob association after
+object I/O and decoding. Missing/deleted parts and revoked access deny stale links.
+
+The web broker resolves a part from the selected Email rather than trusting a
+submitted filename or type. It derives a bounded Unicode basename and forwards only
+attachment disposition, content type, no-store and nosniff. The reader exposes
+ordinary download links without HTML, inline CID or remote-resource rendering.

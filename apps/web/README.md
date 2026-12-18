@@ -145,3 +145,19 @@ Screenshots remain outside Git and still need publication on the draft applicati
 PR. See [provider transition](../../docs/provider-transition.md) and the
 [revisioned evidence](../../docs/evidence/provider-integration.json) for scope and
 remaining operational, native-client and standard-JMAP gates.
+
+## Attachment reader work in progress
+
+The stacked MIME slice adds explicit metadata-only list/conversation reads and an
+attachment section in the selected-message reader. Each download goes through a
+server route that verifies the product session/eligibility and delegates current
+engine Read access; mailbox IDs and part IDs alone grant no authority. Downloads
+retain attachment disposition and no-store/nosniff headers. Filenames are treated
+as bounded Unicode basenames, never paths. There is no public object URL or inline
+attachment rendering.
+
+SDK fixtures, filename checks, TypeScript and a separate Webpack build pass. The
+new real-engine MIME test and browser download qualification remain pending the
+engine candidate. `pnpm test:mime` uses the isolated test environment and imports
+synthetic MIME only; it never sends mail. Existing preview behavior is not replaced
+until this boundary is independently checked.

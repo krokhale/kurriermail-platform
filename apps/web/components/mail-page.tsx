@@ -1,4 +1,4 @@
-import { type Actor, type JmapSession, JMAP_PREVIEW } from "@kurrier/engine";
+import { type Actor, JMAP_PREVIEW, type JmapSession } from "@kurrier/engine";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -6,6 +6,7 @@ import { currentUser } from "@/lib/helpers/auth/session";
 import { engineClient } from "@/lib/helpers/engine/client";
 import {
   type Email,
+  type EmailSummary,
   getEmail,
   listEmails,
   listMailboxes,
@@ -82,9 +83,9 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
   const mailboxId =
     route.mailboxId ?? folders.find((folder) => folder.role === "inbox")?.id ?? folders[0]?.id;
   if (!mailboxId || !folders.some((folder) => folder.id === mailboxId)) notFound();
-  let emails: Email[];
+  let emails: EmailSummary[];
   let selected: Email | null;
-  let conversation: Email[] = [];
+  let conversation: EmailSummary[] = [];
   let conversationTotal = 0;
   const threadCounts: Record<string, number> = {};
   let threadFlags: Record<string, { unread: boolean; starred: boolean }> = {};
@@ -98,6 +99,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
         prepareReply: z.boolean().optional(),
         advancedQuery: z.boolean().optional(),
         resultReferences: z.boolean().optional(),
+        attachmentDownload: z.boolean().optional(),
       }),
     })
     .safeParse(session.capabilities[JMAP_PREVIEW]);
@@ -131,7 +133,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
           latest.shift();
           latest.unshift(selected.id);
         }
-        const result = await engine.mail.getMessages(actor, session, accountId, latest);
+        const result = await engine.mail.getMessageSummaries(actor, session, accountId, latest);
         const byId = new Map(result.list.map((email) => [email.id, email]));
         conversation = latest.flatMap((id) => {
           const email = byId.get(id);
@@ -176,6 +178,7 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       canModify={!session.accounts[accountId].isReadOnly}
       canCompose={canCompose}
       canReply={canCompose && preview.success && preview.data.features.prepareReply === true}
+      canDownload={preview.success && preview.data.features.attachmentDownload === true}
       dictionary={{ mail: dictionary.mail, common: dictionary.common }}
     />
   );
