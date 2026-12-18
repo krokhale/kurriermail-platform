@@ -470,18 +470,23 @@ impl Kernel {
             tx.commit().await?;
             return Ok(true);
         }
-        match self
+        let envelope: Value = candidate.get("envelope");
+        let expected_sender = envelope["mailFrom"]["email"]
+            .as_str()
+            .ok_or_else(ApiError::unavailable)?;
+        let authorized = match self
             .send_identity(&mut tx, &actor, account, candidate.get("identity_id"))
             .await
         {
-            Ok(_) => {}
-            Err(error) if error.status < 500 => {
-                self.complete_internal(&mut tx, &actor, id, account, Some("permissionRevoked"))
-                    .await?;
-                tx.commit().await?;
-                return Ok(true);
-            }
+            Ok(current) => current == expected_sender,
+            Err(error) if error.status < 500 => false,
             Err(error) => return Err(error),
+        };
+        if !authorized {
+            self.complete_internal(&mut tx, &actor, id, account, Some("permissionRevoked"))
+                .await?;
+            tx.commit().await?;
+            return Ok(true);
         }
         let recipients=sqlx::query("SELECT r.account_id,r.email,d.active AS address_active,a.active AS account_active,d.email AS current_email FROM engine_submission_recipients r JOIN engine_addresses d ON d.id=r.address_id JOIN engine_accounts a ON a.id=r.account_id WHERE r.submission_id=$1 ORDER BY r.account_id,r.email").bind(id).fetch_all(&mut *tx).await?;
         if recipients.is_empty()

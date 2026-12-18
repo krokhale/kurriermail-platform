@@ -113,6 +113,14 @@ terminal. Their original Sent entry records acceptance, never confirmed delivery
 there is no automatic Draft restoration or resend. Restoring rights/routes does
 not revive a failed job. Explicit resend is a new accepted submission intent.
 
+The dispatcher binds the current authorized address value to the accepted
+envelope sender, in addition to checking the identity ID. Renaming that address
+while a job is queued invalidates the old sender and ends the job with
+permissionRevoked. Restoring the old address does not revive the job. A friendly
+account display-name change leaves the accepted immutable message unchanged and
+does not revoke address authority. The application freezes its complete draft
+sender snapshot per retry intent rather than rebuilding bytes from renamed data.
+
 ## Persistence and qualification
 
 Additive migration0005 will own digest/result mutation records, durable submission
