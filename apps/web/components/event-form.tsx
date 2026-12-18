@@ -3,6 +3,7 @@ import type { DavObject } from "@kurrier/engine";
 import { Checkbox, ReusableForm, TextInput } from "@kurrier/ui/mantine";
 import { useState } from "react";
 import { saveEvent } from "@/lib/actions/calendar";
+import { switchTimingMode, type Timing } from "@/lib/helpers/calendar/timing";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 function EventTiming({
@@ -16,34 +17,46 @@ function EventTiming({
   date: string;
   labels: Dictionary["calendar"];
 }) {
-  const [allDay, setAllDay] = useState(event?.allDay ?? false);
-  const start = event?.start ?? `${date}T09:00`;
-  const end = event?.end ?? `${date}T10:00`;
-  const dateValue = (value: string) =>
-    allDay ? value.slice(0, 10) : value.includes("T") ? value : `${value}T09:00`;
+  const [timing, setTiming] = useState<Timing>({
+    allDay: event?.allDay ?? false,
+    start: event?.start ?? `${date}T09:00`,
+    end: event?.end ?? `${date}T10:00`,
+  });
+  const { allDay } = timing;
   return (
     <div className="grid gap-4">
       <Checkbox
         name="allDay"
         label={labels.allDay}
         checked={allDay}
-        onChange={(e) => setAllDay(e.currentTarget.checked)}
+        onChange={(e) => {
+          const checked = e.currentTarget.checked;
+          setTiming((current) => switchTimingMode(current, checked));
+        }}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextInput
-          key={`start-${allDay}`}
           name="start"
           label={labels.start}
           type={allDay ? "date" : "datetime-local"}
-          defaultValue={dateValue(start)}
+          value={timing.start}
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            setTiming((current) => ({ ...current, start: value }));
+          }}
+          step={allDay ? undefined : 1}
           required
         />
         <TextInput
-          key={`end-${allDay}`}
           name="end"
           label={allDay ? labels.endDate : labels.end}
           type={allDay ? "date" : "datetime-local"}
-          defaultValue={dateValue(end)}
+          value={timing.end}
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            setTiming((current) => ({ ...current, end: value }));
+          }}
+          step={allDay ? undefined : 1}
           required
         />
       </div>

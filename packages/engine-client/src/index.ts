@@ -203,6 +203,7 @@ export function createEngineClient(config: EngineConfig) {
               "preconditionFailed",
               "unsupportedEdit",
               "rateLimited",
+              "tooManyOccurrences",
             ]),
           }),
         })
