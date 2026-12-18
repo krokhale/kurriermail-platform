@@ -36,7 +36,8 @@
     "test:calendar": "node --import tsx --test apps/web/tests/calendar-timing.test.ts",
     "test:compose": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/compose.test.ts",
     "test:threads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/threads.test.ts",
-    "test:mime": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mime.test.ts"
+    "test:mime": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mime.test.ts",
+    "test:mail-reading": "node --conditions=react-server --import tsx --test apps/web/tests/mail-reading.test.ts apps/web/tests/attachment-filename.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

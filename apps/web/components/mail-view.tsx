@@ -16,6 +16,8 @@ export function MailView({
   folders,
   emails,
   selected,
+  content,
+  bodyUnavailable,
   conversation,
   conversationTotal,
   threadCounts,
@@ -33,7 +35,9 @@ export function MailView({
   emailId?: string;
   folders: Mailbox[];
   emails: EmailSummary[];
-  selected: Email | null;
+  selected: EmailSummary | null;
+  content: Email | null;
+  bodyUnavailable: boolean;
   conversation: EmailSummary[];
   conversationTotal: number;
   threadCounts: Record<string, number>;
@@ -46,8 +50,8 @@ export function MailView({
 }) {
   const base = `/en/w/${workspaceId}/dashboard/mail`;
   const text = dictionary.mail;
-  const body = selected?.textBody
-    ?.map((part) => selected.bodyValues?.[part.partId]?.value ?? "")
+  const body = content?.textBody
+    ?.map((part) => content.bodyValues?.[part.partId]?.value ?? "")
     .join("\n\n");
   return (
     <div className="flex h-[calc(100svh-3.5rem)] max-h-[calc(100svh-3.5rem)] min-h-0 flex-1 flex-col">
@@ -265,14 +269,20 @@ export function MailView({
                   }).format(new Date(selected.receivedAt))}
                 </dd>
               </dl>
-              <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
-                {body || selected.preview}
-              </div>
-              {selected.attachments.length > 0 && (
+              {bodyUnavailable ? (
+                <p className="mt-6 text-sm text-muted-foreground" role="status">
+                  {text.bodyUnavailable}
+                </p>
+              ) : (
+                <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
+                  {body || selected.preview}
+                </div>
+              )}
+              {content && content.attachments.length > 0 && (
                 <section className="mt-6 border-t pt-4" aria-label={text.attachments}>
                   <h3 className="mb-3 text-sm font-medium">{text.attachments}</h3>
                   <ul className="grid gap-2 text-sm">
-                    {selected.attachments.map((part) => (
+                    {content.attachments.map((part) => (
                       <li key={part.partId} className="min-w-0 break-words">
                         {canDownload && part.blobId ? (
                           <a
@@ -321,7 +331,7 @@ export function MailView({
                   </Link>
                 </div>
               )}
-              {canCompose && selected.keywords.$draft && (
+              {canCompose && content && selected.keywords.$draft && (
                 <Link
                   className="mt-5 inline-block text-sm text-primary underline"
                   href={`${base}/${accountId}/compose/${selected.id}`}

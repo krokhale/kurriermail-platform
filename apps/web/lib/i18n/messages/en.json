@@ -65,6 +65,7 @@
     "downloadAttachment": "Download",
     "attachmentUnnamed": "Attachment",
     "attachmentUnavailable": "Attachment downloads are not available yet.",
+    "bodyUnavailable": "The message body could not be displayed. You can still browse other messages.",
     "empty": "No mail accounts have been assigned to you yet.",
     "folders": "Folders",
     "inbox": "Inbox",

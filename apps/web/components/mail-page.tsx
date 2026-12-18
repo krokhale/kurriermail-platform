@@ -7,10 +7,10 @@ import { engineClient } from "@/lib/helpers/engine/client";
 import {
   type Email,
   type EmailSummary,
-  getEmail,
   listEmails,
   listMailboxes,
   type Mailbox,
+  readSelectedEmail,
 } from "@/lib/helpers/mail/data";
 import { workspaceServices } from "@/lib/helpers/workspaces";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -84,7 +84,9 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
     route.mailboxId ?? folders.find((folder) => folder.role === "inbox")?.id ?? folders[0]?.id;
   if (!mailboxId || !folders.some((folder) => folder.id === mailboxId)) notFound();
   let emails: EmailSummary[];
-  let selected: Email | null;
+  let selected: EmailSummary | null;
+  let content: Email | null = null;
+  let bodyUnavailable = false;
   let conversation: EmailSummary[] = [];
   let conversationTotal = 0;
   const threadCounts: Record<string, number> = {};
@@ -115,7 +117,12 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       threadFlags = page.flags;
     } else emails = await listEmails(engine, actor, session, accountId, mailboxId);
     const emailId = route.emailId ?? emails[0]?.id;
-    selected = emailId ? await getEmail(engine, actor, session, accountId, emailId) : null;
+    if (emailId) {
+      const read = await readSelectedEmail(engine, actor, session, accountId, emailId);
+      selected = read.selected;
+      content = read.content;
+      bodyUnavailable = read.bodyUnavailable;
+    } else selected = null;
     if (threaded) {
       const ids = [
         ...new Set([
@@ -171,6 +178,8 @@ async function MailContent({ route: pendingRoute }: { route: MailRoute | Promise
       folders={folders}
       emails={emails}
       selected={selected}
+      content={content}
+      bodyUnavailable={bodyUnavailable}
       conversation={conversation}
       conversationTotal={conversationTotal}
       threadCounts={threadCounts}

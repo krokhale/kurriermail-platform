@@ -1,5 +1,5 @@
 import "server-only";
-import type { Actor, EngineClient, JmapSession } from "@kurrier/engine";
+import { type Actor, type EngineClient, EngineError, type JmapSession } from "@kurrier/engine";
 
 export type { Email, EmailSummary, Mailbox } from "@kurrier/engine";
 export async function listMailboxes(
@@ -52,5 +52,26 @@ export async function getEmail(
     fetchTextBodyValues: true,
     maxBodyValueBytes: 65536,
   });
-  return value.list[0] ?? null;
+  return value.list.find((email) => email.id === id) ?? null;
+}
+
+// A malformed body must not hide the mailbox list. Re-read summary rights after
+// a decode/size error; never turn an authorization or storage failure into content.
+export async function readSelectedEmail(
+  engine: EngineClient,
+  actor: Actor,
+  session: JmapSession,
+  accountId: string,
+  id: string,
+) {
+  try {
+    const content = await getEmail(engine, actor, session, accountId, id);
+    return { selected: content, content, bodyUnavailable: false };
+  } catch (error) {
+    if (!(error instanceof EngineError) || !["invalidData", "tooLarge"].includes(error.code))
+      throw error;
+    const result = await engine.mail.getMessageSummaries(actor, session, accountId, [id]);
+    const selected = result.list.find((email) => email.id === id) ?? null;
+    return { selected, content: null, bodyUnavailable: selected !== null };
+  }
 }
