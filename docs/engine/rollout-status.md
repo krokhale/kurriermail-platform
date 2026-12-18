@@ -42,3 +42,12 @@ qualifications. No production deployment, main merge or live customer delivery i
 authorized by these source changes. The PR report records exact current review,
 browser evidence and any pending approval; transient machine/chat details stay
 outside Git.
+
+## Hosted conversation milestone
+
+The subsequent [thread/reply preview](thread-reply-contract.md) adds account-scoped
+reference-and-subject grouping, immutable IDs, Thread changes/SSE, collapsed query
+results, reply/reply-all preparation and structured reply headers. Existing singleton
+rows remain stable; ambiguous late bridges do not merge already published groups.
+The [RFC coverage matrix](jmap-completeness.md) lists outstanding standard JMAP
+work. This milestone adds no provider, Internet delivery or native protocol claim.

@@ -32,12 +32,12 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
     ] {
         if let Some(value) = mail.headers.get_first_value(header) {
             let normalized = if matches!(field, "messageId" | "inReplyTo" | "references") {
-                json!(
-                    value
-                        .split_whitespace()
-                        .map(|s| s.trim_matches(['<', '>']).to_string())
-                        .collect::<Vec<_>>()
-                )
+                let ids = super::threads::message_ids(&value);
+                if ids.is_empty() {
+                    Value::Null
+                } else {
+                    json!(ids)
+                }
             } else if field == "sentAtHeader" {
                 mailparse::dateparse(&value)
                     .ok()

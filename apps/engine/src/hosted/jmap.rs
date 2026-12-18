@@ -19,6 +19,9 @@ pub const METHODS: &[&str] = &[
     "Email/get",
     "Email/query",
     "Email/changes",
+    "Thread/get",
+    "Thread/changes",
+    "Email/prepareReply",
     "Email/import",
     "Email/set",
     "Mailbox/set",
@@ -114,7 +117,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":false,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -162,10 +165,13 @@ impl Kernel {
             let result = match method.as_str() {
                 "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
                 "Email/get" => self.mail_get(&actor, "Email", args).await,
+                "Thread/get" => self.thread_get(&actor, args).await,
+                "Email/prepareReply" => self.prepare_reply(&actor, args).await,
                 "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
                 "Email/query" => self.mail_query(&actor, "Email", args).await,
                 "Mailbox/changes" => self.mail_changes(&actor, "Mailbox", args).await,
                 "Email/changes" => self.mail_changes(&actor, "Email", args).await,
+                "Thread/changes" => self.mail_changes(&actor, "Thread", args).await,
                 "Email/import" => self.mail_import(&actor, args).await,
                 "Email/set" => self.email_set(&actor, args).await,
                 "Mailbox/set" => self.mailbox_set(&actor, args).await,
