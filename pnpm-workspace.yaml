@@ -1,0 +1,6 @@
+# JavaScript/TypeScript manifests only. Rust workspace layout is deferred.
+packages:
+  - "apps/*"
+  - "packages/*"
+skills:
+  dirs: []

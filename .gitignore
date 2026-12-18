@@ -1,0 +1,29 @@
+# Dependencies and generated output
+node_modules/
+.pnpm-store/
+.next/
+.output/
+dist/
+build/
+target/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Machine-local configuration, credentials and evidence
+.DS_Store
+.idea/
+.env
+.env.*
+!.env.example
+!.env.*.example
+local/
+secrets/
+.runtime/
+.betalab-context/
+*.pem
+*.key
+
+# Commit dependency lockfiles once their workspaces are initialized.

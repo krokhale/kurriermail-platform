@@ -1,0 +1,16 @@
+{
+  "name": "kurriermail",
+  "private": true,
+  "description": "Kurriermail hosted mail monorepo",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "packageManager": "pnpm@12.16.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.2",
+      "onFail": "download"
+    }
+  }
+}

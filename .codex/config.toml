@@ -1,0 +1,5 @@
+[mcp_servers.next-devtools]
+# Use the repository's pnpm-managed Node runtime.
+command = "pnpm"
+args = ["exec", "npx", "-y", "next-devtools-mcp@latest"]
+startup_timeout_sec = 60
