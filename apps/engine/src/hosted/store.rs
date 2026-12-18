@@ -300,6 +300,16 @@ impl Kernel {
         }
         Ok(state)
     }
+    pub(super) async fn allocate_uid(
+        tx: &mut Tx<'_>,
+        account: Uuid,
+        folder: Uuid,
+    ) -> ApiResult<i64> {
+        // Capacity failure must abort the mutation, rather than become a per-item
+        // client error after memberships or Email rows have already changed.
+        sqlx::query_scalar("UPDATE engine_folders SET next_uid=next_uid+1 WHERE id=$1 AND account_id=$2 AND next_uid<4294967295 RETURNING next_uid-1")
+            .bind(folder).bind(account).fetch_optional(&mut **tx).await?.ok_or_else(ApiError::unavailable)
+    }
     pub async fn management_write(
         &self,
         verified: &Verified,

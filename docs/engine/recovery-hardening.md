@@ -44,3 +44,12 @@ KURRIER_ENGINE_TEST_DATABASE_URL_FILE=/private/dev/test-database-url \
 Tests mutate that database. Never select the application fixture or production.
 See [source and log fingerprints](evidence-hardening-2026-12-18.json). No native
 client or external delivery qualification is inferred from these checks.
+
+The [capacity follow-up](evidence-capacity-2026-12-18.json) adds a shared UID
+allocator. Reaching its boundary is a server mutation failure, so a batch cannot
+mistake an allocation failure for a per-item client error and commit earlier
+partial changes. The real-PG journey covers batch import, move, draft replacement,
+queue/Sent acceptance and recipient delivery; old memberships, bytes, flags,
+change state and UID frontiers remain intact. Queued delivery can resume once
+capacity is available, without duplicate copies. Normal APIs never wrap or reset
+UIDs. Boundary counters in tests belong only to disposable synthetic databases.
