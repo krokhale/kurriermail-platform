@@ -153,7 +153,7 @@ class Hosted(ThreadCases,SubmissionCases,unittest.TestCase):
             changes=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':cursor,'maxChanges':1})[1];seen+=changes['created'];cursor=changes['newState'];self.assertEqual(changes['hasMoreChanges'],n<2)
         self.assertEqual(set(seen),set(expected));self.assertEqual(len(seen),3)
         invalid=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':'invalid'});self.assertEqual(invalid[1]['type'],'cannotCalculateChanges')
-        unsupported=self.jmap(token,'Email/query',{'accountId':a['id'],'filter':{'text':'unsupported'}});self.assertEqual(unsupported[1]['type'],'invalidArguments')
+        unsupported=self.jmap(token,'Email/query',{'accountId':a['id'],'filter':{'text':'unsupported'}});self.assertEqual(unsupported[1]['type'],'unsupportedFilter')
     def test_11_restart_and_storage_fence_preserve_mail(self):
         _,_,a,token,raw,_,inbox,upload=self.mail_fixture();created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one'];before=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[created['id']]})[1]
         process=self.processes[0];process.kill();process.wait(timeout=10);log=(self.root/'server-a-restart.log').open('wb');self.logs.append(log);process=subprocess.Popen([CONFIG.binary,'serve-hosted'],env=self.environments[0],stdin=subprocess.DEVNULL,stdout=log,stderr=log);self.processes[0]=process;deadline=time.monotonic()+10

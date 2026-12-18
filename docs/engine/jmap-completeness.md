@@ -73,3 +73,10 @@ The later [creation-reference slice](creation-reference-contract.md) accepts and
 returns global creation maps, resolves known record ID fields and orders Mailbox
 parent dependencies. Complete standard per-item errors and general MIME creation
 remain unfinished, so this still does not open the standard capability gate.
+
+The [expanded-query checkpoint](query-contract.md) adds bounded boolean predicates,
+thread-wide flags, complete parsed-header substring conditions, date/size/attachment
+filters, anchors/signed offsets and supported multi-comparators. QueryChanges is
+dispatched with an explicit cannotCalculateChanges/full-resync response. It is not
+a body-search index or a query-history implementation. Full RFC completion is now
+decoupled from the selected SES/S3 vertical slice; the remaining matrix stays open.

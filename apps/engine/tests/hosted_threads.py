@@ -328,3 +328,90 @@ class ThreadCases:
             ['Mailbox/set',{'accountId':account,'#create':{'resultOf':'source','name':'Core/echo','path':'/records'}},'bad']])
         self.assertEqual(result[1][1]['type'],'invalidArguments')
         self.assertEqual(self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1],before)
+
+    def query_ids(self,f,**fields):
+        response=self.jmap(f['tokens'][0],'Email/query',{'accountId':f['sender']['id'],**fields})
+        self.assertEqual(response[0],'Email/query',response)
+        return response[1]
+
+    def test_62_query_boolean_conditions_thread_keywords_and_mailbox_exclusion(self):
+        f=self.compose_fixture();mid=uuid.uuid4().hex+'@x'
+        a=self.thread_import(f,mid,receivedAt='2027-01-01T00:00:00Z')
+        b=self.thread_import(f,uuid.uuid4().hex+'@x',[mid],receivedAt='2027-01-02T00:00:00Z',keywords={'$flagged':True})
+        c=self.thread_import(f,uuid.uuid4().hex+'@x',subject='Other',receivedAt='2027-01-03T00:00:00Z')
+        self.assertEqual(set(self.query_ids(f,filter={'someInThreadHaveKeyword':'$flagged'})['ids']),{a['id'],b['id']})
+        self.assertEqual(self.query_ids(f,filter={'allInThreadHaveKeyword':'$flagged'})['ids'],[])
+        self.assertEqual(self.query_ids(f,filter={'noneInThreadHaveKeyword':'$flagged'})['ids'],[c['id']])
+        condition={'operator':'AND','conditions':[{'after':'2027-01-02T00:00:00Z'},{'operator':'OR','conditions':[{'hasKeyword':'$flagged'},{'subject':'Other'}]}]}
+        self.assertEqual(set(self.query_ids(f,filter=condition)['ids']),{b['id'],c['id']})
+        self.assertEqual(self.query_ids(f,filter={'operator':'NOT','conditions':[{'subject':'Other'},{'hasKeyword':'$flagged'}]})['ids'],[a['id']])
+        self.assertEqual(self.query_ids(f,filter={'before':'2027-01-02T00:00:00Z'})['ids'],[a['id']])
+        self.assertEqual(self.query_ids(f,filter={'inMailboxOtherThan':[f['roles']['inbox']]})['ids'],[])
+        self.jmap(f['tokens'][0],'Email/set',{'accountId':f['sender']['id'],'update':{c['id']:{'mailboxIds':{f['roles']['trash']:True}}}})
+        self.assertEqual(self.query_ids(f,filter={'inMailboxOtherThan':[f['roles']['inbox']]})['ids'],[c['id']])
+        for op,wanted in [('AND',3),('OR',0),('NOT',3)]:
+            self.assertEqual(len(self.query_ids(f,filter={'operator':op,'conditions':[]})['ids']),wanted)
+
+    def test_63_query_anchor_negative_position_collapse_and_limit(self):
+        f=self.compose_fixture();mid=uuid.uuid4().hex+'@x'
+        a=self.thread_import(f,mid,receivedAt='2027-01-01T00:00:00Z')
+        b=self.thread_import(f,uuid.uuid4().hex+'@x',[mid],receivedAt='2027-01-03T00:00:00Z')
+        c=self.thread_import(f,uuid.uuid4().hex+'@x',subject='Other',receivedAt='2027-01-02T00:00:00Z')
+        self.assertEqual(self.query_ids(f,position=-1)['ids'],[a['id']])
+        self.assertEqual(self.query_ids(f,position=-100)['position'],0)
+        value=self.query_ids(f,collapseThreads=True,anchor=c['id'],anchorOffset=-1,position=100,calculateTotal=True)
+        self.assertEqual(value['ids'],[b['id'],c['id']]);self.assertEqual(value['position'],0);self.assertEqual(value['total'],2)
+        self.assertEqual(self.jmap(f['tokens'][0],'Email/query',{'accountId':f['sender']['id'],'collapseThreads':True,'anchor':a['id']})[1]['type'],'anchorNotFound')
+        self.assertEqual(self.query_ids(f,anchorOffset=10)['ids'],[b['id'],c['id'],a['id']])
+        self.assertEqual(self.query_ids(f,limit=100000)['limit'],1000)
+        self.assertEqual(self.query_ids(f,limit=None)['limit'],1000)
+        self.assertEqual(self.query_ids(f,limit=0)['ids'],[])
+
+    def test_64_query_header_text_is_literal_and_decoded_and_size_boundaries(self):
+        f=self.compose_fixture()
+        a=self.thread_import(f,uuid.uuid4().hex+'@x',subject="Café 100%_' OR TRUE --",headers={'From':'Display Person <author@engine.test>','Cc':'Peer <peer@engine.test>'})
+        self.thread_import(f,uuid.uuid4().hex+'@x',subject='Other')
+        for condition in [{'subject':"100%_' OR TRUE --"},{'subject':'café'},{'from':'DISPLAY PERSON'},{'cc':'PEER@ENGINE.TEST'},{'minSize':a['size'],'maxSize':a['size']+1}]:
+            self.assertEqual(self.query_ids(f,filter=condition)['ids'],[a['id']])
+        self.assertEqual(self.query_ids(f,filter={'subject':'%does-not-exist%'})['ids'],[])
+        self.assertEqual(self.query_ids(f,filter={'from':'name'})['ids'],[])
+        self.assertNotIn(a['id'],self.query_ids(f,filter={'maxSize':a['size']})['ids'])
+        self.assertNotIn(a['id'],self.query_ids(f,filter={'minSize':a['size']+1})['ids'])
+        self.assertEqual(self.query_ids(f,filter={'hasAttachment':True})['ids'],[])
+
+    def test_65_query_multiple_sorts_stable_ties_and_thread_boolean(self):
+        f=self.compose_fixture();mid=uuid.uuid4().hex+'@x'
+        a=self.thread_import(f,mid,receivedAt='2027-01-01T00:00:00Z',headers={'Date':'Fri, 1 Jan 2027 10:00:00 +0000'})
+        b=self.thread_import(f,uuid.uuid4().hex+'@x',[mid],receivedAt='2027-01-01T00:00:00Z',keywords={'$flagged':True},headers={'Date':'Fri, 1 Jan 2027 09:00:00 +0000'})
+        c=self.thread_import(f,uuid.uuid4().hex+'@x',subject='Other',receivedAt='2027-01-02T00:00:00Z')
+        value=self.query_ids(f,sort=[{'property':'hasKeyword','keyword':'$flagged','isAscending':False},{'property':'receivedAt','isAscending':False}])
+        self.assertEqual(value['ids'],[b['id'],c['id'],a['id']])
+        self.assertEqual(self.query_ids(f,sort=[{'property':'someInThreadHaveKeyword','keyword':'$flagged'},{'property':'receivedAt'}])['ids'],[c['id']]+sorted([a['id'],b['id']]))
+        self.assertEqual(self.query_ids(f,sort=[{'property':'sentAt','collation':'ignored-for-date'}])['ids'],[c['id'],b['id'],a['id']])
+        ties=self.query_ids(f,filter={'before':'2027-01-02T00:00:00Z'},sort=[{'property':'receivedAt'}])['ids']
+        self.assertEqual(ties,sorted([a['id'],b['id']]))
+
+    def test_66_query_complexity_errors_explicit_resync_and_revoked_access(self):
+        f=self.compose_fixture(); account=f['sender']['id']
+        for field,wanted in [({'filter':{'body':'unsupported'}},'unsupportedFilter'),({'sort':[{'property':'subject'}]},'unsupportedSort'),({'filter':{'after':'invalid-date'}},'invalidArguments')]:
+            self.assertEqual(self.jmap(f['tokens'][0],'Email/query',{'accountId':account,**field})[1]['type'],wanted)
+        nested={}
+        for _ in range(9): nested={'operator':'NOT','conditions':[nested]}
+        self.assertEqual(self.jmap(f['tokens'][0],'Email/query',{'accountId':account,'filter':nested})[1]['type'],'invalidArguments')
+        for method in ['Email/queryChanges','Mailbox/queryChanges']:
+            self.assertEqual(self.jmap(f['tokens'][0],method,{'accountId':account,'sinceQueryState':'old'})[1]['type'],'cannotCalculateChanges')
+        foreign=str(uuid.uuid4())
+        self.thread_import(f,uuid.uuid4().hex+'@x')
+        self.assertEqual(len(self.query_ids(f,filter={'operator':'NOT','conditions':[{'inMailbox':foreign}]})['ids']),1)
+        self.put(f['prefix']+'/accounts/'+account+'/grants/'+f['people'][0]['id'],{'read':False,'modify':False,'sendAsAddressIds':[]})
+        for method,args in [('Email/query',{}),('Email/queryChanges',{'sinceQueryState':'old'})]:
+            self.assertEqual(self.jmap(f['tokens'][0],method,{'accountId':account,**args})[1]['type'],'accountNotFound')
+
+    def test_67_mailbox_unicode_casemap_sort_and_query_state_namespace(self):
+        f=self.compose_fixture();account=f['sender']['id']
+        made=self.jmap(f['tokens'][0],'Mailbox/set',{'accountId':account,'create':{'a':{'name':'Café'},'b':{'name':'CAFE\u0301'},'c':{'name':'alpha'}}})[1]['created']
+        result=self.jmap(f['tokens'][0],'Mailbox/query',{'accountId':account,'sort':[{'property':'name','collation':'i;unicode-casemap'}]})
+        self.assertEqual(result[0],'Mailbox/query',result)
+        relevant=[id for id in result[1]['ids'] if id in {r['id'] for r in made.values()}]
+        self.assertEqual(relevant,[made['c']['id']]+sorted([made['a']['id'],made['b']['id']]))
+        self.assertNotEqual(result[1]['queryState'],self.jmap(f['tokens'][0],'Mailbox/get',{'accountId':account})[1]['state'])
