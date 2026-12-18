@@ -46,3 +46,6 @@ native Apple/Thunderbird DAV access against the hosted runtime.
 current Send-as identities, OSS-built MIME, immutable draft replacement, private
 attachments and restartable same-workspace delivery. External recipients reject
 before acceptance; no provider or Internet delivery is configured by this slice.
+
+[Rollout status](rollout-status.md) separates verified hosted API behavior,
+standalone native-client evidence and the remaining pilot/deployment gates.
