@@ -21,8 +21,8 @@ retains its existing independent locale inventory.
 Mail data is canonical in the engine. HTML-only messages use the preview fallback;
 HTML rendering/remote images are not implemented. Lists show the newest50 messages;
 full search, grouped threads, attachment-part download and pagination UI remain
-unfinished. Trash does not permanently delete mail; restore UI
-is follow-up work. No account password is shared between users.
+unfinished. Trash does not permanently delete mail; Restore to Inbox is available from its
+reading pane. No account password is shared between users.
 
 ## Verification checkpoint
 

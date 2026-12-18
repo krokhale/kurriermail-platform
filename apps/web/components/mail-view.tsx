@@ -169,12 +169,16 @@ export function MailView({
                     emailId={selected.id}
                     seen={Boolean(selected.keywords.$seen)}
                     starred={Boolean(selected.keywords.$flagged)}
+                    inTrash={folders.some(
+                      (folder) => folder.id === mailboxId && folder.role === "trash",
+                    )}
                     labels={{
                       read: text.markRead,
                       unread: text.markUnread,
                       star: text.star,
                       unstar: text.unstar,
                       trash: text.moveToTrash,
+                      restore: text.restoreToInbox,
                       confirmTrash: text.confirmTrash,
                       failed: text.mutationFailed,
                     }}

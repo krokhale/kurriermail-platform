@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@kurrier/ui";
-import { Mail, MailOpen, Star, Trash2 } from "lucide-react";
+import { Inbox, Mail, MailOpen, Star, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { mutateMessage } from "@/lib/actions/mail";
@@ -10,6 +10,7 @@ export type MessageActionLabels = {
   star: string;
   unstar: string;
   trash: string;
+  restore: string;
   confirmTrash: string;
   failed: string;
 };
@@ -20,6 +21,7 @@ export function MailActions({
   emailId,
   seen,
   starred,
+  inTrash,
   labels,
 }: {
   workspaceId: string;
@@ -28,12 +30,13 @@ export function MailActions({
   emailId: string;
   seen: boolean;
   starred: boolean;
+  inTrash: boolean;
   labels: MessageActionLabels;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState(false);
-  function run(action: "read" | "unread" | "star" | "unstar" | "trash") {
+  function run(action: "read" | "unread" | "star" | "unstar" | "trash" | "restore") {
     if (action === "trash" && !confirm(labels.confirmTrash)) return;
     start(async () => {
       setFailed(false);
@@ -44,6 +47,7 @@ export function MailActions({
       }
       if (action === "trash")
         router.push(`/en/w/${workspaceId}/dashboard/mail/${accountId}/${mailboxId}`);
+      if (action === "restore") router.push(`/en/w/${workspaceId}/dashboard/mail/${accountId}`);
       router.refresh();
     });
   }
@@ -72,10 +76,10 @@ export function MailActions({
           variant="ghost"
           size="icon"
           disabled={pending}
-          aria-label={labels.trash}
-          onClick={() => run("trash")}
+          aria-label={inTrash ? labels.restore : labels.trash}
+          onClick={() => run(inTrash ? "restore" : "trash")}
         >
-          <Trash2 aria-hidden />
+          {inTrash ? <Inbox aria-hidden /> : <Trash2 aria-hidden />}
         </Button>
       </div>
       {failed && (

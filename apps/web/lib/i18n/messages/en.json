@@ -110,7 +110,8 @@
     "deliveryPending": "Delivery is still pending. Refresh to check again.",
     "deliveryTitle": "Delivery status",
     "checkStatus": "Check status",
-    "viewSent": "Open Sent"
+    "viewSent": "Open Sent",
+    "restoreToInbox": "Restore to Inbox"
   },
   "hosting": {
     "title": "Kurrier Mail",

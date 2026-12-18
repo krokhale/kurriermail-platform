@@ -19,12 +19,12 @@ export async function mutateMessage(
   workspaceId: string,
   accountId: string,
   emailId: string,
-  action: "read" | "unread" | "star" | "unstar" | "trash",
+  action: "read" | "unread" | "star" | "unstar" | "trash" | "restore",
 ): Promise<{ success: boolean }> {
   const work = async () => {
     z.uuid().parse(accountId);
     z.uuid().parse(emailId);
-    z.enum(["read", "unread", "star", "unstar", "trash"]).parse(action);
+    z.enum(["read", "unread", "star", "unstar", "trash", "restore"]).parse(action);
     const context = await hostingContext(workspaceId, false);
     const actor = {
       authIssuer: context.user.authIssuer,
@@ -47,12 +47,12 @@ export async function mutateMessage(
     if (!read.list[0]) throw new EngineError("notFound", 404);
     const keywords = { ...read.list[0].keywords };
     let patch: { mailboxIds: Record<string, boolean> } | { keywords: Record<string, boolean> };
-    if (action === "trash") {
-      const trash = (await listMailboxes(context.engine, actor, session, accountId)).find(
-        (folder) => folder.role === "trash",
+    if (action === "trash" || action === "restore") {
+      const destination = (await listMailboxes(context.engine, actor, session, accountId)).find(
+        (folder) => folder.role === (action === "trash" ? "trash" : "inbox"),
       );
-      if (!trash) throw new EngineError("unavailable");
-      patch = { mailboxIds: { [trash.id]: true } };
+      if (!destination) throw new EngineError("unavailable");
+      patch = { mailboxIds: { [destination.id]: true } };
     } else {
       const keyword = action === "read" || action === "unread" ? "$seen" : "$flagged";
       if (action === "read" || action === "star") keywords[keyword] = true;
