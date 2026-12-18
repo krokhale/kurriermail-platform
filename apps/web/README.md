@@ -19,18 +19,18 @@ retains its existing independent locale inventory.
   for product feedback/accessibility, safe telemetry without mail/user content.
 
 Mail data is canonical in the engine. HTML-only messages use the preview fallback;
-HTML rendering/remote images are not implemented. Lists show the newest50 messages;
-full search, grouped threads, attachment-part download and pagination UI remain
-unfinished. Trash does not permanently delete mail; Restore to Inbox is available from its
-reading pane. No account password is shared between users.
+HTML rendering/remote images are not implemented. Lists show the newest 50 messages;
+full body search, attachment-part download and pagination UI remain unfinished.
+Conversation collapse, thread reading, reply/reply-all and bounded header filters
+are available through the capability-discovered SDK. Trash does not permanently
+delete mail; Restore to Inbox is available from its reading pane. No account password is shared between users.
 
 ## Verification checkpoint
 
 Application builds and focused checks run against the pinned dependencies. The
 independent Auth suite passed8 cases (including local TLS SMTP and exact registered
-logout confirmation policy); SDK fixtures passed
-9 cases including stream framing/bounds, conditional DAV transport and submission
-failure/uncertainty mapping; real PostgreSQL product tests exercised
+logout confirmation policy); the foundation SDK fixtures covered stream framing,
+bounds, conditional DAV transport and submission failure/uncertainty mapping; real PostgreSQL product tests exercised
 one-use/concurrent invitation handling, tenant/role bounds, owner protection,
 two-user grants, durable actor intent, removal and rejoin without restored grants.
 The queued-outage regression covers a delayed old grant, delayed removal and rejoin
@@ -40,7 +40,7 @@ credential remains permanently revoked while the peer retains access.
 
 The actual local browser completed sign-up/verification/sign-in/OIDC, workspace
 creation, Members navigation, shared Support account reading, read/star persistence,
-dark theme and390px phone list/reader navigation. A separate SDK mutation updated
+dark theme and 390px phone list/reader navigation. A separate SDK mutation updated
 the open browser reader through the authenticated live broker without navigation
 or manual refresh. Synthetic Bob completed intended-recipient invitation acceptance,
 initially saw no mailbox from membership alone, and completed OP logout back to
@@ -122,8 +122,26 @@ the authenticated page. The browser DTO omits opaque provider identifiers.
 Compose is available when discovered draft support and either internal or external
 submission are present, subject to current engine Send-as rights. The isolated
 development provider scope permits only its test domain and approved simulators.
-The user-facing preview remains on its existing internal engine until the separate
-provider fixture is qualified. SDK status fixtures, type checks, production build
-and real compose/reply/DAV journeys against the new S3-backed engine pass. Those
-journeys still use internal transport. Actual SES status responses and provider
-browser journeys are pending, with no Internet delivery claim.
+The original preview remains on its internal engine; a separate development
+workspace now uses the qualified S3/SES fixture. Actual cloud checks covered a
+Support-to-Alice/Bcc roundtrip and reply, accepted simulator delivery, bounce and
+complaint facts, preserved canonical bytes and conversation identity after the
+bounded SES wire-reference correction. They used six deliberate intents, retaining
+the original four records that exposed the first threading gap.
+
+The browser used the independent Auth flow, saved and reloaded a Unicode draft,
+sent it once through SES, observed terminal delivery, read the two-message Sent/Inbox
+conversation and confirmed Drafts was empty. This seventh intent completed before
+the first status observation; no new queued-to-delivered visual transition is claimed.
+Desktop and 390px phone status views separately showed delivered, bounce and
+acceptance plus complaint. Final read-only SDK checks preserved all seven canonical
+hashes after the engine precision update. No customer mail was used.
+
+The final SDK boundary has 23 focused tests, package/application type checks and a
+48-route Webpack production build. The default Turbopack build hit the local
+sandbox's child-process IPC bind restriction; the compiler configuration was not
+changed. Source review, real-provider evidence and visual qualification are distinct.
+Screenshots remain outside Git and still need publication on the draft application
+PR. See [provider transition](../../docs/provider-transition.md) and the
+[revisioned evidence](../../docs/evidence/provider-integration.json) for scope and
+remaining operational, native-client and standard-JMAP gates.

@@ -19,7 +19,7 @@ are reference behavior until their PostgreSQL kernel ports are tested. The engin
 is imported under `apps/engine`, preserving useful existing modules, with a root
 Cargo workspace; crate splitting is driven by actual boundaries.
 
-The current engine preview also caches up to64KiB of decoded text/HTML body values
+The current engine preview also caches up to 64KiB of decoded text/HTML body values
 per message in PostgreSQL, alongside parsed headers and part metadata. Raw MIME
 remains in the blob store, but object storage alone does not establish a small
 database footprint. Capacity measurements and a deliberate derived-cache/index
@@ -55,7 +55,7 @@ backoff, so a rejoin cannot overtake a failed removal.
 The web app provides OIDC sign-up/sign-in, hashed opaque product sessions, workspace
 creation, members and one-use invitations, mailbox/address administration and
 explicit access assignment. Paid eligibility is required for hosted operations;
-only a named synthetic development workspace is operator-enabled locally.
+only named synthetic development workspaces are operator-enabled locally.
 
 Mail reads use delegated JMAP Session, Mailbox/get, Email/query and Email/get.
 Read/star/Trash actions use Email/set with an optimistic state check. MIME imports
@@ -68,13 +68,21 @@ session/membership is checked initially and during the connection; engine grants
 are checked independently. Reconnect mints a fresh assertion and refreshes canonical
 JMAP data. No event ID is used as a durable mail cursor.
 
-Plain-text drafts and internal submission use the same delegated SDK and canonical
-engine store. Save/replacement and queue acceptance have independent stable mutation
-UUIDs; uncertain requests are not automatically replayed. Sent records acceptance,
-while a bounded status read reports actual internal delivery or failure. Engine
-workers recheck current permissions and commit recipient copies atomically. This
-preview accepts only active recipient addresses inside the sender's workspace.
-Internet/provider delivery remains a separate adapter and qualification milestone.
+Plain-text drafts and submission use the delegated SDK and canonical engine store.
+Save/replacement and queue acceptance have independent stable mutation UUIDs;
+uncertain requests retain their prepared intent rather than automatically sending
+again. Sent records queue acceptance; bounded status reads separately report actual
+internal or SES outcomes. Internal transport accepts active recipient addresses in
+the same workspace. The separately bound provider-development tenant uses SES for
+all recipients under its dev-domain/simulator allowlist. There is no mirrored mail
+store in the application.
+
+Conversations use immutable logical Email/Thread IDs and validated Message-ID,
+References and In-Reply-To relationships within a normalized-subject namespace.
+Subject-only grouping and message deduplication are excluded. The SDK supports
+thread reads/changes, collapse, reply preparation, result references, creation IDs,
+bounded filters/header search and query anchors. Late bridges never rewrite existing
+thread identities. These are tested preview features, not full JMAP conformance.
 
 ## Remaining boundaries
 
@@ -93,11 +101,16 @@ actual mail/reply/DAV SDK journeys in a separate fixture. Its async adapter uses
 the official credential chain, content integrity checks and a persistent backend
 fence; cancellation retains the single object-work capacity lease until blocking
 work finishes. Full streaming, scale and existing-store migration are not claimed.
-Actual SES submission/receiving and durable provider jobs remain under implementation. Its
-SES transport is explicitly bound to one tenant and dev-domain/simulator recipients;
-the existing user-facing filesystem/internal fixture is unchanged. The SDK and
-delivery reader distinguish provider acceptance, recipient SMTP acceptance,
-partial issues and uncertain acceptance without automatically resending.
+Actual SES submission, receiving and recipient feedback are now qualified in the
+isolated provider workspace, including a real browser save/send/read journey.
+Durable attempts precede provider I/O; ambiguous acceptance stays uncertain without
+blind resend. Authenticated receipt identity/version pins and frozen per-recipient
+routing govern inbound replay. The SDK/reader retains positive and negative facts,
+distinguishes provider acceptance from recipient SMTP acceptance and supports partial
+issues. Observed SES wire references can bind to known sender threads under strict
+instance/account/subject constraints; proof arriving after publication does not
+retroactively regroup existing mail. The original filesystem/internal preview is
+unchanged. See [provider evidence](evidence/provider-integration.json).
 
 General tenant domain provisioning, CloudFront's purpose, external-client hosted
 parity, production billing, quotas, customer migration and cutover remain open.
@@ -105,4 +118,5 @@ AWS adapters stay outside core; production credentials and existing customer
 resources are not reused.
 
 The [provider transition reference](provider-transition.md) maps useful old-product
-SES/storage code to new owners and records the next isolated acceptance journey.
+SES/storage code to new owners and records the qualified isolated journey and
+remaining rollout work.

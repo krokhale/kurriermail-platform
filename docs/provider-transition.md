@@ -1,22 +1,50 @@
 # Provider transition reference
 
-The user-facing local preview still uses filesystem blobs and internal delivery.
-Dedicated eu-west-1 development resources have now been created and checked in
-[infrastructure PR9](https://github.com/krokhale/kurriermail-platform/pull/9): private
-permanent/arrival S3 buckets, SES identity/configuration/receipt rule and separate
-inbound/feedback queues. The dedicated `engine-dev.kurriermail.com` identity is
-verified, with its own DKIM/MX records and active regional receiving rule. Existing
-us-east-1 routing and unrelated DNS records were preserved. Resource readiness is
-separate from mail processing. Bounded canonical S3 storage is now implemented and
-qualified in [engine PR11](https://github.com/krokhale/kurriermail-platform/pull/11),
-including actual SDK mail/reply/DAV journeys, exact bytes and cancellation capacity
-checks. Actual SES sending/receiving remains pending the separate provider adapter.
+The original filesystem/internal-delivery preview remains unchanged. A separate
+synthetic development workspace now uses private permanent S3 storage and real SES
+sending/receiving in eu-west-1. [Infrastructure PR9](https://github.com/krokhale/kurriermail-platform/pull/9)
+contains the dedicated buckets, identity, DKIM/MX, receipt rule and inbound/feedback
+queues. [Engine PR11](https://github.com/krokhale/kurriermail-platform/pull/11)
+implements the bounded object store and durable provider processing;
+[application PR10](https://github.com/krokhale/kurriermail-platform/pull/10)
+integrates the server SDK and delivery reader.
 
-The agreed [engine provider contract](engine/ses-dev-contract.md) owns configuration,
-durable attempts/receipts, recipient outcomes and uncertainty. The SDK/UI status
-integration is tracked in [PR10](https://github.com/krokhale/kurriermail-platform/pull/10).
-Provider implementation remains separate from resource creation and the running
-preview; no merge, production deployment or existing-store cutover has occurred.
+The [engine provider contract](engine/ses-dev-contract.md) defines configuration,
+durable attempts/receipts, recipient outcomes and uncertainty. This qualification
+binds one application/tenant to `engine-dev.kurriermail.com` and the selected SES
+simulators. Every submission from that bound tenant uses SES, including dev-domain
+recipients. It does not enable arbitrary recipient domains or general tenant domain
+provisioning. No merge, production deployment or existing-store cutover occurred.
+
+## Qualified development journey
+
+Seven distinct synthetic send intents were accepted, without automatic resend.
+The first four proved delivery, canonical Sent-byte preservation, recipient Bcc
+removal, bounce and complaint feedback. They exposed SES wire Message-ID rewriting
+that initially split a conversation. Those original records and IDs were retained.
+After the bounded correlation correction, two new deliberate intents proved the
+received copy and an actual reply join the original sender's conversation, with
+canonical bytes unchanged. The final browser intent proved sign-in, saved-draft
+persistence after reload, one send, terminal delivery, Sent/Inbox conversation
+navigation and removal from Drafts.
+
+Correlation uses authenticated, actually observed full RFC Message-ID/reference
+tokens associated with a known provider attempt, sender account, normalized subject
+and live original thread. It never constructs a Message-ID from an opaque SES ID.
+The demonstrated SES wire domain is an adapter compatibility boundary, not a
+provider-wide format guarantee. If mail is published before association proof is
+available, ordinary threading wins; later evidence does not relabel existing Email
+or Thread IDs. The first four proof records retain their historical split.
+
+The delivery reader was checked on desktop and a 390px phone for accepted recipients,
+bounce, and acceptance plus complaint. The new browser send completed before the
+first status observation; this run does not establish a visibly observed
+queued-to-delivered transition. Read-only final SDK checks after the engine precision
+update preserved all seven canonical hashes, delivery outcomes and the browser
+conversation. See the [application evidence](evidence/provider-integration.json) for
+exact revisions, independently reviewed boundaries and reused checks. Synthetic
+screenshots are captured outside Git; PR publication remains an application
+readiness requirement.
 
 ## Useful old-product sources
 
@@ -50,22 +78,22 @@ durable event/object identity, acknowledgement after commit, safe replay and a
 defined recovery path. Deduplicating a notification must not merge two legitimate
 deliveries merely because their message bytes match. [AWS event ordering and duplicates](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html).
 
-The engine should retain distinct queue acceptance, provider acceptance and final
-delivery/feedback states. A transport timeout needs an explicit uncertainty policy;
-it must not turn into an unconditional resend. Internal transport evidence does
-not qualify a future SES implementation.
+The engine retains distinct queue acceptance, provider acceptance and recipient
+facts. Ambiguous network acceptance becomes uncertain and is not blindly resent;
+authenticated feedback can reconcile it later. Definitive provider rejections are
+terminal in this dev slice. Current access is checked at the durable attempt claim;
+revocation cannot recall already authorized network I/O.
 
-## Next complete acceptance journey
+## Remaining rollout work
 
-Use the separately named dev resources, a new engine database/store and the agreed
-dev-domain/simulator recipient allowlist. Prove
-domain ownership/readiness, create and assign an address, ingest provider-received
-bytes into canonical engine storage, read them through the web SDK, enqueue an
-authorized send and reconcile provider status. Repeat inbound notifications and
-restart workers to check for duplicate deliveries. Exercise shared-user revocation
-and preserve the other member's access.
+The selected permanent backend is S3 in the isolated fixture. Source-version pinning,
+partial routing, quarantine, retry receipts, cancellation capacity and current-grant
+checks have independent regression evidence. These checks do not replace operational
+inventory/backfill tooling, quarantine/DLQ administration, broader outage and recovery
+drills, retention/cleanup policy or scale measurements. Metadata still includes a
+bounded derived body cache; transfers use bounded buffers rather than streaming.
 
-The selected first permanent backend is S3 in the new fixture; existing-byte
-migration/restore and CloudFront's purpose remain explicit decisions. Native IMAP/SMTP/DAV qualification additionally
-requires the PostgreSQL protocol ports described in
-[engine rollout status](engine/rollout-status.md).
+Existing-byte migration/restore, CloudFront's purpose, generic tenant domains and
+commercial policy remain separate work. Native IMAP/SMTP/DAV qualification requires
+the PostgreSQL protocol ports described in [engine rollout status](engine/rollout-status.md).
+Full standard JMAP support remains tracked separately from this provider milestone.
