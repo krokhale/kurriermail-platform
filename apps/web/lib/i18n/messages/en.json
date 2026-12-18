@@ -64,7 +64,7 @@
     "attachments": "Attachments",
     "downloadAttachment": "Download",
     "attachmentUnnamed": "Attachment",
-    "attachmentUnavailable": "Attachment downloads are not available on this engine yet.",
+    "attachmentUnavailable": "Attachment downloads are not available yet.",
     "empty": "No mail accounts have been assigned to you yet.",
     "folders": "Folders",
     "inbox": "Inbox",

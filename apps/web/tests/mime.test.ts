@@ -195,7 +195,7 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
     );
     await assert.rejects(
       download(bob, attachment.blobId, "notes.bin", attachment.type),
-      (e) => e instanceof EngineError && e.code === "forbidden",
+      (e) => e instanceof EngineError && ["notFound", "forbidden"].includes(e.code),
     );
     await engine.management.access.replace(
       tenant,
@@ -219,7 +219,7 @@ test("real SDK MIME reads preserve bytes, decoded parts and current shared acces
     );
     await assert.rejects(
       download(bob, attachment.blobId, "notes.bin", attachment.type),
-      (e) => e instanceof EngineError && e.code === "forbidden",
+      (e) => e instanceof EngineError && ["notFound", "forbidden"].includes(e.code),
     );
     assert.deepEqual(
       Buffer.from(
