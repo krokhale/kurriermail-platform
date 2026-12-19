@@ -7,7 +7,9 @@
     "engine": "980cf1aa50b1ca8bac0a6d10f0dc2253adbd1bf2",
     "engineImport": "8d9394695f75fb2d3ac1b55dc2c64becdca4c3fe",
     "baselineEngine": "773e1cdbe02daf2812332ca6a91c973c73f36f7b",
-    "baselineEngineImport": "35477aeafe1ec18bafca2dcb8390fce8f09109b4"
+    "baselineEngineImport": "35477aeafe1ec18bafca2dcb8390fce8f09109b4",
+    "engineDocumentation": "869fb2fb6d46103cbad9f77a2ccc11c91c9b1034",
+    "engineDocumentationImport": "bc9e49379a3810019e6ac860820ae1fe1c6ad48d"
   },
   "pullRequests": {
     "sdk": "https://github.com/krokhale/kurriermail-platform/pull/14",
@@ -94,6 +96,12 @@
       "check": "Final focused verified TLS copy cases",
       "result": "6 passed in4.679s; independently attributed",
       "revision": "980cf1a"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Final aggregate SDK review atf3e04e6",
+      "result": "SDK runtimec3b unchanged; tested two-line thread assertion and exact owned engine import attribution checked; no confirmed SDK finding",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/14#pullrequestreview-6420558502"
     }
   ],
   "realSdkScenarios": [

@@ -72,7 +72,17 @@ JMAP calls stay where they fit; focused native operations may be added for concr
 workflow/streaming needs, always over the same engine/kernel/permissions. Completing
 every external-client RFC detail does not gate the isolated SES/S3 product slice.
 The remaining compatibility scope stays explicit in the coverage matrix.
-SES/S3 is a subsequent isolated development integration tracked in
-[issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Internet sending,
-native PostgreSQL protocol parity, conformance and production deployment are not
-implied by the local SDK journey. Commits/PRs remain unmerged.
+SES/S3 now has its own [qualified isolated development journey](provider-transition.md)
+under [issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Native
+PostgreSQL protocol parity, full conformance and production deployment remain open.
+Commits/PRs remain unmerged.
+
+The [MIME checkpoint](evidence/mime-integration.json) adds bounded structure reads
+and exact decoded attachment downloads with real SDK/S3/browser qualification.
+The [copy checkpoint](evidence/copy-integration.json) adds typed cross-account copy,
+separate guarded cleanup and exact stable-intent replay. A denied cleanup retains
+committed target IDs; a grant-denied exact pending replay by an active actor privately
+terminates cleanup without returning mail metadata. Copies reuse immutable bytes,
+and source/target access remains engine-owned. No copy UI or external-client
+authentication qualification is implied. The engine coverage matrix continues to
+track the remaining standard methods, header/MIME creation semantics and search.
