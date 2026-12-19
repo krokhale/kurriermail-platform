@@ -187,5 +187,10 @@ Copy shares canonical immutable bytes while assigning new target Email/blob/part
 identifiers and using target-local threading. It does not grant permissions, send
 mail or infer target folders. Current source Read and target Modify still apply on
 replay; deleting originals additionally requires current source Modify and a live
-destination copy. Controlled SDK tests cover the facade; real engine/S3 copy
-qualification is pending the separately reviewed backend checkpoint.
+destination copy. The [copy integration evidence](../../docs/evidence/copy-integration.json)
+records 34 SDK tests, assigned peer review and an actual SDK/S3 journey covering
+raw/decoded bytes, partial results, replay, date precision, guarded cleanup and
+current access. The backend has separate independent HTTP/PostgreSQL and phase
+recovery evidence. `pnpm test:copy` uses the configured private test environment
+and creates only new synthetic resources; it never submits mail. No copy UI or
+external JMAP client qualification is claimed.
