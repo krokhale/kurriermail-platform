@@ -3,8 +3,9 @@
 Selected follow-up to [cross-account copy](copy-contract.md) for
 [issue5](https://github.com/krokhale/kurriermail-platform/issues/5). This document
 records the engine/application-lead agreement before implementation. The bounded
-implementation candidate has author checks; independent review and actual SDK/S3
-qualification are pending. Active fixtures remain on the reviewed copy checkpoint.
+implementation has author checks, independent engine review and actual SDK/S3
+qualification at the revisions in the evidence artifact. This does not imply
+full standard Mail or external-client qualification.
 
 ## Read operation
 

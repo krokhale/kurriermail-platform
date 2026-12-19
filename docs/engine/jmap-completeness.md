@@ -103,10 +103,10 @@ copies with separate guarded source cleanup and optional durable UUID replay.
 Author checks, independent engine review and actual SDK/S3 qualification pass.
 Other standard methods/defaults/header forms and capability gates remain open.
 
-The [Email/parse candidate](email-parse-contract.md) interprets authorized raw,
+The [Email/parse preview](email-parse-contract.md) interprets authorized raw,
 private-upload and nested-part bytes without importing Email/thread state. Versioned
 derived IDs retain origin privacy, expiry and current grants; canonical p_ paths
 and bytes remain stable. Hosted large encoded-message ingestion/download now agree.
-Author checks pass; independent review and actual SDK/S3 qualification remain pending.
+Author checks, independent review and actual SDK/S3 qualification pass.
 The baseline table above is historical, not an assertion that these later methods
 remain absent. Standard Mail and external-client credential qualification stay open.
