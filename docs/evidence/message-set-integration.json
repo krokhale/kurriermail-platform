@@ -6,7 +6,8 @@
     "actualJourney": "d0f8d6b4cbc35b1718475d599a3d85d307226a67",
     "engineBaseline": "05f0eee70a9a5100f2f5b962eccea0237b63007b",
     "engineRuntime": "6436a7944fffb4ec3518eed0681dd78735be8400",
-    "contract": "cab416043b45a96b035c70ff6e9bf80230f26dcb"
+    "contract": "cab416043b45a96b035c70ff6e9bf80230f26dcb",
+    "engineDocumentation": "d70ef2cc23092a3243270dded767e98bd9f6428e"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/40",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/41",
@@ -15,7 +16,9 @@
     "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/40#pullrequestreview-6424316162",
     "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/40#pullrequestreview-6424335423",
     "independentEngineFinding": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424365499",
-    "independentEngineFocusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424410556"
+    "independentEngineFocusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424410556",
+    "engineFinal": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424472537",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/40#pullrequestreview-6424447511"
   },
   "checks": [
     {
@@ -112,6 +115,21 @@
     "No new native patch limit/globalJSON/state codec or lost lexical precision recovery; no scale/latency claim",
     "Query/Get/change states and current grants remain engine-owned; no automatic mutation retry after uncertain transport",
     "No full standard Mail/externalclient/native PostgreSQL/UI qualification; UI deferred",
-    "Final engine docs/source-equivalence and engine-first normal-main SDK integration remain workflow gates"
-  ]
+    "Final backend source-equivalence passes and original engine41 is merged; normal-main SDK integration preserves all13 hashes. Linked PR reports track final lineage review, readiness and merge outcomes."
+  ],
+  "provenance": {
+    "immutablePreImportSdkCommit": "dc5c9c2218792d81c0ae129377a141bb4b253f36",
+    "immutablePreImportArtifactSha256": "09c592dcc083dd184ee1b41fc5abcaba8bdbcd9e9cb00f8b8274aaedbd73367c",
+    "engineMainMerge": "fbf9d6c0aa884c5cf68421ea637ffaf2f1bbdf4b",
+    "engineMainParents": [
+      "3f140eda865c6f4faee98691555d99fb9a4a1548",
+      "d70ef2cc23092a3243270dded767e98bd9f6428e"
+    ],
+    "engineMainTree": "f0a848644e8ab8c47ef929bac85942cfbddaf18b",
+    "normalMainIntegrationCommit": "ef37d49a29ef7c8b1fef3aa123f6eabf5abb14a6",
+    "engineProductionTree": "Exactly reviewed6436 through docs-onlyd70ef2; original engine lineage retained",
+    "sdkRuntimeAndUnitTree": "Exactly2620",
+    "qualifierAndRootCommand": "Exactlyd0f8",
+    "finalReadinessAndMerge": "Tracked in PR40 and PR41 reports; no additional runtime/API operation"
+  }
 }

@@ -110,5 +110,7 @@ four configuration hashes and binding. Separate read-only verification retains
 all seven previous provider records, canonical hashes, statuses and thread IDs
 with zero new sends. [Revisioned evidence](evidence/message-set-integration.json)
 separates source, baseline and focused tests, owner attribution and retained
-failures. Final backend documentation/source-equivalence and engine-first normal
-main integration remain workflow gates; no production or full Mail claim follows.
+failures. Final backend documentation/source-equivalence passes and the original engine
+lineage is merged through main. Normal integration preserves exact SDK/runtime/
+qualifier hashes; linked PR reports track final lineage review, readiness and
+merge outcomes. No production or full Mail claim follows.
