@@ -9,6 +9,106 @@ use crate::{
 };
 use std::{fs, sync::Arc, time::Duration};
 const RAW: &[u8] = b"Subject: Synthetic unreadable copy fixture\r\nMessage-ID: <copy@example.invalid>\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n=GG";
+
+#[tokio::test]
+#[ignore = "requires disposable engine_auth_test_* PostgreSQL; no AWS calls or sends"]
+async fn denied_replay_closes_only_the_exact_pending_intent() {
+    for source_denied in [true, false] {
+        let f = Fixture::new().await;
+        let args = f.move_args().await;
+        let work = f.k.copy_start(&f.actor, args.clone()).await.unwrap();
+        let receipt = work.journal.copy.clone();
+        drop(work);
+        let account = if source_denied { f.source } else { f.target };
+        f.grant(account, false, false).await;
+        let mut changed = args.clone();
+        changed["create"]["notTheOriginalId"]["keywords"] = json!({});
+        assert!(f.k.email_copy(&f.actor, changed).await.is_err());
+        assert_eq!(f.phase(&args).await, "copyCommitted");
+        let mut absent = args.clone();
+        absent["kurrierClientMutationId"] = json!(Uuid::new_v4());
+        assert!(f.k.email_copy(&f.actor, absent).await.is_err());
+        assert_eq!(f.phase(&args).await, "copyCommitted");
+        let count: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM engine_mail_mutations WHERE account_id=$1")
+                .bind(f.target)
+                .fetch_one(&f.k.pool)
+                .await
+                .unwrap();
+        assert_eq!(count, 1);
+        let error = f.k.email_copy(&f.actor, args.clone()).await.unwrap_err();
+        assert_eq!(
+            error.code,
+            if source_denied {
+                "fromAccountNotFound"
+            } else {
+                "notFound"
+            }
+        );
+        assert_eq!(f.phase(&args).await, "complete");
+        assert!(f.exists(f.source, f.email).await);
+        let copies: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM engine_emails WHERE account_id=$1")
+                .bind(f.target)
+                .fetch_one(&f.k.pool)
+                .await
+                .unwrap();
+        assert_eq!(copies, 1);
+        f.grant(account, true, true).await;
+        let replay = f.k.email_copy(&f.actor, args.clone()).await.unwrap();
+        assert_eq!(replay["copy"], receipt);
+        assert_eq!(replay["implicit"]["arguments"]["type"], "forbidden");
+        assert!(f.exists(f.source, f.email).await);
+        f.grant(account, false, false).await;
+        assert!(f.k.email_copy(&f.actor, args.clone()).await.is_err());
+        f.grant(account, true, true).await;
+        assert_eq!(f.k.email_copy(&f.actor, args).await.unwrap(), replay);
+    }
+    // A denial cannot rewrite an already complete successful copy receipt.
+    let f = Fixture::new().await;
+    let args = f.args();
+    let result = f.k.email_copy(&f.actor, args.clone()).await.unwrap();
+    f.grant(f.source, false, false).await;
+    assert!(f.k.email_copy(&f.actor, args.clone()).await.is_err());
+    f.grant(f.source, true, true).await;
+    assert_eq!(f.k.email_copy(&f.actor, args).await.unwrap(), result);
+
+    // Actor resolution is a separate boundary: inactive membership rejects the
+    // request before copy logic and cannot privately alter the operation row.
+    let f = Fixture::new().await;
+    let args = f.move_args().await;
+    f.k.copy_start(&f.actor, args.clone()).await.unwrap();
+    put(
+        &f.k,
+        &f.management,
+        &format!(
+            "/v1/tenants/{}/members/{}",
+            f.actor.tenant, f.actor.principal
+        ),
+        json!({"active":false}),
+    )
+    .await;
+    let now = Utc::now().timestamp();
+    let verified = Verified {
+        kind: TokenKind::Delegation,
+        claims: Claims {
+            iss: "urn:test:delegation".into(),
+            aud: "urn:kurriermail:engine:data".into(),
+            sub: "copy".into(),
+            purpose: "user".into(),
+            jti: Uuid::new_v4(),
+            iat: now,
+            exp: now + 60,
+            nbf: None,
+            actor_issuer: Some("https://auth.example.invalid".into()),
+            tenant_id: Some(f.actor.tenant),
+        },
+        scopes: vec![],
+    };
+    assert_eq!(f.k.jmap(&verified,"http://127.0.0.1:1",json!({"using":[crate::hosted::jmap::CORE,crate::hosted::jmap::PREVIEW],"methodCalls":[["Email/copy",args,"copy"]]})).await.unwrap_err().code,"forbidden");
+    assert_eq!(f.phase(&args).await, "copyCommitted");
+    assert!(f.exists(f.source, f.email).await);
+}
 struct Fixture {
     k: Kernel,
     management: Verified,
