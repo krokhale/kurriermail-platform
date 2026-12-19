@@ -158,11 +158,23 @@ maxImportSourceBytes=16777216 and maxImportWorkBytes=67108864. Existing Core
 maxObjectsInSet=100 remains the item-count bound; existing import/method
 advertisement is sufficient, with no new feature flag or SDK transport.
 
-The aggregate raw-source budget counts distinct physical hashes once. Identical
-hashes with inconsistent declared sizes fail serverFail. Load each distinct hash
-at most once and verify its existing immutable-object integrity plus exact size.
+The16MiB source limit is registered-size ADMISSION before I/O and a bound on
+successful validated sources, counting distinct hashes once. Identical hashes
+with inconsistent declared sizes fail serverFail. Load each distinct hash at
+most once and verify its existing immutable-object integrity plus exact size
+IMMEDIATELY, before processing/caching it or starting another load.
 Independent origin authorization/expiry is never deduplicated by hash. Same hash
 cannot turn another principal/account's handle into an authorized source.
+
+The existing ObjectStore.load bounds each object to16MiB, but has no caller-
+remaining-byte argument. With a deliberately size-corrupt database association,
+one failing load can exceed the declared remaining allowance before the size
+mismatch is detected. Abort immediately with method serverFail, no subsequent
+loads and no mail writes. Do not claim a new hard aggregate transport limit for
+that failure path or silently expand the object port. Ordinary valid sources
+must still pass aggregate registered-size preflight before any load, and their
+validated total must fit the advertised limit. A stronger transport seam would
+require a separate selected contract.
 
 One cumulative work budget covers all MIME preflight/header/metadata processing
 and retained/cloned variable JSON/text across the call. Process a distinct hash
