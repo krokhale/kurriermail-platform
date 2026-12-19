@@ -1,4 +1,4 @@
-//! Opt-in canonical header reads. Ordinary summaries remain in mail::mail_get.
+//! Bounded MIME and canonical header reads. Summaries remain in mail::mail_get.
 use super::{
     blob_route::Route,
     content::raw_blob_id,
@@ -68,7 +68,10 @@ impl Kernel {
         let account = args.account_id;
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, false).await?;
-        let at = current(&mut tx, account, "Email").await?;
+        let at = match args.initial_state {
+            Some(at) => at,
+            None => current(&mut tx, account, "Email").await?,
+        };
         let rows=sqlx::query("SELECT e.*,COALESCE((SELECT jsonb_object_agg(m.folder_id::text,true) FROM engine_memberships m WHERE m.email_id=e.id),'{}'::jsonb) AS mailboxes FROM engine_emails e WHERE e.account_id=$1 AND e.id=ANY($2) ORDER BY e.id").bind(account).bind(&parsed_ids).fetch_all(&mut *tx).await?;
         if rows
             .iter()
@@ -134,19 +137,24 @@ impl Kernel {
             .map_err(|_| ApiError::unavailable())??;
             work = remaining;
             objects.insert(id.to_string(), value);
-            references.insert(id, hash);
+            references.insert(id, (hash, expected_size));
         }
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, false).await?;
         let live = sqlx::query(
-            "SELECT id,blob_hash FROM engine_emails WHERE account_id=$1 AND id=ANY($2)",
+            "SELECT id,blob_hash,size FROM engine_emails WHERE account_id=$1 AND id=ANY($2)",
         )
         .bind(account)
         .bind(references.keys().copied().collect::<Vec<_>>())
         .fetch_all(&mut *tx)
         .await?
         .into_iter()
-        .map(|r| (r.get::<Uuid, _>("id"), r.get::<String, _>("blob_hash")))
+        .map(|r| {
+            (
+                r.get::<Uuid, _>("id"),
+                (r.get::<String, _>("blob_hash"), r.get::<i64, _>("size")),
+            )
+        })
         .collect::<BTreeMap<_, _>>();
         objects.retain(|id, _| {
             Uuid::parse_str(id)
@@ -178,7 +186,7 @@ impl Kernel {
             }
             if let Some(value) = objects.remove(id) {
                 list.push(value);
-            } else {
+            } else if !args.all {
                 not_found.push(json!(id));
             }
         }

@@ -118,3 +118,12 @@ phased SDK/S3 qualification and no-send preservation of all seven provider proof
 Only two new synthetic account scopes were reconstructed. Historical-account
 backfill, production migration and standard-Mail/external-client qualification
 remain unselected.
+
+The [agreed Get read contract](get-read-contract-proposal.md) selects strict
+per-method arguments, complete unique ID results, bounded all reads and finite
+count errors over the existing model. Its historical filename is retained. The
+exact frozen commit was [recorded before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7863754961);
+existing MIME and Identity preview exceptions remain. [Implementation behavior](get-preview.md)
+records the bounded preview; [revisioned evidence](evidence-get-2026-12-19.json)
+records passing author/independent checks, actual SDK/S3 qualification and preserved
+provider proofs. Production and remaining standard capability gates stay open.

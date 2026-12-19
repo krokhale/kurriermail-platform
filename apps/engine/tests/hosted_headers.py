@@ -77,7 +77,7 @@ class HeaderCases:
         for bad in ['header:Date:asText','header:From:asDate','header::all','header:X:all:asText','header:X:astext','header:X:asRaw:all:all','header:'+('a'*256)]:
             self.assertEqual(self.header_get(tokens[0],a['id'],[str(uuid.uuid4())],[bad])[1]['type'],'invalidArguments')
             self.assertEqual(self.parse_call(tokens[0],a['id'],['missing'],properties=[bad])[1]['type'],'invalidArguments')
-        self.assertEqual(self.header_get(tokens[0],a['id'],[ids[0]]*101,[selectors[0]])[1]['type'],'invalidArguments')
+        self.assertEqual(self.header_get(tokens[0],a['id'],[ids[0]]*101,[selectors[0]])[1]['type'],'requestTooLarge')
         self.assertEqual(self.header_get(tokens[0],a['id'],[ids[0]],[selectors[0]]*101)[1]['type'],'invalidArguments')
         self.assertEqual(self.header_get(tokens[0],a['id'],[ids[0]],['headers'],bodyProperties=['partId']*101)[1]['type'],'invalidArguments')
     def test_92_header_text_folding_nfc_literal_words_and_result_order(self):
