@@ -1,9 +1,9 @@
-# Canonical header projection proposal
+# Canonical header projection contract
 
-Proposed next read-only slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
-after the qualified [Email/parse preview](email-parse-contract.md). The direction
-is agreed; these concrete syntax, limits and cache boundaries await SDK agreement
-before implementation. No active fixture or runtime changes are part of this proposal.
+Agreed next read-only slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
+after the qualified [Email/parse preview](email-parse-contract.md). Engine and
+application leads agreed this syntax, limits and cache boundary before code.
+Implementation and qualification remain pending; active fixtures are unchanged.
 
 ## Selected properties
 
@@ -63,7 +63,8 @@ default properties.
 
 ## MIME bodyProperties
 
-Extend bodyProperties to accept the same selectors alongside the current13 fields.
+Extend bodyProperties to accept the same selectors alongside the current12 fields
+(the ten defaults plus headers and subParts).
 Use each MIME node's own header block, not the outer Email's. Apply the requested
 key spelling, last/all behavior and projection consistently to bodyStructure and
 flat textBody/htmlBody/attachments. Multipart nodes may have selected headers;
@@ -89,9 +90,12 @@ callback, new permission scope or source-table/object publication is introduced.
 Metadata-only SummaryDTO and ordinary cached convenience-field reads stay PG-fast.
 An explicit headers/selector request fetches the canonical source once; combined
 root/MIME header views reuse that source instead of issuing separate raw loads.
-For Get, retain max100 unique returned Email IDs and16MiB aggregate raw source
-size across those Emails, counting distinct logical Emails even if hashes match.
-Repeated requested IDs are interpreted once. Parse retains its existing100-input,
+For Get, retain max100 input IDs including duplicates and16MiB aggregate raw source
+size across unique Emails, counting distinct logical Emails even if hashes match.
+Emit each logical Email once in first-request order. The existing ordinary Get
+already deduplicates this way; no duplicate-handling correction is needed there.
+Header work and final response construction must not re-clone a payload for a
+repeated input ID. Parse retains its existing100-input,
 distinct-source/interpretation byte budgets and complete outcome partition.
 
 Allow at most100 entries in properties and100 in bodyProperties, including
@@ -103,9 +107,16 @@ unchanged; these extensions apply to Email/get/parse only. Header names have the
 For Get calls opting into headers/selectors, use one64MiB cumulative work budget
 across root/MIME preflight, transfer/text work and header projection; never reset
 at a part or selector. Parse shares its existing64MiB budget with header work.
-Charge the source block/value inspected and decoded/output UTF-8 bytes for each
-selected occurrence/form before retaining its result. Repeated projections cannot
-amplify an unbounded response. Existing Get calls without the new opt-in retain
+Charge the source block/value inspected and decoded/output bytes for each
+selected occurrence/form before retaining its result. Charge each retained or
+cloned formatted header result, including serialized UTF-8 key/value bytes,
+escaping and nested header/address arrays, separately for every distinct requested
+key and every root/body-node projection. Different-case keys for the same field
+are distinct output keys and incur separate charges; decoder caching cannot waive
+those charges. Reusing values in both bodyStructure and a flat list must charge
+each retained output copy. Exact duplicate keys are emitted and charged once per
+projection. Missing-value projections also charge their key/value representation.
+Repeated projections cannot amplify an unbounded response. Existing Get calls without the new opt-in retain
 their existing bounds and data behavior. Add numeric maxHeaderWorkBytes=67108864
 and boolean headerProjections to the preview capability after qualification.
 
