@@ -102,3 +102,13 @@ Independent exact-head review, matching checked engine implementation, preservin
 local handoff, a fresh synthetic no-send SDK/S3 journey and separate prior-seven
 provider readback remain gates. No UI, existing grants, maintenance, schema,
 provider, infrastructure, standard Mail/external-client or production claim follows.
+
+The committed `pnpm test:mail-import` journey is prepared, type-checked and
+unexecuted until the reviewed engine handoff. It creates only a fresh synthetic
+tenant, checks new numeric limits before folder/upload data, and exercises mixed
+per-item failures/private same-hash sources, EAI/exact bytes, Received/default and
+precise dates, independent duplicates, alias guards, creation/result references,
+malformed-body recovery, count/no-op/state stability and current permissions.
+Finally disables only its own tenant; no sends or maintenance. A first qualifier
+type check found a widened Boolean membership in its shared fixture, corrected
+with a true literal; unused test import removed. No production code changed.
