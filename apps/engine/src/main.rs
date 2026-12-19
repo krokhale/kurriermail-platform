@@ -92,6 +92,49 @@ async fn listen(
 }
 #[tokio::main(flavor = "multi_thread", worker_threads = 4)]
 async fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("hosted-cache") {
+        tracing_subscriber::fmt()
+            .json()
+            .with_writer(std::io::stderr)
+            .with_env_filter("mail_engine=info")
+            .without_time()
+            .init();
+        let started = std::time::Instant::now();
+        match mail_engine::hosted::body_cache::run_cli(&env::args().skip(2).collect::<Vec<_>>())
+            .await
+        {
+            Ok(receipt) => {
+                tracing::info!(
+                    event = "engine.metadata_cache.maintenance.completed",
+                    operation = "engine.metadata_cache.maintenance",
+                    outcome = "succeeded",
+                    duration_ms = started.elapsed().as_millis() as u64
+                );
+                println!("{receipt}");
+                return Ok(());
+            }
+            Err(error) => {
+                if error.code == "unavailable" {
+                    tracing::error!(
+                        event = "engine.metadata_cache.maintenance.completed",
+                        operation = "engine.metadata_cache.maintenance",
+                        outcome = "failed",
+                        code = error.code,
+                        duration_ms = started.elapsed().as_millis() as u64
+                    );
+                } else {
+                    tracing::info!(
+                        event = "engine.metadata_cache.maintenance.completed",
+                        operation = "engine.metadata_cache.maintenance",
+                        outcome = "rejected",
+                        code = error.code,
+                        duration_ms = started.elapsed().as_millis() as u64
+                    );
+                }
+                anyhow::bail!("hosted cache maintenance failed: {}", error.code);
+            }
+        }
+    }
     if env::args().nth(1).as_deref() == Some("serve-hosted") {
         tracing_subscriber::fmt()
             .json()

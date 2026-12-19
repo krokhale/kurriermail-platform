@@ -1,0 +1,794 @@
+{
+  "actualApplyBatches": [
+    {
+      "durationMs": 10.121082999999999,
+      "limit": 1,
+      "receiptCounts": {
+        "changed": 1,
+        "remaining": 667
+      }
+    },
+    {
+      "durationMs": 10.002417,
+      "limit": 10,
+      "receiptCounts": {
+        "changed": 10,
+        "remaining": 657
+      }
+    },
+    {
+      "durationMs": 9.331000000000001,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 557
+      }
+    },
+    {
+      "durationMs": 9.093250000000001,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 457
+      }
+    },
+    {
+      "durationMs": 8.119417,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 357
+      }
+    },
+    {
+      "durationMs": 7.9716249999999995,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 257
+      }
+    },
+    {
+      "durationMs": 7.529667,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 157
+      }
+    },
+    {
+      "durationMs": 7.3852079999999996,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 100,
+        "remaining": 57
+      }
+    },
+    {
+      "durationMs": 5.425917,
+      "limit": 100,
+      "receiptCounts": {
+        "changed": 57,
+        "remaining": 0
+      }
+    }
+  ],
+  "cohortCount": 6,
+  "columnStorage": [
+    [
+      "id",
+      "p",
+      ""
+    ],
+    [
+      "account_id",
+      "p",
+      ""
+    ],
+    [
+      "blob_hash",
+      "x",
+      ""
+    ],
+    [
+      "size",
+      "p",
+      ""
+    ],
+    [
+      "received_at",
+      "p",
+      ""
+    ],
+    [
+      "thread_id",
+      "p",
+      ""
+    ],
+    [
+      "keywords",
+      "x",
+      ""
+    ],
+    [
+      "parsed",
+      "x",
+      ""
+    ],
+    [
+      "cohort",
+      "x",
+      ""
+    ]
+  ],
+  "compactReference": {
+    "cohorts": [
+      {
+        "cohort": "attachment",
+        "jsonbValueBytes": 25856,
+        "rows": 128,
+        "storedParsedBytes": 28672
+      },
+      {
+        "cohort": "compressible",
+        "jsonbValueBytes": 58752,
+        "rows": 128,
+        "storedParsedBytes": 61440
+      },
+      {
+        "cohort": "empty",
+        "jsonbValueBytes": 25984,
+        "rows": 128,
+        "storedParsedBytes": 28672
+      },
+      {
+        "cohort": "many_parts",
+        "jsonbValueBytes": 25856,
+        "rows": 128,
+        "storedParsedBytes": 28672
+      },
+      {
+        "cohort": "short",
+        "jsonbValueBytes": 28672,
+        "rows": 128,
+        "storedParsedBytes": 31744
+      },
+      {
+        "cohort": "varied_utf8",
+        "jsonbValueBytes": 121728,
+        "rows": 128,
+        "storedParsedBytes": 124416
+      }
+    ],
+    "heapBytes": 458752,
+    "indexBytes": 221184,
+    "toastTotalBytes": 8192,
+    "totalBytes": 712704
+  },
+  "compression": "pglz",
+  "emptyApplyMs": 3.694083,
+  "legacy": {
+    "cohorts": [
+      {
+        "cohort": "attachment",
+        "jsonbValueBytes": 48512,
+        "rows": 128,
+        "storedParsedBytes": 55424
+      },
+      {
+        "cohort": "compressible",
+        "jsonbValueBytes": 8475776,
+        "rows": 128,
+        "storedParsedBytes": 147200
+      },
+      {
+        "cohort": "empty",
+        "jsonbValueBytes": 54400,
+        "rows": 128,
+        "storedParsedBytes": 62464
+      },
+      {
+        "cohort": "many_parts",
+        "jsonbValueBytes": 1542528,
+        "rows": 128,
+        "storedParsedBytes": 162176
+      },
+      {
+        "cohort": "short",
+        "jsonbValueBytes": 59520,
+        "rows": 128,
+        "storedParsedBytes": 67584
+      },
+      {
+        "cohort": "varied_utf8",
+        "jsonbValueBytes": 8538624,
+        "rows": 128,
+        "storedParsedBytes": 8545792
+      }
+    ],
+    "heapBytes": 679936,
+    "indexBytes": 221184,
+    "toastTotalBytes": 9052160,
+    "totalBytes": 9977856
+  },
+  "policy": "omit-body-cache-v1",
+  "postgres": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "profiledFirst100BatchPlan": [
+    {
+      "Execution Time": 4.098,
+      "Plan": {
+        "Actual Loops": 1,
+        "Actual Rows": 1.0,
+        "Actual Startup Time": 4.055,
+        "Actual Total Time": 4.056,
+        "Async Capable": false,
+        "Disabled": false,
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Node Type": "Aggregate",
+        "Parallel Aware": false,
+        "Partial Mode": "Simple",
+        "Plan Rows": 1,
+        "Plan Width": 24,
+        "Plans": [
+          {
+            "Actual Loops": 1,
+            "Actual Rows": 100.0,
+            "Actual Startup Time": 0.044,
+            "Actual Total Time": 1.633,
+            "Async Capable": false,
+            "Disabled": false,
+            "Local Dirtied Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Written Blocks": 0,
+            "Node Type": "Limit",
+            "Parallel Aware": false,
+            "Parent Relationship": "InitPlan",
+            "Plan Rows": 100,
+            "Plan Width": 115,
+            "Plans": [
+              {
+                "Actual Loops": 1,
+                "Actual Rows": 100.0,
+                "Actual Startup Time": 0.043,
+                "Actual Total Time": 1.626,
+                "Async Capable": false,
+                "Disabled": false,
+                "Local Dirtied Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Written Blocks": 0,
+                "Node Type": "LockRows",
+                "Parallel Aware": false,
+                "Parent Relationship": "Outer",
+                "Plan Rows": 388,
+                "Plan Width": 115,
+                "Plans": [
+                  {
+                    "Actual Loops": 1,
+                    "Actual Rows": 100.0,
+                    "Actual Startup Time": 0.037,
+                    "Actual Total Time": 1.589,
+                    "Alias": "engine_emails",
+                    "Async Capable": false,
+                    "Disabled": false,
+                    "Filter": "((parsed ?| '{bodyValues,textBody,htmlBody,attachments}'::text[]) AND (account_id = 'SCOPED_ACCOUNT'::uuid))",
+                    "Index Name": "engine_emails_pkey",
+                    "Index Searches": 1,
+                    "Local Dirtied Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Node Type": "Index Scan",
+                    "Parallel Aware": false,
+                    "Parent Relationship": "Outer",
+                    "Plan Rows": 388,
+                    "Plan Width": 115,
+                    "Relation Name": "engine_emails",
+                    "Rows Removed by Filter": 0,
+                    "Scan Direction": "Forward",
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Hit Blocks": 605,
+                    "Shared Read Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Startup Cost": 0.28,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Total Cost": 369.35,
+                    "WAL Buffers Full": 0,
+                    "WAL Bytes": 0,
+                    "WAL FPI": 0,
+                    "WAL Records": 0
+                  }
+                ],
+                "Shared Dirtied Blocks": 0,
+                "Shared Hit Blocks": 705,
+                "Shared Read Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Startup Cost": 0.28,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Total Cost": 373.23,
+                "WAL Buffers Full": 0,
+                "WAL Bytes": 5400,
+                "WAL FPI": 0,
+                "WAL Records": 100
+              }
+            ],
+            "Shared Dirtied Blocks": 0,
+            "Shared Hit Blocks": 705,
+            "Shared Read Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Startup Cost": 0.28,
+            "Subplan Name": "CTE batch",
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Total Cost": 96.4,
+            "WAL Buffers Full": 0,
+            "WAL Bytes": 5400,
+            "WAL FPI": 0,
+            "WAL Records": 100
+          },
+          {
+            "Actual Loops": 1,
+            "Actual Rows": 100.0,
+            "Actual Startup Time": 1.922,
+            "Actual Total Time": 4.026,
+            "Alias": "e",
+            "Async Capable": false,
+            "Disabled": false,
+            "Local Dirtied Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Written Blocks": 0,
+            "Node Type": "ModifyTable",
+            "Operation": "Update",
+            "Parallel Aware": false,
+            "Parent Relationship": "InitPlan",
+            "Plan Rows": 17,
+            "Plan Width": 142,
+            "Plans": [
+              {
+                "Actual Loops": 1,
+                "Actual Rows": 100.0,
+                "Actual Startup Time": 1.716,
+                "Actual Total Time": 2.277,
+                "Async Capable": false,
+                "Disabled": false,
+                "Hash Cond": "((e.id = b.id) AND (e.account_id = b.account_id) AND (e.blob_hash = b.blob_hash) AND (e.size = b.size))",
+                "Inner Unique": false,
+                "Join Type": "Inner",
+                "Local Dirtied Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Written Blocks": 0,
+                "Node Type": "Hash Join",
+                "Parallel Aware": false,
+                "Parent Relationship": "Outer",
+                "Plan Rows": 17,
+                "Plan Width": 142,
+                "Plans": [
+                  {
+                    "Actual Loops": 1,
+                    "Actual Rows": 768.0,
+                    "Actual Startup Time": 0.003,
+                    "Actual Total Time": 0.091,
+                    "Alias": "e",
+                    "Async Capable": false,
+                    "Disabled": false,
+                    "Local Dirtied Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Node Type": "Seq Scan",
+                    "Parallel Aware": false,
+                    "Parent Relationship": "Outer",
+                    "Plan Rows": 768,
+                    "Plan Width": 758,
+                    "Relation Name": "engine_emails",
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Hit Blocks": 81,
+                    "Shared Read Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Startup Cost": 0.0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Total Cost": 88.68,
+                    "WAL Buffers Full": 0,
+                    "WAL Bytes": 0,
+                    "WAL FPI": 0,
+                    "WAL Records": 0
+                  },
+                  {
+                    "Actual Loops": 1,
+                    "Actual Rows": 100.0,
+                    "Actual Startup Time": 1.695,
+                    "Actual Total Time": 1.695,
+                    "Async Capable": false,
+                    "Disabled": false,
+                    "Hash Batches": 1,
+                    "Hash Buckets": 1024,
+                    "Local Dirtied Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Node Type": "Hash",
+                    "Original Hash Batches": 1,
+                    "Original Hash Buckets": 1024,
+                    "Parallel Aware": false,
+                    "Parent Relationship": "Inner",
+                    "Peak Memory Usage": 37,
+                    "Plan Rows": 100,
+                    "Plan Width": 176,
+                    "Plans": [
+                      {
+                        "Actual Loops": 1,
+                        "Actual Rows": 100.0,
+                        "Actual Startup Time": 0.048,
+                        "Actual Total Time": 1.672,
+                        "Alias": "b",
+                        "Async Capable": false,
+                        "CTE Name": "batch",
+                        "Disabled": false,
+                        "Local Dirtied Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Maximum Storage": 31,
+                        "Node Type": "CTE Scan",
+                        "Parallel Aware": false,
+                        "Parent Relationship": "Outer",
+                        "Plan Rows": 100,
+                        "Plan Width": 176,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Hit Blocks": 705,
+                        "Shared Read Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Startup Cost": 0.0,
+                        "Storage": "Memory",
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Total Cost": 2.0,
+                        "WAL Buffers Full": 0,
+                        "WAL Bytes": 5400,
+                        "WAL FPI": 0,
+                        "WAL Records": 100
+                      }
+                    ],
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Hit Blocks": 705,
+                    "Shared Read Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Startup Cost": 2.0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Total Cost": 2.0,
+                    "WAL Buffers Full": 0,
+                    "WAL Bytes": 5400,
+                    "WAL FPI": 0,
+                    "WAL Records": 100
+                  }
+                ],
+                "Shared Dirtied Blocks": 0,
+                "Shared Hit Blocks": 1039,
+                "Shared Read Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Startup Cost": 4.0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Total Cost": 104.41,
+                "WAL Buffers Full": 0,
+                "WAL Bytes": 5400,
+                "WAL FPI": 0,
+                "WAL Records": 100
+              }
+            ],
+            "Relation Name": "engine_emails",
+            "Shared Dirtied Blocks": 6,
+            "Shared Hit Blocks": 3458,
+            "Shared Read Blocks": 0,
+            "Shared Written Blocks": 6,
+            "Startup Cost": 4.0,
+            "Subplan Name": "CTE changed",
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Total Cost": 104.41,
+            "WAL Buffers Full": 0,
+            "WAL Bytes": 146896,
+            "WAL FPI": 0,
+            "WAL Records": 1383
+          },
+          {
+            "Actual Loops": 1,
+            "Actual Rows": 100.0,
+            "Actual Startup Time": 1.923,
+            "Actual Total Time": 4.043,
+            "Alias": "changed",
+            "Async Capable": false,
+            "CTE Name": "changed",
+            "Disabled": false,
+            "Local Dirtied Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Written Blocks": 0,
+            "Maximum Storage": 20,
+            "Node Type": "CTE Scan",
+            "Parallel Aware": false,
+            "Parent Relationship": "Outer",
+            "Plan Rows": 17,
+            "Plan Width": 8,
+            "Shared Dirtied Blocks": 6,
+            "Shared Hit Blocks": 3458,
+            "Shared Read Blocks": 0,
+            "Shared Written Blocks": 6,
+            "Startup Cost": 0.0,
+            "Storage": "Memory",
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Total Cost": 0.34,
+            "WAL Buffers Full": 0,
+            "WAL Bytes": 146896,
+            "WAL FPI": 0,
+            "WAL Records": 1383
+          }
+        ],
+        "Shared Dirtied Blocks": 6,
+        "Shared Hit Blocks": 3458,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 6,
+        "Startup Cost": 201.28,
+        "Strategy": "Plain",
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Total Cost": 201.29,
+        "WAL Buffers Full": 0,
+        "WAL Bytes": 146896,
+        "WAL FPI": 0,
+        "WAL Records": 1383
+      },
+      "Planning": {
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Hit Blocks": 87,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.223,
+      "Triggers": [
+        {
+          "Calls": 100,
+          "Relation": "engine_emails",
+          "Time": 0.286,
+          "Trigger Name": "engine_emails_omit_body_cache_v1"
+        }
+      ]
+    }
+  ],
+  "remainingPlanAfter": [
+    {
+      "Execution Time": 0.159,
+      "Plan": {
+        "Actual Loops": 1,
+        "Actual Rows": 1.0,
+        "Actual Startup Time": 0.154,
+        "Actual Total Time": 0.154,
+        "Async Capable": false,
+        "Disabled": false,
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Node Type": "Aggregate",
+        "Parallel Aware": false,
+        "Partial Mode": "Simple",
+        "Plan Rows": 1,
+        "Plan Width": 8,
+        "Plans": [
+          {
+            "Actual Loops": 1,
+            "Actual Rows": 0.0,
+            "Actual Startup Time": 0.153,
+            "Actual Total Time": 0.153,
+            "Alias": "engine_emails",
+            "Async Capable": false,
+            "Disabled": false,
+            "Filter": "((parsed ?| '{bodyValues,textBody,htmlBody,attachments}'::text[]) AND (account_id = 'SCOPED_ACCOUNT'::uuid))",
+            "Local Dirtied Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Written Blocks": 0,
+            "Node Type": "Seq Scan",
+            "Parallel Aware": false,
+            "Parent Relationship": "Outer",
+            "Plan Rows": 488,
+            "Plan Width": 0,
+            "Relation Name": "engine_emails",
+            "Rows Removed by Filter": 768,
+            "Shared Dirtied Blocks": 0,
+            "Shared Hit Blocks": 102,
+            "Shared Read Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Startup Cost": 0.0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Total Cost": 116.5,
+            "WAL Buffers Full": 0,
+            "WAL Bytes": 122,
+            "WAL FPI": 0,
+            "WAL Records": 2
+          }
+        ],
+        "Shared Dirtied Blocks": 0,
+        "Shared Hit Blocks": 102,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Startup Cost": 117.72,
+        "Strategy": "Plain",
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Total Cost": 117.73,
+        "WAL Buffers Full": 0,
+        "WAL Bytes": 122,
+        "WAL FPI": 0,
+        "WAL Records": 2
+      },
+      "Planning": {
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.029,
+      "Triggers": []
+    }
+  ],
+  "remainingPlanBefore": [
+    {
+      "Execution Time": 3.904,
+      "Plan": {
+        "Actual Loops": 1,
+        "Actual Rows": 1.0,
+        "Actual Startup Time": 3.891,
+        "Actual Total Time": 3.891,
+        "Async Capable": false,
+        "Disabled": false,
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Node Type": "Aggregate",
+        "Parallel Aware": false,
+        "Partial Mode": "Simple",
+        "Plan Rows": 1,
+        "Plan Width": 8,
+        "Plans": [
+          {
+            "Actual Loops": 1,
+            "Actual Rows": 768.0,
+            "Actual Startup Time": 0.008,
+            "Actual Total Time": 3.834,
+            "Alias": "engine_emails",
+            "Async Capable": false,
+            "Disabled": false,
+            "Filter": "((parsed ?| '{bodyValues,textBody,htmlBody,attachments}'::text[]) AND (account_id = 'SCOPED_ACCOUNT'::uuid))",
+            "Local Dirtied Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Written Blocks": 0,
+            "Node Type": "Seq Scan",
+            "Parallel Aware": false,
+            "Parent Relationship": "Outer",
+            "Plan Rows": 388,
+            "Plan Width": 0,
+            "Relation Name": "engine_emails",
+            "Rows Removed by Filter": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Hit Blocks": 1512,
+            "Shared Read Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Startup Cost": 0.0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Total Cost": 92.52,
+            "WAL Buffers Full": 0,
+            "WAL Bytes": 0,
+            "WAL FPI": 0,
+            "WAL Records": 0
+          }
+        ],
+        "Shared Dirtied Blocks": 0,
+        "Shared Hit Blocks": 1512,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Startup Cost": 93.49,
+        "Strategy": "Plain",
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Total Cost": 93.5,
+        "WAL Buffers Full": 0,
+        "WAL Bytes": 0,
+        "WAL FPI": 0,
+        "WAL Records": 0
+      },
+      "Planning": {
+        "Local Dirtied Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Written Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Hit Blocks": 46,
+        "Shared Read Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.141,
+      "Triggers": []
+    }
+  ],
+  "rewrittenAfterOrdinaryVacuum": {
+    "heapBytes": 835584,
+    "totalBytes": 1228800
+  },
+  "rewrittenBeforeVacuum": {
+    "heapBytes": 835584,
+    "totalBytes": 10141696
+  },
+  "rowsPerCohort": 128,
+  "rustParametersPerMessage": [
+    {
+      "cohort": "short",
+      "rustJsonParameterBytesAfter": 198,
+      "rustJsonParameterBytesBefore": 416
+    },
+    {
+      "cohort": "compressible",
+      "rustJsonParameterBytesAfter": 433,
+      "rustJsonParameterBytesBefore": 66168
+    },
+    {
+      "cohort": "varied_utf8",
+      "rustJsonParameterBytesAfter": 925,
+      "rustJsonParameterBytesBefore": 66659
+    },
+    {
+      "cohort": "attachment",
+      "rustJsonParameterBytesAfter": 176,
+      "rustJsonParameterBytesBefore": 336
+    },
+    {
+      "cohort": "empty",
+      "rustJsonParameterBytesAfter": 177,
+      "rustJsonParameterBytesBefore": 376
+    },
+    {
+      "cohort": "many_parts",
+      "rustJsonParameterBytesAfter": 176,
+      "rustJsonParameterBytesBefore": 11018
+    }
+  ],
+  "measurementKind": "Controlled disposable PostgreSQL database; no existing service data or objects",
+  "planRedactions": [
+    "Exact synthetic account UUID replaced with SCOPED_ACCOUNT in EXPLAIN filter values"
+  ],
+  "limits": [
+    "Six body-heavy synthetic cohorts, warm local database; not production ratios, scale, throughput or SLA evidence",
+    "No index change selected; remaining-count scan can dominate on large accounts",
+    "Profiled initial100 CTE is distinct from timed protected operator calls",
+    "Ordinary VACUUM only in disposable database; no immediate file-shrink promise"
+  ]
+}

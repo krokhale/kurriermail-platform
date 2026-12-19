@@ -94,3 +94,14 @@ explicit root and MIME-node Get/Parse selectors with shared work limits. The
 engine review and actual SDK/S3 qualification also pass. All prior provider jobs,
 bytes and states survive the record-preserving upgrades and no-send readback.
 Legacy convenience-cache equivalence remains a separate standard Mail gate.
+
+The [body-cache footprint contract](body-cache-footprint-contract.md) defines the
+next agreed storage-only policy and explicitly scoped operator compaction. Its
+[read-only baseline measurements](evidence-cache-footprint-baseline-2026-12-19.json)
+separate JSONB value transfer from physical TOAST savings. Implementation and
+qualification are pending; no existing data is compacted by the contract.
+
+[Metadata body-cache policy and operator maintenance](body-cache-maintenance.md)
+remove four unused persisted body fields without changing canonical bytes or
+header semantics. The new-write fence is additive; existing-row compaction is
+explicitly scoped, bounded and separately qualified.

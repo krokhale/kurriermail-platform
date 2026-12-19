@@ -107,3 +107,11 @@ group boundaries; the original failures remain attributed. Current source access
 unchanged cache/state/bytes and all seven prior SES outcomes are verified with no
 new sends. Convenience-cache version/rebuild/query/state semantics, full bodies,
 MIME creation/search and the remaining standard Mail gates stay in the matrix.
+
+The [body-cache policy](body-cache-qualification.md) omits four derived body fields
+from hosted persistence while preserving canonical MIME, preview/attachment flags,
+header conveniences, IDs and change states. Independent review and actual phased
+SDK/S3 qualification pass; operator compaction touches only the two newly prepared
+synthetic scopes, with all prior provider proofs unchanged and no sends. This is
+a storage policy, not canonical convenience-cache reconstruction or a new Mail
+capability. It adds no product/SDK maintenance endpoint.

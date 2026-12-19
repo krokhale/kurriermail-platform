@@ -185,7 +185,7 @@ impl Kernel {
         &self,
         tx: &mut Tx<'_>,
         account: Uuid,
-        value: NewEmail,
+        mut value: NewEmail,
     ) -> ApiResult<Uuid> {
         let thread = self
             .assign_thread(tx, account, &value.parsed, value.thread)
@@ -197,6 +197,7 @@ impl Kernel {
         .bind(thread)
         .fetch_one(&mut **tx)
         .await?;
+        super::body_cache::omit(&mut value.parsed);
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,now(),$5,$6,$7)").bind(value.id).bind(account).bind(value.hash).bind(value.size).bind(thread).bind(value.keywords).bind(value.parsed).execute(&mut **tx).await?;
         let mut changes = vec![
             ("Email", value.id, "created"),

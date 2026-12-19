@@ -19,17 +19,15 @@ qualify persistent-volume failure or production disaster recovery. Existing
 filesystem/S3 blob interfaces are reusable, but selecting a production store and
 moving backend identity require an explicit data migration/recovery plan.
 
-PostgreSQL currently also stores a derived MIME projection in engine_emails.parsed,
-including up to65,536 decoded UTF-8 body bytes per logical Email, in addition to
-header/part metadata. Canonical raw MIME and attachment payloads remain in the
-blob store, but the body cache can materially grow metadata storage. Copies in
-different accounts have separate projections; shared users of one account share
-the same Email row. Measure representative row/index sizes and read workloads
-before claiming storage-scale readiness. The MIME preview now derives requested body views on demand, but it does not remove
-the existing persisted projection. Removing that cache or using an external derived
-cache remains a separate capacity decision. The current
-blob interface buffers bounded objects (maximum16MiB with concurrency gates);
-streaming storage/attachment interfaces remain part of the target architecture.
+The [metadata body-cache policy](body-cache-maintenance.md) removes four unused
+body/part keys from new PostgreSQL Email metadata while retaining preview,
+attachment boolean and existing header conveniences. Its additive write fence
+does not rewrite old rows; explicit one-account compaction has its own bounded
+operator command and qualification. Selected body/MIME reads derive from the
+canonical blob. The synthetic TOAST/transfer benchmark distinguishes compressed
+values, allocated relation size and SQL payload; it is not storage-scale evidence.
+Streaming (objects still buffer up to16MiB), representative capacity, canonical
+convenience-cache normalization and operational rollout remain separate gates.
 
 An internal hosted pilot needs one coherent configured runtime: paid workspace
 provisioning, explicit account assignments, verified users, actual receive/read/
@@ -98,3 +96,10 @@ job statuses, canonical hashes and the original browser thread with zero sends.
 No frontend or native-client qualification is added. Legacy convenience-cache
 versioning/reconstruction, query/state reconciliation, full-body semantics and
 other standard Mail gates remain separate work.
+
+The body-cache policy has independent source/PG/CLI review and an actual SDK/S3
+before/after qualification. The additive isolated-development upgrade preserved
+all preexisting rows/history; only two newly prepared test account scopes were
+compacted. Fresh writers leave no eligible rows, and a no-send readback preserves
+all seven prior provider proofs. Existing product accounts/production compaction
+and capacity rollout remain unselected; see the owning evidence.

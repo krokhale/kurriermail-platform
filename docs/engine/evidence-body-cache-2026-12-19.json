@@ -1,0 +1,155 @@
+{
+  "date": "2026-12-19",
+  "phase": "Qualified scoped development storage policy; no production deployment",
+  "base": "3d81248ea97d6056690a589a2ef4f74dcae5c8da",
+  "contractCommit": "b74b930b705d99b33d24a2ae6b2b7fd9bb922ad1",
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7860867733",
+  "policy": "omit-body-cache-v1",
+  "schema": 8,
+  "scope": "Four-key omission at both hosted Email insert paths, additive no-rewrite SQL write fence, explicitly scoped metadata-only operator CLI",
+  "validation": {
+    "rustPassed": 65,
+    "rustSeconds": 2.16,
+    "ordinaryLibraryIgnored": {
+      "providerPostgres": 4,
+      "copyPostgres": 5,
+      "explicitCacheBenchmark": 1
+    },
+    "cachePostgresPassed": 1,
+    "cachePostgresSeconds": 8.45,
+    "benchmarkPassed": 1,
+    "benchmarkSeconds": 1.56,
+    "existingPostgresPassed": 2,
+    "existingPostgresSeconds": 3.51,
+    "httpPassed": 96,
+    "httpSeconds": 87.068,
+    "verifiedTlsPassed": 96,
+    "verifiedTlsSeconds": 92.667,
+    "clippyAllTargetsWarningsDenied": true,
+    "formatAndBuildPassed": true
+  },
+  "evidenceReuse": [
+    "HTTP/TLS and existing2PG runs precede final parent-first SHARE ownership-lock refinement only in operator scope lookup; HTTP API, insertion helpers, migration, underlying storage and protocol/dependency source unchanged. Final operator PG journey, benchmark, format, Clippy,65Rust and build rerun after that refinement."
+  ],
+  "scenarios": [
+    "Exact four top-level keys only, preserve nested/unknown values and idempotence",
+    "Schema7 actual CLI preview read-only, absent fence; apply unsupported with unchanged rows/migration history",
+    "Schema8 upgrade preserves preexisting Email rows; enabled exact fence validation, disabled fence rejects",
+    "Actual default Get and account change states equal before/after compaction",
+    "Limits, wrong tenant/application, missing/disabled fence and empty/idempotent apply",
+    "Locked eligible rows yield zero/more, not false complete; successive bounded batches finish",
+    "Whole-batch error/5s statement-timeout rollback;1s DDL-lock timeout",
+    "Concurrent source deletion/replacement, keyword update and two live apply callers preserve data and truthful remaining count",
+    "Rust import and legacy-source copy omit fields even with trigger deliberately disabled in disposable database",
+    "Compatible direct SQL inserts fenced; SQLNULL/JSONNULL/nonobject constraints unchanged",
+    "Actual CLI success/rejected/failed safe events and one JSON receipt, missing Auth/object/provider config unused",
+    "Six128-row paired synthetic cohorts with storage/transfer/TOAST, protected apply timing and before/after remaining scan plans/WAL"
+  ],
+  "measurements": "evidence-cache-benchmark-2026-12-19.json",
+  "sourceSha256": {
+    "apps/engine/src/hosted/body_cache.rs": "9973147473efcb805c67ef3014ebe45ddb8f5429a0808088fb955f3e98e98662",
+    "apps/engine/src/hosted/body_cache_bench.rs": "e917b020923b75bd503e25d6140ed19cf121325363cbf9e9f460bd78a1d97125",
+    "apps/engine/src/hosted/compose.rs": "208ba28749f67a3ae64369808b59d701b4b9cc41634fd67e2a39ff632fa23fd8",
+    "apps/engine/src/hosted/mail.rs": "4ca3a5dc462cb63c3e5d748907ce31aaf039c2f4575fd8d797a51b83cf29205e",
+    "apps/engine/src/hosted/mod.rs": "e1a166deb7d116ee73f9b57a47cce56b818495489038f9a11dba6d258e5a9ace",
+    "apps/engine/src/hosted/runtime.rs": "aa570139c45b761d6b84443756b7dbd85a844ebd1f379dadea2ccfa193102577",
+    "apps/engine/src/main.rs": "4dbb21164aebf7ec15b55a4a106d4af04b46be0fb3975426e47f78a0328b4de6",
+    "apps/engine/migrations/0008_body_cache_policy.sql": "b8e16ae5aacaed3a1eb6a866687ac6531c79bb8a348c27c7362580ac91366749",
+    "apps/engine/tests/hosted_cache_pg.rs": "6beb1e720840381227a22631dce45eda142080125a3923b8773f15b9490a272a",
+    "apps/engine/tests/hosted.py": "4a3de293f039fedeb0985dfaadb471b76682e35075e1284dbd93e654f59626d9",
+    "apps/engine/tests/hosted_pg.rs": "362793cb3f80a1ca477d7553b050b3486f38eb4a240008ea1c65b1de8d3b221d"
+  },
+  "logSha256": {
+    "cache-pg-behavior-scoped.log": "33c6563b3f4e0c3f64940a0371fbc525eece51ea440000b066918b46d3a680a0",
+    "cache-benchmark-final.log": "65e25114ed3ba5aa1b8f37c3e0c6d86ad1ab627488fedcc3f4ef1bea18b0d071",
+    "cache-final-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cache-final-clippy.log": "45e63f1c58d3922228b87586a7dcbd414e22ba7daddf6bf5957d4bdc75d27d7e",
+    "cache-final-rust.log": "b747d06bc92ef8178150a6de7c82e137ddf20ba3de486f676449a625ceee45f0",
+    "cache-final-build.log": "d7dae192715495fa89ccbe279af3efb9792c1dae1768228e369035e68a1df673",
+    "cache-policy-http.log": "a84d74dde59246891d5c7a6e3052309f656e330348aba747f226331e24f2f0b9",
+    "cache-policy-tls.log": "b1a29aebe5300271133abe066c01726cf5e950dce01758ea8c7958712b1cf174",
+    "cache-existing-pg.log": "7398846b0ba9f562252c575cbc05954167e06ddaa1441b5abaf258a0cfeac6a3"
+  },
+  "limits": [
+    "No compaction of preexisting product accounts or production; no storage retarget, new provider resources or sends",
+    "No canonical convenience-cache normalization/version reconstruction, standardMail/external-client/nativePG/streaming or production-scale claim"
+  ],
+  "setupCorrections": [
+    "Initial direct-kernel copy test used SDK mutationId instead of kurrierClientMutationId; corrected test setup, unchanged engine contract",
+    "First synthetic benchmark bootstrap omitted mandatory active flags; corrected fixture and reran in new disposable database"
+  ],
+  "runtimeCommit": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+  "independentReview": {
+    "url": "https://github.com/krokhale/kurriermail-platform/pull/22#pullrequestreview-6421710059",
+    "reviewedCommit": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "result": "No confirmed finding",
+    "checks": {
+      "rustPassed": 65,
+      "rustSeconds": 2.17,
+      "httpPassed": 96,
+      "httpSeconds": 84.904,
+      "explicitCachePostgresPassed": 1,
+      "explicitCachePostgresSeconds": 8.29,
+      "additionalCliProbesPassed": 2,
+      "additionalCliProbesSeconds": 3.752,
+      "benchmarkPassed": 1,
+      "benchmarkSeconds": 1.74,
+      "formatBuildClippyWarningsDenied": true
+    },
+    "limits": "Independent verified-TLS/provider/native-client run not claimed; author transport evidence remains attributed"
+  },
+  "sdkQualification": {
+    "owner": "application lead; unchanged reviewed27d test and existing SDKruntime83c",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/b17b2e408f4a8e36dc643a736cfeec2d9d313d88/docs/evidence/body-cache-integration.json",
+    "prepareSeconds": 13.204350833,
+    "verifySeconds": 11.985782542,
+    "scenarios": [
+      "Exact default/full/summary/header/parse/reply/query/thread/mailbox snapshots and Email/Thread/Mailbox states",
+      "Raw, decoded binary and nested d1 hashes; large body and unreadable MIME/raw recovery",
+      "Frozen draft/copy mutation replays; fresh replacement/import/copy full body reads",
+      "Current grants and synthetic tenant deactivation"
+    ],
+    "priorProviderRecords": 7,
+    "priorProviderRecordsHashesThreadsOutcomesEqualPreviousHeaderBaseline": true,
+    "newSends": 0
+  },
+  "developmentUpgrade": {
+    "engine": "db5a6cf",
+    "schemaBefore": 7,
+    "schemaAfter": 8,
+    "allPreexistingRowsAndMigration1To7ChecksumsEqual": true,
+    "onlyNewMigration": 8,
+    "otherEngineAndFrontendsUnchanged": true,
+    "operatorScopes": "Only two newly prepared synthetic qualification accounts",
+    "applyLimit": 100,
+    "applyCalls": 2,
+    "changedRows": [
+      5,
+      2
+    ],
+    "jsonbValueBytesBefore": [
+      73726,
+      1344
+    ],
+    "jsonbValueBytesAfter": [
+      2265,
+      666
+    ],
+    "allRemainingZero": true,
+    "postVerifyInactivePreviews": {
+      "count": 2,
+      "writeFenceActive": true,
+      "eligibleRows": [
+        0,
+        0
+      ],
+      "newApplyCalls": 0
+    }
+  },
+  "privatePreservationReceiptSha256": {
+    "cache-upgrade-preservation.json": "81bf64f37744786716b55716d37ede833d3e25bbcf1ccda3392c875eb2f92817",
+    "cache-before-upgrade-previews.json": "b6c5096ffb1b47bd7d8071d070879798e7da4514845ba24b0fa6ece5b294af3b",
+    "cache-after-upgrade-previews.json": "29f79305ce00d77b5aecb143aa67139ea9bcb9b30f79b77075fd96ad4cd1f8fe",
+    "cache-final-inactive-previews.json": "92fee0388d27d88ba3dce8962edf7332019f0ca9cb334df8b2e978788a77a669"
+  }
+}
