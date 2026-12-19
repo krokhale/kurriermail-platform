@@ -157,3 +157,13 @@ with no automatic splitting or retries. Independent engine checks and an actual
 SDK/S3 read journey pass; all seven earlier SES proofs remain unchanged without
 new sends. Identity's total-authorized cap, the body-preview cap and represented
 JSON-number precision remain explicit preview limits.
+
+The [mailbox query checkpoint](mailbox-query-sdk.md) completes the existing folder
+query path with bounded filters, independent hierarchy rules and stable windows.
+The SDK exposes query envelopes and a single-request query/Get page without
+automatic pagination or an atomic-snapshot claim. Independent source/runtime
+checks and the actual105-folder SDK/S3 journey pass, including guarded hierarchy
+changes, missing selections, current permissions and unchanged message bytes.
+All seven earlier SES proofs remain equal with zero sends. Constant subscription/
+sort-order values, capacity limits, explicit query resync and the parent creation-
+reference gap remain preview boundaries.

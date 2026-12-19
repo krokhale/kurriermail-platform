@@ -2,9 +2,9 @@
 
 This slice follows the [frozen engine contract](https://github.com/krokhale/kurriermail-platform/blob/7815f4acac484c3344d4ecee4d4078e6c04418a8/docs/engine/mailbox-query-contract-proposal.md),
 [recorded before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7864673048).
-It completes typed access to the existing Mailbox/query path. Matching engine
-implementation, independent review and actual qualification are pending; the
-current development runtime does not yet advertise this completed query feature.
+It completes typed access to the existing Mailbox/query path. Assigned independent
+engine/SDK reviews and actual SDK/S3 qualification pass against engine505ac3e.
+See the [source-attributed evidence](evidence/mailbox-query-integration.json).
 
 `queryMailboxes(actor, session, accountId, input)` returns accountId, queryState,
 canCalculateChanges, position, ids and optional total/limit. It accepts the five
@@ -63,12 +63,15 @@ The existing Mailbox DTO and Get projection are shared unchanged with these
 helpers. Owning SDK fixtures cover frozen inputs, capability gates, recursive
 filter bounds, large ID windows, one-batch wiring, missing/shuffled results,
 malformed-success bindings and finite failures without retries. Real-engine,
-S3/provider-preservation and assigned peer gates remain recorded on the draft PR.
+S3/provider-preservation and assigned peer results are recorded in that evidence.
 
 `pnpm test:mailbox-query` is the committed API-only journey for the isolated dev
 engine. It checks discovery before creating folders or uploading mail, then uses
 only a fresh synthetic tenant: two accounts, two principals, 100 custom folders
 and one imported message. It covers pages past the Get-all bound, filter/tree/
 window oracles, unchanged mail bytes/states, guarded rename/reparent/delete and
-current read-only/revoked grants. It finally disables only that tenant. Its source
-and web types are checked; execution waits for the reviewed engine handoff.
+current read-only/revoked grants. It finally disables only that tenant. The unchanged
+committed journey passed in3.190589833s after the reviewed preserving upgrade.
+A separate read-only verifier retained all seven previous SES job outcomes,
+canonical hashes and thread IDs with zero new sends. No broader runtime rollout,
+reconstruction or production qualification is implied.

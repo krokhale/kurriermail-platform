@@ -377,6 +377,8 @@ all seven previous SES proofs preserved and zero new sends.
 ordered query/Get batch over the same folders and permissions. They retain separate
 states and complete missing-ID outcomes, without automatic retries or pagination.
 Preview discovery gates the completed query contract; existing Get and mailbox
-mutation APIs keep their shapes. See the [mailbox query contract and pending
-qualification](../../docs/mailbox-query-sdk.md). Owning SDK fixtures/types are
-checked; matching engine, independent review and actual qualification remain gates.
+mutation APIs keep their shapes. See the [mailbox query contract and
+qualification](../../docs/mailbox-query-sdk.md). All95 owning SDK fixtures, package/
+web types, independent review and actual SDK/S3 qualification pass. The selected
+folder mutations preserve Email/Thread state and raw bytes; seven prior provider
+proofs remain equal with zero new sends.

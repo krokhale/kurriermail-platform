@@ -1,0 +1,124 @@
+{
+  "scope": "Existing Mailbox query completion and typed query/list-page SDK over the same folders, grants and result-reference batch",
+  "revisions": {
+    "baseMain": "2331999eebbe5da5f8ab0c7c85d4ccf4fd13bff5",
+    "sdkRuntime": "c216e51515f98fbf6a0c90e903dad0f5c55cdeda",
+    "actualJourney": "3e4a548c5b7640f502da17fd20bcbdfcf45f7bcf",
+    "engineBaseline": "bce0cbf8a196b07b0a95f6a5cf6d8f0026328f65",
+    "engineRuntime": "505ac3e6785dcd21dd533c1a79e32e33e3512329",
+    "contract": "7815f4acac484c3344d4ecee4d4078e6c04418a8"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/30",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/31",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7864673048",
+  "reviews": {
+    "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/30#pullrequestreview-6422826765",
+    "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/30#pullrequestreview-6422851412",
+    "engineBaseline": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422864565",
+    "engineCleanup": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422886826"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "95 tests pass1079.345791ms, SDK/web and qualifier types pass; format/diff/local links and exact moved Mailbox DTO parity pass; two inherited non-null warnings unchanged"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent runtime and qualifier source",
+      "result": "95 tests1167.600291ms and SDK types/diff; runtimec216 and unchanged-production422-line qualifier3e4 source reviewed with no confirmed finding, no duplicate live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Initial source, runtime and PostgreSQL",
+      "result": "75 Rust2.25s (12 library cases ignored), all112 real HTTP93.425s, explicit PostgreSQL snapshot/growth/Unicode-budget/capacity/current-read probe9.99s, build/fmt/all-target denied Clippy4.69s pass"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Focused single-evaluator cleanup",
+      "result": "75 Rust2.07s (12 ignored),12 affected HTTP7.845s, explicit PG9.66s, build/fmt/denied Clippy3.90s pass; Email predicate/resync byte-identical and SQL/default/window/state preserved; baseline full112 reused for unchanged paths"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Baseline and focused verified TLS",
+      "result": "Full112 HTTP98.492s/112 verifiedTLS107.285s atbce,75Rust/PG9.98s/Clippy pass; focused50512HTTP7.202s/12verifiedTLS7.907s/75Rust/PG9.83s/Clippy pass; separately attributed, overlapping counts not added"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual committed SDK/S3 journey",
+      "result": "Passed3190.589833ms/process3586.286875ms at505; only fresh synthetic tenant finally disabled; no sends/reconstruction"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate prior-provider readonly verification",
+      "result": "Seven prior jobs in2 account-bound batches plus single-status wrappers; complete statuses/canonical hashes/thread IDs equal previous receipt; zero new sends"
+    }
+  ],
+  "behavior": [
+    "Strict method-specific arguments and represented safe-integer policy for Mailbox only; Email query behavior preserved",
+    "Five conditions, bounded Boolean filters, shared Unicode fold and independent iterative tree ordering/filtering",
+    "Same-statement SQL snapshot and conditional8MiB source transfer,64MiB logical text work charged before folded output append,10000 candidate cap; no object I/O or new schema/history",
+    "queryMailboxes retains account/query state/window/uniqueIDs; getMailboxListPage uses one query\u2192Get request and complete found-or-missing partitions with separate states",
+    "One unchanged Mailbox DTO shared with existing Get; no second transport, store or feature registry",
+    "Preview mailboxQuery/resultReferences gates, standard Mail/Core path, safe method errors and no automatic retries/splitting/following pages"
+  ],
+  "actualScenarios": [
+    "Live Session feature/numeric-limit checks before folder/upload;105 folders from5 defaults plus100 custom folders across one fresh shared account, second account for foreign-parent isolation",
+    "Pages past bounded Get-all, optional/default/null/zero limits and totals, complete ID sets and unchanged mailbox query/object state during pure reads",
+    "All five filters, Boolean combinations, literal and Unicode name matching/UUID ties, independent tree flags and excluded-ancestor branch ordering",
+    "Anchors after sort/filter, negative/huge positions, explicit combined arithmetic guard and safe unsupported/resync errors",
+    "Read-only peer and cached-session revoked grant denials, post-ACL owner baseline preserved",
+    "Guarded fresh-scope rename/reparent/empty-delete changes query results; ordered query\u2192delete\u2192Get retains missing selected ID",
+    "One imported message keeps exact raw hash, Email/Thread state and identity through reads/hierarchy writes; other account unchanged; finally only own tenant disabled"
+  ],
+  "upgrade": {
+    "owner": "Engine author",
+    "runtimeBefore": "bd4a8407bc41e371fad92b67a313a15ac4e8b3d7",
+    "runtimeAfter": "505ac3e6785dcd21dd533c1a79e32e33e3512329",
+    "preexistingTables": 32,
+    "preexistingColumns": 247,
+    "allExistingRowsColumnsAndMigrationRecordsEqual": true,
+    "migrationRecords": 9,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "unchangedConfigHashes": 4,
+    "receiptSha256": "6ab340c55663b28891f2e423bf04b99cf472ba2a742c5524bce7ab2fb1516d79"
+  },
+  "sourceSha256": {
+    "packages/engine-client/src/mailboxes.ts": "60ebbb52c73f1981b0001f5a3ad764ab4f4ec95efe54651582da57716eb6f297",
+    "packages/engine-client/src/mail.ts": "7caf33b2ee1e74f02b14bc81c2b449218b2e5acfe5809343963ebacbdd01795c",
+    "packages/engine-client/src/index.ts": "df6c14dbef920dd22eb22e4f579a4d726698b274270e8edf93434ac9a960311b",
+    "packages/engine-client/src/method.ts": "9512b14181d6070d4c1563a0f081ce57788d31385dbddf96c0b672a711639670",
+    "packages/engine-client/src/capabilities.ts": "80cc6eacbb98791f1bab0843745a875c2cb152cab85897a24e5a45991a4d01ae",
+    "packages/engine-client/tests/mailbox-query.test.ts": "43aa5f5c457f0f79ed3e1714ea51b6a683af326efc6f6e8b92873e74f2c34b44",
+    "apps/web/tests/mailbox-query.test.ts": "31a2d0f10f640cdad748bfcdfc009ed4b430dbd8b07d19ecb65e3a6f1b37e4a8",
+    "package.json": "28d14da3dac999c89cf586a66ca18ac39ac6b8b40ddbebc3ce0641460ac657ab",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52"
+  },
+  "privateLogSha256": {
+    "mailbox-query-unit-final.log": "71cb34135cf7655c8dddba5583b129b8dc8d9e0765bd0e5f909b3bf530a9997c",
+    "mailbox-query-types-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mailbox-query-web-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mailbox-query-format-final.log": "202918312d0ad5a8e50ad07524fa8a2486484c85df6a3599f2da246588d43daf",
+    "mailbox-query-journey-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mailbox-query-journey-format.log": "5d1cd1844000edc112c854035721e5f438f6036d4be76425c8d919f65bff7164",
+    "mailbox-query-actual.log": "8346c679fe83324799eaedbb088675e96c7a3a5ca757b6a90e290d787e4cb33f"
+  },
+  "privateProviderReceiptSha256": "89c1aef98b93bbf212f6e451196cfeda3d2331bc2f0aef80f33227619e79287a",
+  "retainedNotes": [
+    "Initial SDK lint caught an implicit-any local and unused test import; both corrected before final checks. First94 unit run passed before a positive boundary test made95.",
+    "Engine initial type-inference/SQL-safe-wrapper compile setup and oversized single-name PG fixture failed; retained, replaced by10000 individually index-safe names without constraint relaxation.",
+    "Independent architecture review requested removal of obsolete Mailbox branches; focused cleanup preserves Email behavior. It was not a reproduced functional P2. Full112 baseline and focused12/PG evidence are kept separate.",
+    "A post-upgrade sandbox ps denial was retried readonly under allowed execution; the preserving restart itself was not repeated."
+  ],
+  "limits": [
+    "Whole-account10000 candidate capacity precedes filtering; source/work caps are bounded-preview policy, not scale/RSS/physical-storage claims",
+    "isSubscribed=true and sortOrder=0 remain explicit projections, without new per-user/order persistence",
+    "Parent creation references remain unsupported in Mailbox filter; raw queryChanges always requires explicit full resync",
+    "Existing represented-number precision and Email query policy remain; no global parser/digest change",
+    "No standard Mail advertisement, external-client authentication, native-PG, UI/browser or production qualification",
+    "Zero new sends, reconstruction, schema/dependency/store/provider resource changes or deployment"
+  ]
+}
