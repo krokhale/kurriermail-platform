@@ -1,0 +1,275 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Isolated Kurriermail development mail storage and SES queues; no production resources.
+Parameters:
+  DevDomain:
+    Type: String
+    Default: engine-dev.kurriermail.com
+    AllowedValues: [engine-dev.kurriermail.com]
+Resources:
+  StoreBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-store'
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
+      Tags:
+        - {Key: Environment, Value: dev}
+        - {Key: Project, Value: kurriermail}
+  StorePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StoreBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt StoreBucket.Arn, !Sub '${StoreBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': false}}
+  ArrivalBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-arrival'
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
+      Tags:
+        - {Key: Environment, Value: dev}
+        - {Key: Project, Value: kurriermail}
+  ReceiptRules:
+    Type: AWS::SES::ReceiptRuleSet
+    Properties:
+      RuleSetName: !Ref AWS::StackName
+  ArrivalPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArrivalBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt ArrivalBucket.Arn, !Sub '${ArrivalBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': false}}
+          - Sid: OnlyOwnedReceiptRule
+            Effect: Allow
+            Principal: {Service: ses.amazonaws.com}
+            Action: s3:PutObject
+            Resource:
+              - !Sub '${ArrivalBucket.Arn}/inbound/*'
+              - !Sub '${ArrivalBucket.Arn}/AMAZON_SES_SETUP_NOTIFICATION'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:receipt-rule-set/${ReceiptRules}:receipt-rule/engine-dev'
+  InboundTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-inbound'
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  FeedbackTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-feedback'
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  InboundTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref InboundTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ses.amazonaws.com}
+            Action: sns:Publish
+            Resource: !Ref InboundTopic
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:receipt-rule-set/${ReceiptRules}:receipt-rule/engine-dev'
+  InboundDeadLetters:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${AWS::StackName}-inbound-dlq'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  FeedbackDeadLetters:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${AWS::StackName}-feedback-dlq'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  InboundQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${AWS::StackName}-inbound'
+      MessageRetentionPeriod: 1209600
+      VisibilityTimeout: 120
+      ReceiveMessageWaitTimeSeconds: 20
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt InboundDeadLetters.Arn
+        maxReceiveCount: 5
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  FeedbackQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${AWS::StackName}-feedback'
+      MessageRetentionPeriod: 1209600
+      VisibilityTimeout: 120
+      ReceiveMessageWaitTimeSeconds: 20
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt FeedbackDeadLetters.Arn
+        maxReceiveCount: 5
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  InboundQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref InboundQueue]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: sns.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt InboundQueue.Arn
+            Condition:
+              ArnEquals: {'aws:SourceArn': !Ref InboundTopic}
+              StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}
+  FeedbackQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref FeedbackQueue]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: sns.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt FeedbackQueue.Arn
+            Condition:
+              ArnEquals: {'aws:SourceArn': !Ref FeedbackTopic}
+              StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}
+  InboundSubscription:
+    Type: AWS::SNS::Subscription
+    DependsOn: InboundQueuePolicy
+    Properties:
+      TopicArn: !Ref InboundTopic
+      Protocol: sqs
+      Endpoint: !GetAtt InboundQueue.Arn
+      RawMessageDelivery: false
+  FeedbackSubscription:
+    Type: AWS::SNS::Subscription
+    DependsOn: FeedbackQueuePolicy
+    Properties:
+      TopicArn: !Ref FeedbackTopic
+      Protocol: sqs
+      Endpoint: !GetAtt FeedbackQueue.Arn
+      RawMessageDelivery: false
+  ConfigurationSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: !Ref AWS::StackName
+  FeedbackTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref FeedbackTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ses.amazonaws.com}
+            Action: sns:Publish
+            Resource: !Ref FeedbackTopic
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${ConfigurationSet}'
+  FeedbackDestination:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: [FeedbackTopicPolicy, FeedbackSubscription]
+    Properties:
+      ConfigurationSetName: !Ref ConfigurationSet
+      EventDestination:
+        Name: dev-feedback
+        Enabled: true
+        MatchingEventTypes: [send, reject, bounce, complaint, delivery, renderingFailure, deliveryDelay]
+        SnsDestination: {TopicARN: !Ref FeedbackTopic}
+  DevIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref DevDomain
+      ConfigurationSetAttributes: {ConfigurationSetName: !Ref ConfigurationSet}
+      DkimAttributes: {SigningEnabled: true}
+      Tags: [{Key: Environment, Value: dev}, {Key: Project, Value: kurriermail}]
+  DevReceipt:
+    Type: AWS::SES::ReceiptRule
+    DependsOn: [ArrivalPolicy, InboundTopicPolicy, InboundSubscription]
+    Properties:
+      RuleSetName: !Ref ReceiptRules
+      Rule:
+        Name: engine-dev
+        Enabled: true
+        ScanEnabled: true
+        TlsPolicy: Require
+        Recipients: [!Ref DevDomain]
+        Actions:
+          - S3Action:
+              BucketName: !Ref ArrivalBucket
+              ObjectKeyPrefix: inbound/
+              TopicArn: !Ref InboundTopic
+Outputs:
+  StoreBucket: {Value: !Ref StoreBucket}
+  ArrivalBucket: {Value: !Ref ArrivalBucket}
+  InboundQueueUrl: {Value: !Ref InboundQueue}
+  FeedbackQueueUrl: {Value: !Ref FeedbackQueue}
+  InboundTopicArn: {Value: !Ref InboundTopic}
+  FeedbackTopicArn: {Value: !Ref FeedbackTopic}
+  ReceiptRuleSet: {Value: !Ref ReceiptRules}
+  ConfigurationSet: {Value: !Ref ConfigurationSet}
+  Domain: {Value: !Ref DevDomain}
+  ReceivingMx: {Value: !Sub '10 inbound-smtp.${AWS::Region}.amazonaws.com'}
+  DkimName1: {Value: !GetAtt DevIdentity.DkimDNSTokenName1}
+  DkimValue1: {Value: !GetAtt DevIdentity.DkimDNSTokenValue1}
+  DkimName2: {Value: !GetAtt DevIdentity.DkimDNSTokenName2}
+  DkimValue2: {Value: !GetAtt DevIdentity.DkimDNSTokenValue2}
+  DkimName3: {Value: !GetAtt DevIdentity.DkimDNSTokenName3}
+  DkimValue3: {Value: !GetAtt DevIdentity.DkimDNSTokenValue3}
