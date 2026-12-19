@@ -169,16 +169,21 @@ test("real SDK mailbox writes preserve hierarchy, guarded partial outcomes and c
       { read: false, modify: false, sendAsAddressIds: [] },
       randomUUID(),
     );
+    const peerBeforeRevokedAttempt = await engine.mail.getMailboxes(
+      bob.actor,
+      peerSession,
+      account,
+    );
     await assert.rejects(
       engine.mail.setMailboxes(alice.actor, session, account, {
-        ifInState: beforeDenial.state,
+        ifInState: peerBeforeRevokedAttempt.state,
         update: { [archive]: { name: "Revoked" } },
       }),
       (error) =>
         error instanceof EngineError && ["forbidden", "accountNotFound"].includes(error.code),
     );
     const peer = await engine.mail.getMailboxes(bob.actor, peerSession, account);
-    assert.equal(peer.state, beforeDenial.state);
+    assert.deepEqual(peer, peerBeforeRevokedAttempt);
     assert.equal(peer.list.find((folder) => folder.id === archive)?.name, "Archive");
   } finally {
     await engine.management.tenants.upsert(
