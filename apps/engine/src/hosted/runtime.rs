@@ -10,14 +10,17 @@ use tokio_rustls::TlsAcceptor;
 fn config(name: &str) -> ApiResult<String> {
     env::var(name).map_err(|_| ApiError::invalid())
 }
-pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
+pub(super) fn database_url() -> ApiResult<String> {
     let dbpath = PathBuf::from(config("KURRIER_ENGINE_DATABASE_URL_FILE")?);
     let metadata = fs::symlink_metadata(&dbpath).map_err(|_| ApiError::invalid())?;
     use std::os::unix::fs::PermissionsExt;
     if !metadata.is_file() || metadata.permissions().mode() & 0o077 != 0 {
         return Err(ApiError::invalid());
     }
-    let database = fs::read_to_string(dbpath).map_err(|_| ApiError::invalid())?;
+    fs::read_to_string(dbpath).map_err(|_| ApiError::invalid())
+}
+pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
+    let database = database_url()?;
     let auth_config: AuthConfig = serde_json::from_slice(
         &fs::read(config("KURRIER_ENGINE_AUTH_CONFIG")?).map_err(|_| ApiError::invalid())?,
     )

@@ -1,0 +1,30 @@
+{
+  "rows": 60,
+  "sample": "isolated synthetic hosted development corpus",
+  "serverVersion": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "emailHeapBytes": 131072,
+  "rowsWithPayloadKeys": 60,
+  "storedParsedValueBytes": 57659,
+  "defaultToastCompression": "pglz",
+  "emailTotalRelationBytes": 212992,
+  "jsonbBinaryValueBytesBefore": 51442,
+  "maxJsonbBinaryValueBytesAfter": 812,
+  "maxJsonbBinaryValueBytesBefore": 1164,
+  "jsonbBinaryValueBytesAfterFourKeyRemoval": 32367,
+  "readOnly": true,
+  "runtimeSource": "2c0c8a546b0fc68deb12a98feda852636d45bdd5",
+  "scopeLimit": "Current synthetic sample only; derived counterfactual is binary JSONB value bytes, not physical after-storage measurement.",
+  "date": "2026-12-19",
+  "proposedPolicy": "omit-body-cache-v1",
+  "omittedTopLevelKeys": [
+    "bodyValues",
+    "textBody",
+    "htmlBody",
+    "attachments"
+  ],
+  "method": "Aggregate SELECT in a repeatable-read READ ONLY transaction with a15s statement timeout; no runtime/schema/data mutation",
+  "physicalAfterMeasured": false,
+  "largeBodyCapacityClaim": false,
+  "jsonbBinaryValueReductionBytes": 19075,
+  "jsonbBinaryValueReductionPercent": 37.081
+}

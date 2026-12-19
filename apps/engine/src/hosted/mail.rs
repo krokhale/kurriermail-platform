@@ -606,7 +606,7 @@ impl Kernel {
             upload,
             hash,
             size,
-            metadata,
+            mut metadata,
         } = prepared;
         sqlx::query("SELECT id FROM engine_uploads WHERE id=$1 AND account_id=$2 AND principal_id=$3 AND expires_at>now() FOR SHARE").bind(upload).bind(account).bind(actor.principal).fetch_one(&mut **tx).await?;
         let folders = item.mailbox_ids.keys().copied().collect::<Vec<_>>();
@@ -630,6 +630,7 @@ impl Kernel {
         .fetch_one(&mut **tx)
         .await?;
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
+        super::body_cache::omit(&mut metadata);
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
         let mut changes = vec![
             ("Email", id, "created"),
