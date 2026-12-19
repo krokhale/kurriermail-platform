@@ -1,0 +1,70 @@
+{
+  "scope": "Guarded bulk Email/set SDK over existing update/destroy kernel; no engine, schema, dependency or UI changes",
+  "revisions": {
+    "baseMain": "12b8214c500cb517c4c5892509e7f75fc2017512",
+    "sdkRuntimeAndJourney": "56394826e21afe87d9b393b42af391b872ac93da",
+    "engineRuntime": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "engineDocumentation": "8b619b3b10e78fb6a295e7238599644deb5b596f"
+  },
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7861908127",
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/24",
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning SDK fixtures",
+      "result": "62 passed, 574.029833ms, Node24.22.2; package and web type checks passed"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Scoped formatting and whitespace",
+      "result": "Passed; two pre-existing non-null assertion warnings in untouched index/mail logic were retained"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual synthetic SDK/S3 journey",
+      "result": "1 passed, 2838.189208ms; process3205.74575ms; only exact new tenant disabled finally; zero submissions"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate prior-provider readback journey",
+      "result": "All7 records equal prior mailbox-qualified hashes/threadIDs/delivery statuses; zero sends"
+    }
+  ],
+  "behavior": [
+    "Required frozen nonempty Email state, canonical lowercase UUID account/targets, maximum100 combined updates/destroys",
+    "Whole-map or one-child patches; escaped slash/tilde, true/null leaf semantics, keyword Atom and membership limits; root/child collisions and overlapping targets rejected before transport",
+    "Complete disjoint account-bound per-ID outcomes preserve partial successes and safe errors, stripping server descriptions",
+    "No new capability, creation, automatic retry, refreshed guard or vendor replay UUID; reconciliation required after uncertainty",
+    "Existing single-message helper shares stricter patch validation; raw preview unescaped suffix quirk remains raw-only"
+  ],
+  "actualScenarios": [
+    "Shared Seen and escaped custom keyword visible to readonly peer",
+    "Whole and child folder membership changes preserve logical Email/thread/blob IDs and exact original S3-backed raw bytes",
+    "Valid updates survive separate missing update/delete IDs",
+    "Stale guard and readonly requests preserve peer response and do not delete source",
+    "Mixed update/permanent delete preserves notFound neighbor outcomes and durable deletion tombstones",
+    "Revoked actor fails through previously discovered Session; peer response unchanged across rejected RPC"
+  ],
+  "sourceSha256": {
+    "packages/engine-client/src/messages.ts": "8eddcf5b8b75ce800fa1a1fda016674646993463f440619afb72766319b5c1d0",
+    "packages/engine-client/src/mail.ts": "fb3370782cc3cb7df7ae6074b0ba8e4cc41bc1cbe453bd9fa59b3d8a67382eb3",
+    "packages/engine-client/src/index.ts": "43af60c2d418a5063cfc82a04c0ea34aa712fe755adc2f429648314e7510bded",
+    "packages/engine-client/tests/messages.test.ts": "ad0ffa6e3b30e443f3747b0eac3838990b38056d31f195876b2690322a4fb409",
+    "apps/web/tests/messages.test.ts": "e412b2c2d9e790515db96ea5a4a7c8b445c353b53107c551ddd0e9abb3e1d566",
+    "package.json": "bd5ec6972fc2457b3cb5ec9b5f24c6eb0ea6502fe64a9f9edda1af07d0b4c6a4"
+  },
+  "privateLogSha256": {
+    "message-sdk-unit-final.log": "22d7940dd286dd1146cfaa2d753f2db2a8ec8de6545cc4133e036f8b0da51ca5",
+    "message-sdk-types-final.log": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "message-sdk-web-types.log": "99d7c2179cdd316467c51f37901025a0753453664d741214ba56fc631fa6c0bc",
+    "message-sdk-format.log": "2a42e6802302216c45a71a68750cc87fb11080155e75ca5947cb1e07edb8aa5b",
+    "messages-sdk-integration.log": "deb72f2acd7c1182773efc5937741c354eff47c7391f6fc58ece4e5d1a1695d4"
+  },
+  "privateProviderReceiptSha256": "3326e8889e873bd0caddf285d7bc615e677950572ddb2b404b4bc5840fb844bc",
+  "retainedFailure": "Initial package type check found only heterogeneous object inference in the new fixture; explicit input typing fixed it before final62/type checks. No engine behavior failure.",
+  "limits": [
+    "No full standard Mail, external JMAP credentials, native PostgreSQL client or production qualification",
+    "UI deferred; no new screenshots claimed",
+    "Assigned exact-head peer review and merge readback recorded on the owning PR"
+  ]
+}
