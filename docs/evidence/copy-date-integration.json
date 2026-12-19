@@ -5,14 +5,17 @@
     "sdkRuntime": "e7b7e6c680e22bc2a5bd32b08539fc86b4ade84d",
     "actualJourney": "874b50de15761bfe232eb4000cbcc4df1088556e",
     "engineRuntime": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
-    "contract": "a8e9dd384e1a6a0db5084adfb12f81a49021513b"
+    "contract": "a8e9dd384e1a6a0db5084adfb12f81a49021513b",
+    "engineDocumentation": "9330ed63cf67c4e9e8b0c93bb7d398162566417b"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/36",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/37",
   "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990",
   "reviews": {
     "sdkRuntimeAndFullQualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423800507",
-    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423833158"
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423833158",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423891597",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423871767"
   },
   "checks": [
     {
@@ -97,6 +100,19 @@
     "Import offset/zero-tail/lexical policy remains byte-identical; no shared date abstraction or global parser change",
     "Historical lossy persisted dates are not repaired; replay and exact request fingerprints stay authoritative",
     "Unchanged89f broad paths reuse prior qualification; no full123-case candidate suite claim",
-    "Final engine docs/source-equivalence and engine-first normal-main integration remain PR workflow gates"
-  ]
+    "Engine final source-equivalence and normal main integration are complete; final exact-head SDK lineage/Ready/guarded merge outcomes are recorded in PR36"
+  ],
+  "provenance": {
+    "qualifiedSdkEvidenceCommit": "198af6e1e03f5c2f6022cc50962e33c95deb63ee",
+    "qualifiedSdkArtifactSha256": "dc07e53b3b0581a9a9d472eb4ef4c66420d28c79668519743f77d66c4f2117c1",
+    "engineMainMerge": "beb4576ee819dffc4b26a0b70937f2ff82669717",
+    "engineMainParents": [
+      "a248bb3b946f806b3f92c0539d8d5efa8a4ddb0f",
+      "9330ed63cf67c4e9e8b0c93bb7d398162566417b"
+    ],
+    "engineMainTree": "94e7135bfd64721fa5b0dc8f24a6557d98787593",
+    "normalMainIntegration": "64ea0729383d431d91ceb52eda33156fc420b391",
+    "qualificationRuntimeAndInputsUnchanged": true,
+    "repeatedSuitesRequired": false
+  }
 }

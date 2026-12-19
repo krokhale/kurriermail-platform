@@ -51,5 +51,5 @@ old-binary-written completed/pending receipts across a disposable restart.
 An initial qualifier fixture type check widened a true membership toBoolean;
 preserving its true literal corrected the type without weakening an assertion.
 Final backend docs/source-equivalence and engine-first normal-main integration
-remain PR workflow gates. No historical date repair, schema/provider/UI/production
+are tracked in the linked PR reports. No historical date repair, schema/provider/UI/production
 change or standard Mail claim is included.

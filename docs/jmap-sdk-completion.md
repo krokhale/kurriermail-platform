@@ -198,4 +198,5 @@ fractional digits before storage precision can be lost, preserving exact zero
 tails, frozen input and historical receipt behavior. Independent source review,
 116 SDK fixtures and actual no-send SDK/S3 qualification pass. All existing rows
 and seven provider proofs remain unchanged; [evidence](evidence/copy-date-integration.json)
-separates scoped checks from reused broad coverage. Final PR integration is pending.
+separates scoped checks from reused broad coverage. Linked PR reports record final
+readiness and merge outcomes.
