@@ -46,3 +46,71 @@ IDs and canonical byte hashes remain equal, with zero sends. See the
 
 UI work is deferred. This SDK slice does not establish full standard JMAP Mail,
 external JMAP credential interoperability or PostgreSQL native-client parity.
+
+## Update/destroy boundary refinement
+
+The later [frozen engine contract](https://github.com/krokhale/kurriermail-platform/blob/cab416043b45a96b035c70ff6e9bf80230f26dcb/docs/engine/email-mutation-boundary-proposal.md)
+was [recorded before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7869034800).
+It selects the existing noncreate Email/set route. Vendor draft creation/replay,
+submission patches, copy cleanup and shared mutation helpers retain their separate
+contracts; no standard MIME creation or schema expansion is selected.
+
+`createMailClient` now composes the existing message-mutation owner. The existing
+`updateMessage` delegates to that same complete result binder, retaining its
+per-item-error-to-throw behavior. The duplicate broad single-update result schema
+and index-level composition are removed. Public names and parameters remain;
+there is no new delete facade. A single update now sends the bulk owner's equivalent
+empty destroy list and rejects unrequested outcomes as well as missing selections.
+
+Guards and returned states are nonempty, well-formed UTF-8 within 2048 bytes.
+States stay opaque: nullable oldState and successful no-ops remain valid. A guard
+alias need not echo as oldState because the existing engine write-state decoder
+can accept aliases while returning its canonical state. The SDK does not infer
+state advancement from a successful patch or refresh a frozen guard.
+
+The existing operation and whole-map limits are checked before nested schema
+parsing/cloning. Folder IDs in typed patches are canonical lowercase UUIDs.
+Shared keyword/mailbox map exports used by Import preserve their previous
+validation; no global UUID, state or JSON policy changes. The typed subset keeps
+rejecting null whole maps, duplicate deletes, update/delete overlaps and creation
+references even where the refined raw engine accepts them. Use `mail.call` for
+those explicit raw forms. No automatic retry or normalization is added.
+
+The binder preserves nullable or older empty outcome containers and complete
+per-operation partitions. Optional item-error properties contain at most the two
+unique known roots keywords/mailboxIds; private descriptions remain stripped.
+Raw overlap may produce willDestroy plus a delete outcome, but the typed input
+continues rejecting overlap before transport. Existing finite method-error mapping
+is unchanged, including the single-update fallback for unsupported item codes.
+
+SDK owning 137 fixtures/types and two retained before/after malformed-response
+probes pass. Assigned independent SDK review passes its own 137 fixtures/types and
+the complete qualifier source. The earlier 62-fixture and 2.838s journey above
+describe the original checkpoint, not the later boundary refinement.
+
+The unchanged reviewed `pnpm test:message-set` journey passes its first actual
+SDK/S3 run in2909.145208ms (process3230.214833ms). It checks discovery and nullable
+empty operations before uploads, seeds only a fresh synthetic tenant, and covers
+mixed patch errors/atomic neighbors, reference collisions, raw alias distinctions,
+default-clear/no-op states, duplicate deletes/overlap, changes and stable raw bytes.
+Read-only and revoked cached sessions use post-ACL baselines; finally disables
+only the new tenant. No submissions or maintenance are part of the journey.
+
+Source review caught one fixture mismatch before execution: using the same missing
+ID in update and destroy invokes the selected willDestroy rule. The corrected
+fixture uses independent missing IDs and retains a later explicit overlap case.
+No failed actual run is claimed. Independent engine review also reproduced an
+incorrect diagnostic that listed a valid folder field as invalid alongside a bad
+keyword value. The narrow correction omits the optional field list when the
+unchanged shared helper cannot attribute a mixed-root rejection. The original
+probe and affected HTTP cases now pass; no second mutation algorithm was added.
+
+The preserving restart retained all32tables/247columns, nine migration records,
+four configuration hashes and binding. Separate read-only verification retains
+all seven previous provider records, canonical hashes, statuses and thread IDs
+with zero new sends. [Revisioned evidence](evidence/message-set-integration.json)
+separates source, baseline and focused tests, owner attribution and retained
+failures. Final backend documentation/source-equivalence passes and the original engine
+lineage is merged through main. Normal integration preserves exact SDK/runtime/
+qualifier hashes; linked PR reports track final lineage review, readiness and
+merge outcomes. No production or full Mail claim follows.

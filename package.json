@@ -32,6 +32,7 @@
     "test:engine-client": "pnpm --filter @kurrier/engine test",
     "test:mailboxes": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mailboxes.test.ts",
     "test:messages": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/messages.test.ts",
+    "test:message-set": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/message-set.test.ts",
     "test:submission-reads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/submission-reads.test.ts",
     "test:mail-reads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-reads.test.ts",
     "test:mail-import": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-import.test.ts",

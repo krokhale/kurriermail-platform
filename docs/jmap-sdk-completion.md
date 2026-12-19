@@ -132,6 +132,16 @@ bytes, shared flags, stale/read-only/revoked denials and deletion tombstones; al
 seven provider proofs remain unchanged with no sends. Draft creation and
 cross-account copy retain their separate contracts.
 
+The later update/destroy boundary refinement gives bulk writes and the existing
+single-update facade one complete result owner, UTF-8 state bounds and count
+preflight. Shared Import validators and vendor draft replay remain unchanged.
+Owning and independent 137-fixture/type checks, independent engine review and the
+new no-send SDK/S3 journey pass. [Evidence](evidence/message-set-integration.json)
+records the diagnostic correction, source-review fixture repair and complete
+preservation of existing rows and all seven provider records. Original engine lineage is merged
+through main; linked PR reports track final SDK lineage review, readiness and merge
+outcomes. The earlier facade evidence stays distinct.
+
 The [identity/submission read facades](submission-reads-sdk.md) preserve account,
 state and missing-ID results, validating complete explicit-ID bindings while the
 existing convenience methods keep their return shapes. Current Identity Modify

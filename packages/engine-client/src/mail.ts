@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createChangesClient } from "./changes";
 import { createImportClient } from "./imports";
 import { mailboxGetResult } from "./mailboxes";
-import { messagePatch } from "./messages";
+import { createMessageMutationClient, type messagePatch } from "./messages";
 import {
   bindGetResult,
   type Call,
@@ -77,16 +77,6 @@ const summary = emailSchema.omit({
 });
 const summaryProperties = Object.keys(summary.shape);
 export type EmailSummary = z.infer<typeof summary>;
-const itemError = z.object({ type: z.string() });
-const setResult = z.object({
-  accountId: id,
-  oldState: state.nullable(),
-  newState: state,
-  updated: z.record(z.string(), z.unknown()).nullable().optional(),
-  notUpdated: z.record(z.string(), itemError).nullable().optional(),
-  destroyed: z.array(id).nullable().optional(),
-  notDestroyed: z.record(z.string(), itemError).nullable().optional(),
-});
 export type Email = z.infer<typeof emailSchema>;
 export type MessagePatch = z.input<typeof messagePatch>;
 const thread = z.object({ id, emailIds: z.array(id) });
@@ -110,6 +100,7 @@ export type PreparedReply = z.infer<typeof reply>;
 
 export function createMailClient(call: Call, failure: Failure) {
   const method = createMethodCaller(call, failure);
+  const messages = createMessageMutationClient(call, failure);
   const parse = <T>(schema: z.ZodType<T>, value: unknown) => read(schema, value, failure);
   const account = (accountId: string) => id.parse(accountId);
   const resultAccount = <T extends { accountId: string }>(result: T, accountId: string): T => {
@@ -118,6 +109,7 @@ export function createMailClient(call: Call, failure: Failure) {
   };
   return {
     ...createChangesClient(call, failure),
+    ...messages,
     ...createImportClient(call, failure),
     ...createQueryClient(call, failure),
     // First-page mailbox view: seven standard method calls in one request.
@@ -468,21 +460,12 @@ export function createMailClient(call: Call, failure: Failure) {
       patch: MessagePatch,
       ifInState: string,
     ) => {
-      const emailIdValue = id.parse(emailId);
-      const result = resultAccount(
-        parse(
-          setResult,
-          await method(actor, session, "Email/set", {
-            accountId: account(accountId),
-            ifInState: state.parse(ifInState),
-            update: { [emailIdValue]: messagePatch.parse(patch) },
-          }),
-        ),
-        accountId,
-      );
-      const error = result.notUpdated?.[emailIdValue];
+      const result = await messages.setMessages(actor, session, accountId, {
+        ifInState,
+        update: { [emailId]: patch },
+      });
+      const error = result.notUpdated?.[emailId];
       if (error) throw methodError(failure, error.type);
-      if (!result.updated || !(emailIdValue in result.updated)) throw failure("invalidResponse");
       return result;
     },
   };
