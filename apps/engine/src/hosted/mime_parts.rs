@@ -93,12 +93,7 @@ pub(super) fn parse_blob(blob: &str) -> ApiResult<(Uuid, String)> {
     Ok((email, parts.join(".")))
 }
 pub(super) fn validate_fields(fields: Option<&[String]>) -> ApiResult<()> {
-    if fields
-        .is_some_and(|f| f.len() > FIELDS.len() || f.iter().any(|s| !FIELDS.contains(&s.as_str())))
-    {
-        return Err(ApiError::invalid());
-    }
-    Ok(())
+    fields.map_or(Ok(()), |f| super::header_projection::validate(f, FIELDS))
 }
 pub(super) fn project(part: &Value, fields: Option<&[String]>) -> Value {
     let mut result = part.as_object().expect("derived MIME object").clone();
@@ -247,6 +242,7 @@ pub(super) fn preview_budgeted(
 struct Build<'a> {
     source: &'a Route,
     work: Option<&'a mut crate::mime::WorkBudget>,
+    header_fields: Option<&'a [String]>,
     fetch: Fetch,
     remaining: usize,
     text: Vec<Value>,
@@ -255,6 +251,14 @@ struct Build<'a> {
     values: Map<String, Value>,
 }
 impl Build<'_> {
+    fn copy_leaf(&mut self, node: &Value) -> ApiResult<Value> {
+        if self.header_fields.is_some()
+            && let Some(work) = self.work.as_deref_mut()
+        {
+            super::header_projection::charge_embedded(node, work)?;
+        }
+        Ok(node.clone())
+    }
     fn decode(&mut self, part: &ParsedMail<'_>) -> ApiResult<Vec<u8>> {
         if let Some(work) = self.work.as_mut() {
             charge(work, crate::mime::split(part.raw_bytes).1.len())?;
@@ -300,29 +304,43 @@ impl Build<'_> {
                 .map(str::to_string)
                 .collect::<Vec<_>>()
         });
-        let headers=part.headers.iter().map(|h|json!({"name":h.get_key_ref(),"value":String::from_utf8_lossy(h.get_value_raw())})).collect::<Vec<_>>();
         let bytes = if multipart {
             Vec::new()
         } else {
             self.decode(part)?
         };
         let size = bytes.len();
-        let mut node = json!({"partId":if multipart{None}else{Some(&path)},"blobId":if multipart{None}else{Some(self.source.descendant(&path)?)},"size":size,"headers":headers,"name":name,"type":kind,"charset":charset,"disposition":disposition,"cid":cid(part),"language":language,"location":part.headers.get_first_value("Content-Location"),"subParts":null});
+        let mut node = json!({"partId":if multipart{None}else{Some(&path)},"blobId":if multipart{None}else{Some(self.source.descendant(&path)?)},"size":size,"name":name,"type":kind,"charset":charset,"disposition":disposition,"cid":cid(part),"language":language,"location":part.headers.get_first_value("Content-Location"),"subParts":null});
+        if let Some(fields) = self.header_fields {
+            if super::header_projection::requested(Some(fields)) {
+                let work = self
+                    .work
+                    .as_deref_mut()
+                    .expect("header projections own a budget");
+                let block = super::header_projection::Block::parse(part.raw_bytes, work)?;
+                block.append(node.as_object_mut().expect("MIME node"), fields, work)?;
+            }
+        } else {
+            node["headers"]=Value::Array(part.headers.iter().map(|h|json!({"name":h.get_key_ref(),"value":String::from_utf8_lossy(h.get_value_raw())})).collect());
+        }
         if multipart {
             let mut children = Vec::new();
             for (n, child) in part.subparts.iter().enumerate() {
                 children.push(self.node(child, format!("{path}.{}", n + 1))?);
             }
-            node["subParts"] = json!(children);
+            node["subParts"] = Value::Array(children);
         } else {
             let body = disposition.as_deref() != Some("attachment")
                 && matches!(kind.as_str(), "text/plain" | "text/html");
             if body && kind == "text/plain" {
-                self.text.push(node.clone());
+                let copy = self.copy_leaf(&node)?;
+                self.text.push(copy);
             } else if body && kind == "text/html" {
-                self.html.push(node.clone());
+                let copy = self.copy_leaf(&node)?;
+                self.html.push(copy);
             } else {
-                self.attachments.push(node.clone());
+                let copy = self.copy_leaf(&node)?;
+                self.attachments.push(copy);
             }
             let selected = self.fetch.all && kind.starts_with("text/")
                 || body
@@ -367,6 +385,7 @@ pub(super) fn inspect_parsed(
     let mut build = Build {
         source,
         work,
+        header_fields: None,
         fetch,
         remaining: 65536,
         text: Vec::new(),
@@ -380,6 +399,61 @@ pub(super) fn inspect_parsed(
         text: build.text,
         html: build.html,
         attachments: build.attachments,
+        values: build.values,
+    })
+}
+fn project_owned(mut part: Value, fields: &[String]) -> Value {
+    if let Some(object) = part.as_object_mut() {
+        object.retain(|key, _| fields.contains(key));
+        if let Some(children) = object.get_mut("subParts").and_then(Value::as_array_mut) {
+            for child in children {
+                *child = project_owned(child.take(), fields);
+            }
+        }
+    }
+    part
+}
+pub(super) fn inspect_projected(
+    parsed: &ParsedMail<'_>,
+    source: &Route,
+    fetch: Fetch,
+    fields: Option<&[String]>,
+    work: &mut crate::mime::WorkBudget,
+) -> ApiResult<View> {
+    let defaults = DEFAULT_FIELDS
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect::<Vec<_>>();
+    let fields = fields.unwrap_or(&defaults);
+    let mut build = Build {
+        source,
+        work: Some(work),
+        header_fields: Some(fields),
+        fetch,
+        remaining: 65536,
+        text: Vec::new(),
+        html: Vec::new(),
+        attachments: Vec::new(),
+        values: Map::new(),
+    };
+    let structure = build.node(parsed, "1".to_string())?;
+    Ok(View {
+        structure: project_owned(structure, fields),
+        text: build
+            .text
+            .into_iter()
+            .map(|p| project_owned(p, fields))
+            .collect(),
+        html: build
+            .html
+            .into_iter()
+            .map(|p| project_owned(p, fields))
+            .collect(),
+        attachments: build
+            .attachments
+            .into_iter()
+            .map(|p| project_owned(p, fields))
+            .collect(),
         values: build.values,
     })
 }

@@ -1,0 +1,862 @@
+//! Canonical, read-only header projections. Never repair the persisted cache here.
+use super::error::{ApiError, ApiResult};
+use crate::mime::WorkBudget;
+use base64::{Engine, engine::general_purpose::STANDARD};
+use chrono::Datelike;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
+use unicode_normalization::UnicodeNormalization;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Form {
+    Raw,
+    Text,
+    Addresses,
+    GroupedAddresses,
+    MessageIds,
+    Date,
+    URLs,
+}
+struct Selector<'a> {
+    name: &'a str,
+    form: Form,
+    all: bool,
+}
+impl<'a> Selector<'a> {
+    fn parse(property: &'a str) -> ApiResult<Self> {
+        let pieces = property
+            .strip_prefix("header:")
+            .ok_or_else(ApiError::invalid)?
+            .split(':')
+            .collect::<Vec<_>>();
+        let name = pieces[0];
+        if name.is_empty() || name.len() > 255 || !name.bytes().all(|b| (33..=126).contains(&b)) {
+            return Err(ApiError::invalid());
+        }
+        let (form, all) = match &pieces[1..] {
+            [] => (Form::Raw, false),
+            ["all"] => (Form::Raw, true),
+            [form] => (parse_form(form)?, false),
+            [form, "all"] => (parse_form(form)?, true),
+            _ => return Err(ApiError::invalid()),
+        };
+        if !form_allowed(name, form) {
+            return Err(ApiError::invalid());
+        }
+        Ok(Self { name, form, all })
+    }
+}
+fn parse_form(value: &str) -> ApiResult<Form> {
+    Ok(match value {
+        "asRaw" => Form::Raw,
+        "asText" => Form::Text,
+        "asAddresses" => Form::Addresses,
+        "asGroupedAddresses" => Form::GroupedAddresses,
+        "asMessageIds" => Form::MessageIds,
+        "asDate" => Form::Date,
+        "asURLs" => Form::URLs,
+        _ => return Err(ApiError::invalid()),
+    })
+}
+fn form_allowed(name: &str, form: Form) -> bool {
+    let name = name.to_ascii_lowercase();
+    let addresses = [
+        "from",
+        "sender",
+        "reply-to",
+        "to",
+        "cc",
+        "bcc",
+        "resent-from",
+        "resent-sender",
+        "resent-reply-to",
+        "resent-to",
+        "resent-cc",
+        "resent-bcc",
+    ];
+    let ids = [
+        "message-id",
+        "in-reply-to",
+        "references",
+        "resent-message-id",
+    ];
+    let date = ["date", "resent-date"];
+    let text = ["subject", "comments", "keywords"];
+    let urls = [
+        "list-help",
+        "list-unsubscribe",
+        "list-subscribe",
+        "list-post",
+        "list-owner",
+        "list-archive",
+    ];
+    let known = addresses
+        .iter()
+        .filter(|&&s| s != "resent-reply-to")
+        .chain(ids.iter())
+        .chain(date.iter())
+        .chain(text.iter())
+        .chain(urls.iter())
+        .any(|s| *s == name)
+        || matches!(name.as_str(), "return-path" | "received");
+    !known
+        || match form {
+            Form::Raw => true,
+            Form::Text => text.contains(&name.as_str()) || name == "list-id",
+            Form::Addresses | Form::GroupedAddresses => addresses.contains(&name.as_str()),
+            Form::MessageIds => ids.contains(&name.as_str()),
+            Form::Date => date.contains(&name.as_str()),
+            Form::URLs => urls.contains(&name.as_str()),
+        }
+}
+pub(super) fn requested(fields: Option<&[String]>) -> bool {
+    fields.is_some_and(|f| f.iter().any(|s| s == "headers" || s.starts_with("header:")))
+}
+pub(super) fn validate(fields: &[String], fixed: &[&str]) -> ApiResult<()> {
+    if fields.len() > 100 {
+        return Err(ApiError::invalid());
+    }
+    for field in fields {
+        if !fixed.contains(&field.as_str()) {
+            Selector::parse(field)?;
+        }
+    }
+    Ok(())
+}
+pub(super) fn charge(work: &mut WorkBudget, bytes: usize) -> ApiResult<()> {
+    work.charge(bytes).map_err(super::mime_parts::parse_error)
+}
+/// Charge the exact formatted entry, including keys, escapes and nested arrays.
+pub(super) fn charge_entry(work: &mut WorkBudget, key: &str, value: &Value) -> ApiResult<()> {
+    let bytes = serde_json::to_vec(&(key, value)).map_err(|_| ApiError::unavailable())?;
+    charge(work, bytes.len())
+}
+pub(super) fn charge_embedded(value: &Value, work: &mut WorkBudget) -> ApiResult<()> {
+    if let Some(object) = value.as_object() {
+        for (key, value) in object {
+            if key == "headers" || key.starts_with("header:") {
+                charge_entry(work, key, value)?;
+            }
+        }
+        if let Some(children) = object.get("subParts").and_then(Value::as_array) {
+            for child in children {
+                charge_embedded(child, work)?;
+            }
+        }
+    }
+    Ok(())
+}
+struct Field {
+    name: String,
+    value: String,
+}
+pub(super) struct Block {
+    fields: Vec<Field>,
+}
+impl Block {
+    pub fn parse(raw: &[u8], work: &mut WorkBudget) -> ApiResult<Self> {
+        // Reuse the existing root bounds/parser; recover values from consumed
+        // source slices because MailHeader::get_value_raw removes initial SP.
+        crate::mime::parse_headers_only(raw).map_err(|_| ApiError {
+            status: 400,
+            code: "invalidData",
+        })?;
+        let raw = crate::mime::split(raw).0;
+        charge(work, raw.len())?;
+        let mut at = 0;
+        let mut fields = Vec::new();
+        while at < raw.len() && !raw[at..].starts_with(b"\r\n") && !raw[at..].starts_with(b"\n") {
+            let (header, used) = mailparse::parse_header(&raw[at..]).map_err(|_| ApiError {
+                status: 400,
+                code: "invalidData",
+            })?;
+            if used == 0 {
+                return Err(ApiError {
+                    status: 400,
+                    code: "invalidData",
+                });
+            }
+            let source = &raw[at..at + used];
+            let source = source
+                .strip_suffix(b"\r\n")
+                .or_else(|| source.strip_suffix(b"\n"))
+                .unwrap_or(source);
+            let value = source
+                .iter()
+                .position(|&b| b == b':')
+                .map(|colon| &source[colon + 1..])
+                .unwrap_or_default();
+            fields.push(Field {
+                name: header.get_key_ref().to_string(),
+                value: String::from_utf8_lossy(value)
+                    .chars()
+                    .filter(|&c| c != '\0')
+                    .collect(),
+            });
+            at += used;
+        }
+        Ok(Self { fields })
+    }
+    pub fn append(
+        &self,
+        object: &mut Map<String, Value>,
+        fields: &[String],
+        work: &mut WorkBudget,
+    ) -> ApiResult<()> {
+        let mut emitted = BTreeSet::new();
+        for key in fields {
+            if !emitted.insert(key) {
+                continue;
+            }
+            let value = if key == "headers" {
+                Some(Value::Array(
+                    self.fields
+                        .iter()
+                        .map(|f| json!({"name":f.name,"value":f.value}))
+                        .collect(),
+                ))
+            } else if key.starts_with("header:") {
+                let selector = Selector::parse(key)?;
+                let mut matching = self
+                    .fields
+                    .iter()
+                    .filter(|f| f.name.eq_ignore_ascii_case(selector.name));
+                if selector.all {
+                    let mut values = Vec::new();
+                    for field in matching {
+                        charge(work, field.value.len())?;
+                        values.push(format_value(&field.value, selector.form));
+                    }
+                    Some(Value::Array(values))
+                } else if let Some(field) = matching.next_back() {
+                    charge(work, field.value.len())?;
+                    Some(format_value(&field.value, selector.form))
+                } else {
+                    Some(Value::Null)
+                }
+            } else {
+                None
+            };
+            if let Some(value) = value {
+                charge_entry(work, key, &value)?;
+                object.insert(key.clone(), value);
+            }
+        }
+        Ok(())
+    }
+}
+fn unfold(value: &str) -> String {
+    value.replace("\r\n", "").replace('\n', "")
+}
+fn encoded_word(word: &str) -> Option<String> {
+    if word.len() > 75 {
+        return None;
+    }
+    let word = word.strip_prefix("=?")?.strip_suffix("?=")?;
+    let mut parts = word.split('?');
+    let label = parts.next()?;
+    let encoding = parts.next()?;
+    let text = parts.next()?;
+    if parts.next().is_some()
+        || label.is_empty()
+        || text.is_empty()
+        || !word.bytes().all(|b| (33..=126).contains(&b))
+        || label.bytes().any(|b| b"()<>@,;:\\\"/[]?=".contains(&b))
+    {
+        return None;
+    }
+    let bytes = match encoding {
+        "b" | "B" => STANDARD.decode(text).ok()?,
+        "q" | "Q" => {
+            let bytes = text.as_bytes();
+            let mut at = 0;
+            while at < bytes.len() {
+                if bytes[at] == b'=' {
+                    if !bytes.get(at + 1).is_some_and(u8::is_ascii_hexdigit)
+                        || !bytes.get(at + 2).is_some_and(u8::is_ascii_hexdigit)
+                    {
+                        return None;
+                    }
+                    at += 3;
+                } else {
+                    at += 1;
+                }
+            }
+            quoted_printable::decode(text.replace('_', " "), quoted_printable::ParseMode::Strict)
+                .ok()?
+        }
+        _ => return None,
+    };
+    Some(
+        match charset::Charset::for_label_no_replacement(label.as_bytes()) {
+            Some(charset) => charset
+                .decode_without_bom_handling(&bytes)
+                .0
+                .chars()
+                .filter(|c| !c.is_control())
+                .collect(),
+            None => "\u{fffd}".to_string(),
+        },
+    )
+}
+fn text(value: &str) -> String {
+    let input = unfold(value);
+    let input = input.trim_start_matches(' ');
+    let mut result = String::new();
+    let mut copied = 0;
+    let mut search = 0;
+    let mut previous_encoded = false;
+    while let Some(relative) = input[search..].find("=?") {
+        let start = search + relative;
+        search = start + 2;
+        if start > 0 && !matches!(input.as_bytes()[start - 1], b' ' | b'\t') {
+            continue;
+        }
+        let Some(end) = input[search..].find("?=").map(|n| search + n + 2) else {
+            break;
+        };
+        if end < input.len() && !matches!(input.as_bytes()[end], b' ' | b'\t') {
+            continue;
+        }
+        let Some(decoded) = encoded_word(&input[start..end]) else {
+            continue;
+        };
+        let between = &input[copied..start];
+        if !previous_encoded || !between.bytes().all(|b| matches!(b, b' ' | b'\t')) {
+            result.push_str(between);
+        }
+        result.push_str(&decoded);
+        copied = end;
+        search = end;
+        previous_encoded = true;
+    }
+    result.push_str(&input[copied..]);
+    result.nfc().collect()
+}
+fn clean_name(value: &str) -> String {
+    value
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>()
+        .nfc()
+        .collect()
+}
+/// Mailparse's address tokenizer decodes words inside quoted strings too. Shield
+/// those literals (and addr-spec tokens) before using its established grammar.
+/// NUL cannot collide: it has already been removed from canonical Raw values.
+fn address_input(value: &str) -> (String, Vec<String>) {
+    let mut result = String::new();
+    let mut literals = Vec::new();
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut angle = false;
+    let mut comments = 0usize;
+    let mut at = 0;
+    let mut last_encoded = false;
+    while at < value.len() {
+        if value[at..].starts_with("=?")
+            && let Some(end) = value[at + 2..].find("?=").map(|n| at + 2 + n + 2)
+        {
+            let boundary = |ch: u8| ch.is_ascii_whitespace() || b"(),:;<>".contains(&ch);
+            let decoded = (!quoted
+                && !angle
+                && (at == 0 || boundary(value.as_bytes()[at - 1]))
+                && (end == value.len() || boundary(value.as_bytes()[end])))
+            .then(|| encoded_word(&value[at..end]))
+            .flatten();
+            if decoded.is_some() && last_encoded {
+                while result.ends_with([' ', '\t', '\r', '\n']) {
+                    result.pop();
+                }
+            }
+            last_encoded = decoded.is_some();
+            let marker = format!("\0{}\0", literals.len());
+            let (replacement, next) = if let Some(decoded) = decoded {
+                (decoded, end)
+            } else {
+                // Shield only the opening token for a literal/invalid word;
+                // its remaining quotes, commas or brackets still belong to the
+                // address grammar and must not disappear inside a placeholder.
+                ("=?".to_string(), at + 2)
+            };
+            literals.push(replacement);
+            result.push_str(&marker);
+            at = next;
+            continue;
+        }
+        let ch = value[at..].chars().next().expect("in bounds");
+        result.push(ch);
+        at += ch.len_utf8();
+        if !ch.is_ascii_whitespace() {
+            last_encoded = false;
+        }
+        if escaped {
+            escaped = false;
+        } else if comments > 0 {
+            match ch {
+                '\\' => escaped = true,
+                '(' => comments += 1,
+                ')' => comments -= 1,
+                _ => {}
+            }
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == '"' {
+            quoted = !quoted;
+        } else if !quoted && ch == '<' {
+            angle = true;
+        } else if !quoted && ch == '>' {
+            angle = false;
+        } else if !quoted && !angle && ch == '(' {
+            comments = 1;
+        }
+    }
+    (result, literals)
+}
+fn restore(value: &str, literals: &[String]) -> String {
+    let mut result = String::new();
+    let mut rest = value;
+    while let Some(at) = rest.find('\0') {
+        result.push_str(&rest[..at]);
+        let after = &rest[at + 1..];
+        let Some(end) = after.find('\0') else {
+            result.push_str(after);
+            return result;
+        };
+        if let Some(replacement) = after[..end]
+            .parse::<usize>()
+            .ok()
+            .and_then(|n| literals.get(n))
+        {
+            result.push_str(replacement);
+        }
+        rest = &after[end + 1..];
+    }
+    result.push_str(rest);
+    result
+}
+fn addresses(value: &str, grouped: bool) -> Value {
+    let (input, literals) = address_input(value);
+    let source = format!("From:{input}\r\n");
+    let Ok((header, _)) = mailparse::parse_header(source.as_bytes()) else {
+        return json!([]);
+    };
+    let Ok(parsed) = mailparse::addrparse_header(&header) else {
+        return json!([]);
+    };
+    let name = |value: &str| clean_name(&restore(value, &literals));
+    let address = |a: &mailparse::SingleInfo| json!({"name":a.display_name.as_deref().map(name),"email":restore(&a.addr,&literals)});
+    if !grouped {
+        return Value::Array(
+            parsed
+                .iter()
+                .flat_map(|a| match a {
+                    mailparse::MailAddr::Single(a) => vec![address(a)],
+                    mailparse::MailAddr::Group(g) => g.addrs.iter().map(address).collect(),
+                })
+                .collect(),
+        );
+    }
+    let mut result = Vec::new();
+    let mut singles = Vec::new();
+    for item in parsed.iter() {
+        match item {
+            mailparse::MailAddr::Single(a) => singles.push(address(a)),
+            mailparse::MailAddr::Group(g) => {
+                if !singles.is_empty() {
+                    result.push(json!({"name":null,"addresses":std::mem::take(&mut singles)}));
+                }
+                result.push(json!({"name":name(&g.group_name),"addresses":g.addrs.iter().map(address).collect::<Vec<_>>()}));
+            }
+        }
+    }
+    if !singles.is_empty() {
+        result.push(json!({"name":null,"addresses":singles}));
+    }
+    Value::Array(result)
+}
+/// Remove CFWS comments outside bracketed tokens; URI parentheses are data.
+fn without_comments(value: &str) -> Option<String> {
+    let mut result = String::new();
+    let mut depth = 0;
+    let mut escaped = false;
+    let mut angle = false;
+    let mut quoted = false;
+    let mut literal = false;
+    for ch in value.chars() {
+        if depth > 0 {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '(' {
+                depth += 1;
+            } else if ch == ')' {
+                depth -= 1;
+                if depth == 0 {
+                    result.push(' ');
+                }
+            }
+        } else if escaped {
+            result.push(ch);
+            escaped = false;
+        } else if literal {
+            result.push(ch);
+            if ch == '\\' {
+                escaped = true;
+            } else if ch == ']' {
+                literal = false;
+            }
+        } else if angle && !quoted && ch == '[' {
+            literal = true;
+            result.push(ch);
+        } else if ch == '\\' && quoted {
+            result.push(ch);
+            escaped = true;
+        } else if ch == '"' {
+            quoted = !quoted;
+            result.push(ch);
+        } else if !quoted && ch == '<' {
+            angle = true;
+            result.push(ch);
+        } else if !quoted && ch == '>' {
+            angle = false;
+            result.push(ch);
+        } else if !angle && !quoted && ch == '(' {
+            depth = 1;
+        } else if !angle && !quoted && ch == ')' {
+            return None;
+        } else {
+            result.push(ch);
+        }
+    }
+    (depth == 0 && !quoted && !literal && !escaped).then_some(result)
+}
+fn id_atom(value: &str) -> bool {
+    !value.is_empty()
+        && value.split('.').all(|part| {
+            !part.is_empty()
+                && part.chars().all(|c| {
+                    c.is_ascii_alphanumeric()
+                        || "!#$%&'*+-/=?^_`{|}~".contains(c)
+                        || !c.is_ascii() && !c.is_control()
+                })
+        })
+}
+fn quoted_end(value: &str, end: char) -> Option<usize> {
+    let mut escaped = false;
+    for (at, c) in value.char_indices().skip(1) {
+        if escaped {
+            if c.is_control() && c != '\t' {
+                return None;
+            }
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if c == end {
+            return Some(at + c.len_utf8());
+        } else if c.is_control()
+            || c.is_ascii_whitespace()
+            || (end == ']' && matches!(c, '[' | ']'))
+        {
+            return None;
+        }
+    }
+    None
+}
+fn valid_id(value: &str) -> bool {
+    let at = if value.starts_with('"') {
+        let Some(end) = quoted_end(value, '"') else {
+            return false;
+        };
+        end
+    } else {
+        let Some(at) = value.find('@') else {
+            return false;
+        };
+        if !id_atom(&value[..at]) {
+            return false;
+        }
+        at
+    };
+    let Some(right) = value[at..].strip_prefix('@') else {
+        return false;
+    };
+    if right.starts_with('[') {
+        quoted_end(right, ']') == Some(right.len()) && right.len() > 2
+    } else {
+        id_atom(right)
+    }
+}
+fn message_ids(value: &str) -> Value {
+    let Some(clean) = without_comments(value) else {
+        return Value::Null;
+    };
+    // mailparse::msgidparse stops at any '>', including valid quoted/literal
+    // data. Keep the bounded RFC token boundary separate from write/group keys.
+    let mut rest = clean.trim();
+    let mut ids = Vec::new();
+    while !rest.is_empty() {
+        let Some(body) = rest.strip_prefix('<') else {
+            return Value::Null;
+        };
+        let mut quoted = false;
+        let mut literal = false;
+        let mut escaped = false;
+        let mut end = None;
+        for (at, ch) in body.char_indices() {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' && (quoted || literal) {
+                escaped = true;
+            } else if quoted {
+                if ch == '"' {
+                    quoted = false;
+                }
+            } else if literal {
+                if ch == ']' {
+                    literal = false;
+                }
+            } else if ch == '"' {
+                quoted = true;
+            } else if ch == '[' {
+                literal = true;
+            } else if ch == '>' {
+                end = Some(at);
+                break;
+            }
+        }
+        let Some(end) = end else { return Value::Null };
+        let id = &body[..end];
+        if !valid_id(id) {
+            return Value::Null;
+        }
+        ids.push(Value::String(id.to_string()));
+        rest = body[end + 1..].trim_start();
+    }
+    if ids.is_empty() {
+        Value::Null
+    } else {
+        Value::Array(ids)
+    }
+}
+fn urls(value: &str) -> Value {
+    let Some(clean) = without_comments(value) else {
+        return Value::Null;
+    };
+    let mut rest = clean.trim();
+    let mut values = Vec::new();
+    while let Some(start) = rest.strip_prefix('<') {
+        let Some(end) = start.find('>') else { break };
+        let target = start[..end]
+            .chars()
+            .filter(|c| !c.is_ascii_whitespace())
+            .collect::<String>();
+        if url::Url::parse(&target).is_err() {
+            break;
+        }
+        values.push(target);
+        rest = start[end + 1..].trim();
+        let Some(next) = rest.strip_prefix(',') else {
+            break;
+        };
+        rest = next.trim();
+    }
+    if values.is_empty() {
+        Value::Null
+    } else {
+        json!(values)
+    }
+}
+fn format_value(value: &str, form: Form) -> Value {
+    match form {
+        Form::Raw => json!(value),
+        Form::Text => json!(text(value)),
+        Form::Addresses => addresses(value, false),
+        Form::GroupedAddresses => addresses(value, true),
+        Form::MessageIds => message_ids(value),
+        Form::URLs => urls(value),
+        Form::Date => without_comments(&unfold(value))
+            .and_then(|s| chrono::DateTime::parse_from_rfc2822(s.trim()).ok())
+            .filter(|d| (0..=9999).contains(&d.year()))
+            .map(|d| json!(d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
+            .unwrap_or(Value::Null),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn read(raw: &[u8], fields: &[&str]) -> Map<String, Value> {
+        let mut work = WorkBudget::new();
+        let block = Block::parse(raw, &mut work).unwrap();
+        let mut object = Map::new();
+        block
+            .append(
+                &mut object,
+                &fields.iter().map(|s| (*s).to_string()).collect::<Vec<_>>(),
+                &mut work,
+            )
+            .unwrap();
+        object
+    }
+    #[test]
+    fn raw_last_all_case_and_null_preserve_source_folding() {
+        let raw = b"X-Test: first\r\nX-TEST:  second\r\n\tcontinued\0\xff\r\n\r\nBody";
+        let value = read(
+            raw,
+            &[
+                "headers",
+                "header:x-Test",
+                "header:X-Test:all",
+                "header:Missing",
+                "header:Missing:all",
+            ],
+        );
+        assert_eq!(value["header:x-Test"], "  second\r\n\tcontinued\u{fffd}");
+        assert_eq!(
+            value["header:X-Test:all"],
+            json!([" first", "  second\r\n\tcontinued\u{fffd}"])
+        );
+        assert!(value["header:Missing"].is_null());
+        assert_eq!(value["header:Missing:all"], json!([]));
+        assert_eq!(value["headers"][0]["name"], "X-Test");
+    }
+    #[test]
+    fn selector_rules_and_text_placement_normalization() {
+        for field in [
+            "header:Date:asText",
+            "header:From:asDate",
+            "header:X:all:asText",
+            "header:X:astext",
+            "header::all",
+            "header:X:asRaw:all:all",
+        ] {
+            assert!(Selector::parse(field).is_err(), "{field}");
+        }
+        for field in [
+            "header:From:asGroupedAddresses:all",
+            "header:List-Unsubscribe:asURLs",
+            "header:X-Vendor:asDate",
+            "header:Resent-Reply-To:asAddresses",
+        ] {
+            assert!(Selector::parse(field).is_ok(), "{field}");
+        }
+        assert_eq!(
+            text(" =?utf-8?Q?caf=C3=A9?= \t =?utf-8?Q?_=65=CC=81?="),
+            "café é"
+        );
+        assert_eq!(
+            text("prefix=?utf-8?Q?literal?=suffix"),
+            "prefix=?utf-8?Q?literal?=suffix"
+        );
+        assert_eq!(text("(=?utf-8?Q?literal?=)"), "(=?utf-8?Q?literal?=)");
+        assert_eq!(text("=?utf-8?Q?a=00=01b?="), "ab");
+        assert_eq!(text("e\u{301}"), "é");
+        assert_eq!(text(" first\r\n\tcontinued"), "first\tcontinued");
+    }
+    #[test]
+    fn structured_forms_keep_grouping_and_failures_per_occurrence() {
+        let value=read(b"To: a@example.invalid, Friends: b@example.invalid, c@example.invalid;, d@example.invalid\r\nBcc: Undisclosed:;\r\nReferences: (comment) <one@example.invalid> <two@[127.0.0.1]>\r\nDate: Fri, 21 Nov 1997 09:55:06 -0600\r\nList-Unsubscribe: (help) <mailto:list@example.invalid>, <https://example.invalid/a(b)>\r\n\r\n", &["header:To:asGroupedAddresses","header:To:asAddresses","header:Bcc:asGroupedAddresses","header:References:asMessageIds","header:Date:asDate","header:List-Unsubscribe:asURLs"]);
+        assert_eq!(
+            value["header:To:asGroupedAddresses"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        assert_eq!(value["header:To:asAddresses"].as_array().unwrap().len(), 4);
+        assert_eq!(
+            value["header:Bcc:asGroupedAddresses"][0]["addresses"],
+            json!([])
+        );
+        assert_eq!(
+            value["header:References:asMessageIds"],
+            json!(["one@example.invalid", "two@[127.0.0.1]"])
+        );
+        assert_eq!(value["header:Date:asDate"], "1997-11-21T09:55:06-06:00");
+        assert_eq!(
+            value["header:List-Unsubscribe:asURLs"],
+            json!([
+                "mailto:list@example.invalid",
+                "https://example.invalid/a(b)"
+            ])
+        );
+        assert!(message_ids("<not-an-id>").is_null());
+        assert!(format_value("31 Feb 2024 00:00:00 +0000", Form::Date).is_null());
+        assert!(urls("NO").is_null());
+        assert_eq!(
+            format_value("Sat, 31 Dec 2016 23:59:60 +0000", Form::Date),
+            "2016-12-31T23:59:60Z"
+        );
+        assert_eq!(
+            message_ids("(c) <\"a>b\"@[x>y]> <müller@example.invalid>"),
+            json!(["\"a>b\"@[x>y]", "müller@example.invalid"])
+        );
+    }
+    #[test]
+    fn address_helper_does_not_decode_quoted_or_addr_spec_words() {
+        let value = addresses("\"=?utf-8?Q?literal?=\" <a@example.invalid>", false);
+        assert_eq!(value[0]["name"], "=?utf-8?Q?literal?=");
+        let value = addresses("Álïce =?utf-8?Q?Smi=C3=AEth?= <a@example.invalid>", false);
+        assert_eq!(value[0]["name"], "Álïce Smiîth");
+        let value = addresses("<\"=?utf-8?Q?literal?=\"@example.invalid>", false);
+        assert!(
+            value[0]["email"]
+                .as_str()
+                .unwrap()
+                .contains("=?utf-8?Q?literal?=")
+        );
+        assert_eq!(text("=?utf-8?Q?truncated=?="), "=?utf-8?Q?truncated=?=");
+        let value = addresses("=?utf-8?Q?Last=2C_First?= <a@example.invalid>", false);
+        assert_eq!(value[0]["name"], "Last, First");
+        let nested = format!(
+            "=?utf-8?B?{}?= <a@example.invalid>",
+            STANDARD.encode("=?utf-8?Q?literal?=")
+        );
+        assert_eq!(addresses(&nested, false)[0]["name"], "=?utf-8?Q?literal?=");
+    }
+    #[test]
+    fn retained_case_variants_and_missing_keys_share_one_budget() {
+        let raw = format!("X-Long: {}\r\n\r\n", "x".repeat(400));
+        let fields = vec!["header:X-Long:asRaw".to_string(); 100];
+        let mut work = WorkBudget::new();
+        work.charge(64 * 1024 * 1024 - 1400).unwrap();
+        let block = Block::parse(raw.as_bytes(), &mut work).unwrap();
+        let mut object = Map::new();
+        block.append(&mut object, &fields, &mut work).unwrap();
+        assert_eq!(object.len(), 1);
+        assert!(
+            block
+                .append(&mut object, &["header:x-long:asRaw".to_string()], &mut work)
+                .is_err_and(|e| e.code == "tooLarge")
+        );
+        let mut work = WorkBudget::new();
+        work.charge(64 * 1024 * 1024 - 512).unwrap();
+        let block = Block::parse(b"\r\n", &mut work).unwrap();
+        let mut object = Map::new();
+        let fields = vec![
+            format!("header:{}:asRaw", "a".repeat(255)),
+            format!("header:A{}:asRaw", "a".repeat(254)),
+        ];
+        assert!(
+            block
+                .append(&mut object, &fields, &mut work)
+                .is_err_and(|e| e.code == "tooLarge")
+        );
+    }
+    #[test]
+    fn every_retained_header_array_copy_is_metered() {
+        let raw = format!("X-Long: {}\r\n\r\n", "x".repeat(400));
+        let mut work = WorkBudget::new();
+        work.charge(64 * 1024 * 1024 - 1000).unwrap();
+        let block = Block::parse(raw.as_bytes(), &mut work).unwrap();
+        let mut object = Map::new();
+        block
+            .append(&mut object, &["headers".to_string()], &mut work)
+            .unwrap();
+        assert!(
+            charge_embedded(&Value::Object(object), &mut work).is_err_and(|e| e.code == "tooLarge")
+        );
+    }
+}

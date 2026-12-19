@@ -12,16 +12,32 @@ use uuid::Uuid;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct GetArgs {
-    account_id: Uuid,
-    ids: Option<Vec<String>>,
-    properties: Option<Vec<String>>,
-    body_properties: Option<Vec<String>>,
-    fetch_text_body_values: Option<bool>,
+pub(super) struct GetArgs {
+    pub account_id: Uuid,
+    pub ids: Option<Vec<String>>,
+    pub properties: Option<Vec<String>>,
+    pub body_properties: Option<Vec<String>>,
+    pub fetch_text_body_values: Option<bool>,
     #[serde(rename = "fetchHTMLBodyValues")]
-    fetch_html_body_values: Option<bool>,
-    fetch_all_body_values: Option<bool>,
-    max_body_value_bytes: Option<usize>,
+    pub fetch_html_body_values: Option<bool>,
+    pub fetch_all_body_values: Option<bool>,
+    pub max_body_value_bytes: Option<usize>,
+}
+impl GetArgs {
+    pub fn needs_mime(&self) -> bool {
+        self.properties.as_ref().is_none_or(|p| {
+            p.iter().any(|s| {
+                [
+                    "bodyStructure",
+                    "textBody",
+                    "htmlBody",
+                    "attachments",
+                    "bodyValues",
+                ]
+                .contains(&s.as_str())
+            })
+        })
+    }
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -113,11 +129,6 @@ fn project(
     allowed: &[&str],
 ) -> ApiResult<Value> {
     if let Some(properties) = properties {
-        if properties.len() > allowed.len()
-            || properties.iter().any(|p| !allowed.contains(&p.as_str()))
-        {
-            return Err(ApiError::invalid());
-        }
         value
             .as_object_mut()
             .ok_or_else(ApiError::invalid)?
@@ -143,7 +154,7 @@ const MAILBOX_PROPERTIES: &[&str] = &[
     "myRights",
     "isSubscribed",
 ];
-const EMAIL_PROPERTIES: &[&str] = &[
+pub(super) const EMAIL_PROPERTIES: &[&str] = &[
     "id",
     "blobId",
     "threadId",
@@ -169,6 +180,7 @@ const EMAIL_PROPERTIES: &[&str] = &[
     "attachments",
     "bodyValues",
     "bodyStructure",
+    "headers",
 ];
 impl Kernel {
     async fn mailbox_rows(
@@ -198,25 +210,32 @@ impl Kernel {
         } else {
             EMAIL_PROPERTIES
         };
-        if args.properties.as_ref().is_some_and(|p| {
+        if kind == "Email" {
+            if let Some(properties) = &args.properties {
+                super::header_projection::validate(properties, EMAIL_PROPERTIES)?;
+            }
+        } else if args.properties.as_ref().is_some_and(|p| {
             p.len() > allowed.len() || p.iter().any(|name| !allowed.contains(&name.as_str()))
         }) {
             return Err(ApiError::invalid());
         }
         super::mime_parts::validate_fields(args.body_properties.as_deref())?;
-        let needs_mime = kind == "Email"
-            && args.properties.as_ref().is_none_or(|p| {
-                p.iter().any(|s| {
-                    [
-                        "bodyStructure",
-                        "textBody",
-                        "htmlBody",
-                        "attachments",
-                        "bodyValues",
-                    ]
-                    .contains(&s.as_str())
-                })
-            });
+        let root_headers = super::header_projection::requested(args.properties.as_deref());
+        let body_headers = super::header_projection::requested(args.body_properties.as_deref());
+        if kind != "Email"
+            && (root_headers
+                || body_headers
+                || args
+                    .body_properties
+                    .as_ref()
+                    .is_some_and(|f| f.len() > super::mime_parts::FIELDS.len()))
+        {
+            return Err(ApiError::invalid());
+        }
+        let needs_mime = kind == "Email" && args.needs_mime();
+        if kind == "Email" && (root_headers || needs_mime && body_headers) {
+            return self.mail_get_headers(actor, args).await;
+        }
         let mut references = BTreeMap::new();
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
@@ -411,6 +430,10 @@ impl Kernel {
                     .as_object_mut()
                     .expect("Email object")
                     .remove("bodyStructure");
+                value
+                    .as_object_mut()
+                    .expect("Email object")
+                    .remove("headers");
             }
         }
         tx.commit().await?;

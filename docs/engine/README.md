@@ -88,6 +88,8 @@ upload/Email interpretation and stable nested-message part IDs. Its
 [revisioned evidence](evidence-parse-2026-12-19.json) records author checks,
 independent engine review, actual SDK/S3 qualification and seven-job preservation.
 
-The [canonical header projection contract](header-projections-contract.md) describes
-the next read-only Get/Parse slice and its explicit legacy-cache conformance gate.
-The leads have agreed its boundaries; implementation and qualification are pending.
+The [canonical header projections](header-projections-contract.md) implement
+explicit root and MIME-node Get/Parse selectors with shared work limits. The
+[header evidence](evidence-headers-2026-12-19.json) records author checks; independent
+engine review and actual SDK/S3 qualification remain pending. Legacy convenience
+cache equivalence remains a separate standard Mail gate.
