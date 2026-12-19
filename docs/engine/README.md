@@ -161,3 +161,9 @@ SDK/S3 qualification and the separate seven-provider-record zero-send proof pass
 [Final evidence](evidence-mail-import-2026-12-19.json) separates author/reviewer
 checks and immutable source/receipt hashes. No new storage or schema was added;
 production rollout and full standard Mail remain separate.
+
+The selected [copy timestamp precision contract](copy-date-precision-proposal.md)
+records a disposable reproduction of original fractional digits lost before the
+existing Copy microsecond check. Its exact agreed revision must be recorded in
+issue #5 before code; Import/global Date policies and the running service remain
+unchanged at this documentation checkpoint.
