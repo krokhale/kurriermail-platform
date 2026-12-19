@@ -146,3 +146,9 @@ bounded checkpoint pagination and the unchanged writer/SSE codecs. Its
 independent checks, the preserving development restart, actual SDK/S3
 qualification and unchanged seven-provider-record proof with zero sends.
 No new history/schema, standard capability or production rollout is selected.
+
+The next [Email/import boundary proposal](email-import-contract-proposal.md)
+audits existing request/item errors, private upload fencing, bounded preparation,
+date defaults and SDK outcome binding. It is design only; joint agreement and
+an exact issue record must precede runtime changes. No service/data change is
+authorized by the proposal commit.
