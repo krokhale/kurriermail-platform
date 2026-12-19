@@ -82,3 +82,8 @@ records independent review plus actual SDK/S3/browser qualification, separately 
 The [cross-account copy preview](copy-contract.md) implements separate copy/cleanup
 outcomes and optional durable retry under the recorded contract. Its [revisioned evidence](evidence-copy-2026-12-19.json)
 records author checks, independent reviews and actual SDK/S3 qualification.
+
+The [Email/parse preview](email-parse-contract.md) implements read-only private
+upload/Email interpretation and stable nested-message part IDs. Its
+[revisioned evidence](evidence-parse-2026-12-19.json) records author checks,
+independent engine review, actual SDK/S3 qualification and seven-job preservation.

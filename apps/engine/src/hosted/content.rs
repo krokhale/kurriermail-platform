@@ -15,72 +15,11 @@ pub fn upload_blob_id(id: Uuid) -> String {
     format!("u_{id}")
 }
 pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
-    let mail = crate::mime::parse(raw).map_err(|_| ApiError {
+    let mail = crate::mime::parse_multipart_tree(raw).map_err(|_| ApiError {
         status: 400,
         code: "invalidEmail",
     })?;
-    let mut metadata = Map::new();
-    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
-        metadata.insert(field.to_owned(), Value::Null);
-    }
-    for (field, header) in [
-        ("subject", "Subject"),
-        ("messageId", "Message-ID"),
-        ("inReplyTo", "In-Reply-To"),
-        ("references", "References"),
-        ("sentAtHeader", "Date"),
-    ] {
-        if let Some(value) = mail.headers.get_first_value(header) {
-            let normalized = if matches!(field, "messageId" | "inReplyTo" | "references") {
-                let ids = super::threads::message_ids(&value);
-                if ids.is_empty() {
-                    Value::Null
-                } else {
-                    json!(ids)
-                }
-            } else if field == "sentAtHeader" {
-                mailparse::dateparse(&value)
-                    .ok()
-                    .and_then(|t| chrono::DateTime::<chrono::Utc>::from_timestamp(t, 0))
-                    .map(|t| json!(t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
-                    .unwrap_or(Value::Null)
-            } else {
-                json!(value)
-            };
-            metadata.insert(
-                if field == "sentAtHeader" {
-                    "sentAt"
-                } else {
-                    field
-                }
-                .to_owned(),
-                normalized,
-            );
-        }
-    }
-    for (field, header) in [
-        ("from", "From"),
-        ("to", "To"),
-        ("cc", "Cc"),
-        ("bcc", "Bcc"),
-        ("replyTo", "Reply-To"),
-        ("sender", "Sender"),
-    ] {
-        let value = mail.headers.get_first_value(header).unwrap_or_default();
-        let mut addresses = Vec::new();
-        if let Ok(parsed) = mailparse::addrparse(&value) {
-            for address in parsed.iter() {
-                let singles: Vec<&mailparse::SingleInfo> = match address {
-                    mailparse::MailAddr::Single(info) => vec![info],
-                    mailparse::MailAddr::Group(group) => group.addrs.iter().collect(),
-                };
-                for single in singles {
-                    addresses.push(json!({"name":single.display_name,"email":single.addr}));
-                }
-            }
-        }
-        metadata.insert(field.to_owned(), json!(addresses));
-    }
+    let mut metadata = parsed_headers(&mail);
     let mut pending = vec![(&mail, "1".to_string())];
     let mut text = Vec::new();
     let mut html = Vec::new();
@@ -144,6 +83,71 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
     metadata.insert("bodyValues".into(), Value::Object(values));
     Ok(Value::Object(metadata))
 }
+pub(super) fn parsed_headers(mail: &mailparse::ParsedMail<'_>) -> Map<String, Value> {
+    let mut metadata = Map::new();
+    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
+        metadata.insert(field.to_owned(), Value::Null);
+    }
+    for (field, header) in [
+        ("subject", "Subject"),
+        ("messageId", "Message-ID"),
+        ("inReplyTo", "In-Reply-To"),
+        ("references", "References"),
+        ("sentAtHeader", "Date"),
+    ] {
+        if let Some(value) = mail.headers.get_first_value(header) {
+            let normalized = if matches!(field, "messageId" | "inReplyTo" | "references") {
+                let ids = super::threads::message_ids(&value);
+                if ids.is_empty() {
+                    Value::Null
+                } else {
+                    json!(ids)
+                }
+            } else if field == "sentAtHeader" {
+                mailparse::dateparse(&value)
+                    .ok()
+                    .and_then(|t| chrono::DateTime::<chrono::Utc>::from_timestamp(t, 0))
+                    .map(|t| json!(t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
+                    .unwrap_or(Value::Null)
+            } else {
+                json!(value)
+            };
+            metadata.insert(
+                if field == "sentAtHeader" {
+                    "sentAt"
+                } else {
+                    field
+                }
+                .to_owned(),
+                normalized,
+            );
+        }
+    }
+    for (field, header) in [
+        ("from", "From"),
+        ("to", "To"),
+        ("cc", "Cc"),
+        ("bcc", "Bcc"),
+        ("replyTo", "Reply-To"),
+        ("sender", "Sender"),
+    ] {
+        let value = mail.headers.get_first_value(header).unwrap_or_default();
+        let mut addresses = Vec::new();
+        if let Ok(parsed) = mailparse::addrparse(&value) {
+            for address in parsed.iter() {
+                let singles: Vec<&mailparse::SingleInfo> = match address {
+                    mailparse::MailAddr::Single(info) => vec![info],
+                    mailparse::MailAddr::Group(group) => group.addrs.iter().collect(),
+                };
+                for single in singles {
+                    addresses.push(json!({"name":single.display_name,"email":single.addr}));
+                }
+            }
+        }
+        metadata.insert(field.to_owned(), json!(addresses));
+    }
+    metadata
+}
 impl Kernel {
     pub async fn put_bytes(&self, bytes: Vec<u8>) -> ApiResult<String> {
         if bytes.len() > crate::blob::MAX_BLOB {
@@ -206,6 +210,9 @@ impl Kernel {
         account: Uuid,
         blob: &str,
     ) -> ApiResult<(Vec<u8>, String)> {
+        if blob.starts_with("d1_") {
+            return self.download_derived(actor, account, blob).await;
+        }
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, false).await?;
         let (hash, kind, path) = Self::download_reference(&mut tx, actor, account, blob).await?;
