@@ -33,15 +33,23 @@ before retaining the meaningful missing-rejection failure. All116 SDK fixtures
 then pass (1496.539625ms); SDK types, formatting and whitespace pass. No import or
 other runtime path changed.
 
-Matching checked engine review, independent SDK review and a fresh no-send SDK/S3
-journey remain qualification gates. No dev service restart, stored-date rewrite,
-schema/provider/UI/production change or standard Mail claim is included here.
+Independent exact-source engine and SDK reviews now pass. The unchanged385-line
+`pnpm test:copy` journey passed its first actual S3 run in3845.934459ms (process
+4209.545167ms) at engine217. After the original five-copy/move/replay oracles,
+raw new intents reject both lossy originals beside an exact-zero-tail success;
+partial replay/conflicts and all-failed state stability pass. The typed40-character
+boundary and its explicit replay retain exact bytes/source summaries and count7.
+Only the fresh test tenant is disabled in finally; no sends or maintenance.
 
-The existing `pnpm test:copy` journey is extended and type-checked, but remains
-unexecuted until the reviewed handoff. After its original five-copy/move/replay
-oracles, new raw intents test two finer-precision failures beside an exact-zero-tail
-success, partial replay/conflict, all-failed state stability and a typed40-character
-boundary. Source summaries and exact S3 bytes must stay unchanged. It asserts the
-dev endpoint and keeps the existing fresh-tenant-only finally cleanup; no sends.
-An initial fixture type check widened a true membership to Boolean; preserving
-its true literal corrected the type without weakening an assertion.
+The preserving restart retained all32tables/247preexisting columns, all nine
+migration records, four configurations and provider binding. Separate read-only
+proof retains all7 original provider statuses/hashes/threads (5delivered,
+2deliveryIssue), with zero new sends. [Public evidence](evidence/copy-date-integration.json)
+separates engine author, independent reviewer and actual SDK checks, including
+old-binary-written completed/pending receipts across a disposable restart.
+
+An initial qualifier fixture type check widened a true membership toBoolean;
+preserving its true literal corrected the type without weakening an assertion.
+Final backend docs/source-equivalence and engine-first normal-main integration
+remain PR workflow gates. No historical date repair, schema/provider/UI/production
+change or standard Mail claim is included.
