@@ -5,12 +5,51 @@
   "engines": {
     "node": "24.22.2"
   },
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.30.1",
   "devEngines": {
     "runtime": {
       "name": "node",
       "version": "24.22.2",
       "onFail": "download"
     }
+  },
+  "scripts": {
+    "dev:web": "node --env-file=local/web.env scripts/run-web.mjs",
+    "build:web": "pnpm --filter @kurrier/web build",
+    "build:auth": "pnpm --filter @kurrier/auth build",
+    "check": "pnpm --filter @kurrier/auth-core build && pnpm -r --if-present check",
+    "test:auth": "pnpm --filter @kurrier/auth build && pnpm --filter @kurrier/auth test",
+    "db:up": "docker compose --env-file local/compose.env -f local/compose.yaml up -d --wait",
+    "db:migrate": "node --env-file=local/web.env scripts/migrate.mjs",
+    "dev:setup": "node scripts/setup-dev.mjs && node scripts/setup-dev-keys.mjs",
+    "dev:auth": "node --env-file=local/auth.env apps/auth/dist/server.js",
+    "dev:operations": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/reconcile.ts",
+    "db:bootstrap": "node scripts/bootstrap-dev-db.mjs",
+    "test:workspaces": "node --env-file=local/test.env --import tsx --test packages/workspaces/tests/*.test.ts",
+    "dev:seed": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed.ts",
+    "dev:seed-mail": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-mail.ts",
+    "dev:seed-threads": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-threads.ts",
+    "test:engine-client": "pnpm --filter @kurrier/engine test",
+    "test:operations": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/operations.test.ts",
+    "dev:seed-pim": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-pim.ts",
+    "test:pim": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/pim.test.ts",
+    "test:calendar": "node --import tsx --test apps/web/tests/calendar-timing.test.ts",
+    "test:compose": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/compose.test.ts",
+    "test:threads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/threads.test.ts",
+    "test:mime": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mime.test.ts",
+    "test:copy": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/copy.test.ts",
+    "test:parse": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/parse.test.ts",
+    "test:headers": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/headers.test.ts",
+    "test:mail-reading": "node --conditions=react-server --import tsx --test apps/web/tests/mail-reading.test.ts apps/web/tests/attachment-filename.test.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "7.1.2",
+    "tsx": "^4",
+    "shadcn": "4.24.1",
+    "postgres": "4.3.0"
   }
 }

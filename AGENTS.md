@@ -11,7 +11,8 @@ Follow applicable app/package instructions. Explicit maintainer instructions tak
 precedence. Discussion-only requests authorize no file changes. Work only in the
 selected repository and scope; reading sibling repositories does not authorize edits.
 Current implementation is authoritative; distinguish implemented behavior from plans.
-The initial repository contains conventions and skills, not running applications.
+The repository now includes web/Auth applications and product/SDK packages. Read
+the owning documentation for implemented capabilities and remaining preview limits.
 
 ## Simplicity
 
@@ -43,11 +44,12 @@ Keep client-safe modules, pure definitions and configured server code separate.
 - Kurriermail owns workspaces, invitations, billing, plans and product administration.
 - The Rust engine owns canonical mail data, mail operations, protocol enforcement
   and durable mail processing. Do not recreate a mirrored application mail store.
-- A TypeScript SDK is intended to expose user-scoped JMAP and privileged management
-  operations. Actual contracts and delegation must be agreed with the engine lead.
-- Rust is supported in this monorepo. Leave engine location, crates, Cargo workspace,
-  worker boundaries and build/deployment wiring until the engine discussion.
-  pnpm manages JavaScript/TypeScript workspaces; Cargo will manage Rust members.
+- The server-only TypeScript SDK exposes user-scoped JMAP and privileged management
+  operations under contracts agreed with the engine lead. Discover capabilities;
+  the mail preview is not a claim of complete standard JMAP or Internet submission.
+- Rust is supported under `apps/engine` with a root Cargo workspace. Preserve useful
+  imported modules; split crates only for concrete boundaries. pnpm independently
+  manages JavaScript/TypeScript workspaces. Product and engine stores remain separate.
 - Keep provider/storage implementations outside engine domain logic behind agreed
   interfaces. Do not add adapters or abstractions for hypothetical requirements.
 
@@ -171,7 +173,7 @@ Keep chat IDs, checkouts, ports, VMs and assignments in machine-local records ou
 - Agent-authored GitHub writes use the `betalab-worker` App once repository access
   is configured. Prefer suitable connector operations that preserve App identity,
   otherwise established App tools/API. No personal-auth write fallback; keep secrets
-  private. No remote/App access is claimed by this bootstrap.
+  private. The authorized remote is `krokhale/kurriermail-platform`.
 - For assigned peer/native-helper exchanges, send an actual tool-delivered request
   and verify acceptance. Give helpers one action, artifact path, destination and caption.
   Do not poll chats or relay acknowledgements routinely. This does not authorize
@@ -186,9 +188,14 @@ Keep chat IDs, checkouts, ports, VMs and assignments in machine-local records ou
   verify required final-head review/screenshots, mark Ready and read back head plus
   `draft: false`. Missing requirements stay recorded on the draft PR. Report directly
   to the maintainer. Use `Closes` for complete scope and `Refs` for partial scope.
-- Only the maintainer merges/deploys; never enable auto-merge. Production configuration
-  and infrastructure work require selected scope. Use dedicated Kurriermail resources
-  rather than repurposing another product's stores, credentials or distributions.
+- Merge only with explicit maintainer authorization; never enable auto-merge. The
+  maintainer has authorized agents to commit, create PRs and merge qualified changes
+  until that authorization is withdrawn. Preserve checks, assigned peer review and
+  exact-head readiness before each merge. UI work and screenshot publication are
+  deferred for the current platform/SDK architecture phase; record that deferral
+  rather than claiming visual qualification. Production deployments, configuration
+  and infrastructure changes still require selected scope. Use dedicated Kurriermail
+  resources rather than repurposing another product's stores or credentials.
 
 ## Verification and reporting
 

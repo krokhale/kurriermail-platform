@@ -7,7 +7,8 @@ description: Maintain Kurriermail dictionaries, terminology, interpolation and l
 
 Follow [root policy](../../../AGENTS.md#localization). Inspect the current locale
 inventory, dictionary owners/types, server loaders and affected callers first.
-This bootstrap selects no locale list or font; do not copy BCDF's inventory by default.
+The web initially selects English; independent Auth retains its existing inventory.
+Do not copy BCDF's locale list or expand supported languages without selected scope.
 
 Keep matching nested keys, value shapes and interpolation placeholders across
 supported locales. Include validation, success/toasts, empty states and accessibility

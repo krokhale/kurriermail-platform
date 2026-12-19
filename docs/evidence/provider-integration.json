@@ -1,0 +1,137 @@
+{
+  "scope": "Isolated synthetic S3/SES application integration; no merge or production deployment",
+  "revisions": {
+    "applicationRuntime": "cc17519553681b3cc18a073886e151127c07594d",
+    "sdkDeliveryGuard": "00ed2f513c02b35f875133cb3730756ea69fa0e6",
+    "engine": "2c57898b6f78a74dc660012c52d5a225ab48608b",
+    "engineImport": "cc7e581544da2ce553b0f4c7f724e7b70a494ad2",
+    "infrastructure": "53df58e96c7766039ee7a417575b8d693b2d6675"
+  },
+  "pullRequests": {
+    "application": "https://github.com/krokhale/kurriermail-platform/pull/10",
+    "engine": "https://github.com/krokhale/kurriermail-platform/pull/11",
+    "infrastructure": "https://github.com/krokhale/kurriermail-platform/pull/9"
+  },
+  "checks": [
+    {
+      "owner": "application author",
+      "check": "SDK tests",
+      "result": "23 passed at final SDK runtime"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "SDK source, 23 tests and TypeScript checks",
+      "result": "passed",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/10#pullrequestreview-6419055567"
+    },
+    {
+      "owner": "application author",
+      "check": "Package/application TypeScript, Biome, diff check",
+      "result": "passed at unchanged runtime"
+    },
+    {
+      "owner": "application author",
+      "check": "Webpack production build",
+      "result": "48 routes built at unchanged application runtime"
+    },
+    {
+      "owner": "application author",
+      "check": "Default Turbopack build",
+      "result": "blocked by local child-process IPC bind EPERM; no compiler configuration change"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Engine HTTP regression at provider checkpoint a9085c7",
+      "result": "67 passed; later corrections checked separately"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Pinned source replay and observed-token correlation at 5437310",
+      "result": "3 engine provider PostgreSQL/real-S3 probes plus original independent pending-replay regression passed; 42 ordinary Rust tests passed"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Subsecond outcome ordering at final engine2c57898",
+      "result": "actual PostgreSQL probe passed: .100 acceptance, .900 delay, .950 recovery and reordered .050 acceptance",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/11#pullrequestreview-6419378545"
+    },
+    {
+      "owner": "application author",
+      "check": "Final read-only SDK against final engine",
+      "result": "all 7 accepted intents retain canonical hashes/outcomes; browser conversation preserved; 0 new sends"
+    }
+  ],
+  "providerJourneys": {
+    "acceptedIntentCount": 7,
+    "automaticResends": 0,
+    "originalFour": {
+      "qualified": [
+        "SES submission/receipt",
+        "canonical Sent byte preservation",
+        "recipient Bcc removal",
+        "bounce feedback",
+        "acceptance and complaint facts"
+      ],
+      "initialThreadContinuity": false,
+      "historicalRecordsPreserved": true
+    },
+    "correctedTwo": {
+      "qualified": [
+        "Support roundtrip",
+        "actual Alice reply",
+        "original sender conversation identity",
+        "all envelope recipients accepted",
+        "Bcc removal",
+        "canonical bytes unchanged"
+      ],
+      "engine": "5437310361b904aaed9b617b1172b6025163abbc"
+    },
+    "browserOne": {
+      "qualified": [
+        "OIDC sign-in",
+        "Unicode draft save",
+        "persistence after reload",
+        "one SES send",
+        "terminal delivery",
+        "Sent and Inbox in one conversation",
+        "Drafts empty"
+      ],
+      "intermediateQueuedToDeliveredTransitionObserved": false,
+      "reason": "delivery completed before first status observation"
+    }
+  },
+  "browser": {
+    "desktop": [
+      "conversation",
+      "delivered recipients",
+      "bounce",
+      "saved draft",
+      "terminal browser send",
+      "Sent/Inbox navigation"
+    ],
+    "phoneWidth": 390,
+    "phone": [
+      "delivered recipients",
+      "bounce",
+      "acceptance plus complaint"
+    ],
+    "consoleErrors": 0,
+    "providerPhoneComposeRerun": false,
+    "screenshotsCapturedOutsideGit": true,
+    "screenshotsPublishedOnPullRequest": false
+  },
+  "reuse": {
+    "enginePrecisionUpdate": "one production timestamp-normalization line, no MIME/schema/routing changes; actual cloud sends and browser behavior qualified at543 reused, then final canonical readback at2c",
+    "application": "UI runtime unchanged fromcc175; SDK guard unchanged from00ed; later aggregate commits import independently reviewed engine source and documentation"
+  },
+  "limits": [
+    "One dev tenant/application and dev-domain plus selected simulator allowlist",
+    "Observed SES wire-domain compatibility rule, not a universal provider format guarantee",
+    "Proof arriving after first publication does not retroactively relabel Email or Thread IDs",
+    "No complete standard JMAP Mail/submission capability or hosted PostgreSQL native-client parity",
+    "No general tenant-domain provisioning, operational backfill/quarantine/DLQ administration or broad outage/restore qualification",
+    "Bounded buffers and derived PostgreSQL body cache; no streaming or scale claim",
+    "No old-store cutover, CloudFront configuration, production billing or customer migration",
+    "Application PR remains draft until required screenshots are published and verified"
+  ]
+}

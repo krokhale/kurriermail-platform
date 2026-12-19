@@ -17,4 +17,11 @@ Rust while leaving engine structure and actual runtime targets undecided.
 Vendored Next and design skills retain supporting references, source revisions and
 licenses. Their `UPSTREAM.md` files record local adaptations; repository instructions
 govern scope, browser tool permissions and environment isolation. These snapshots
-are not automatically refreshed. No application source or credentials were copied.
+are not automatically refreshed. The initial conventions commit copied no application source or credentials.
+
+The application foundation imports independent Auth/auth-core source and its
+unchanged migration chain from `kurrier-hosted` at `17521b04`, adapting only owning
+package imports, pure SMTP validation and the selected UI/logging hosts. Auth
+appearance/locales and the Kurrier logo are reused; the old mail store, Worker,
+connectors and product implementation are not imported. Beta Lab UI `ui-v0.2.1`
+and logging `logging-v0.2.0` remain released package dependencies.

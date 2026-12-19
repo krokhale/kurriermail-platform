@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "@betalab/ui/styles/shadcn.css";
+@import "tw-animate-css";
+@source "../src";
+@source "../../../apps";
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: #dc2626;
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--secondary);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--primary);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --secondary: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --sidebar: #fafafa;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+}
+.dark {
+  color-scheme: dark;
+  --background: #0a0a0b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --secondary: #27272a;
+  --muted-foreground: #a1a1aa;
+  --border: #303034;
+  --sidebar: #18181b;
+  --primary: #a78bfa;
+  --primary-foreground: #18181b;
+}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+[data-theme="indigo"] {
+  --primary: #4f46e5;
+}
+[data-theme="teal"] {
+  --primary: #0f766e;
+}

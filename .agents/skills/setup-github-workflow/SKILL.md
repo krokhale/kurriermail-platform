@@ -7,7 +7,8 @@ description: Maintain native GitHub issues, dependencies, statuses, optional pri
 
 Follow [AGENTS.md](../../../AGENTS.md) for authorization and publication identity.
 GitHub is the tracker; the maintainer steers implementation directly in chat.
-No remote or App access is configured by bootstrap. Inspect actual access before
+The remote is `krokhale/kurriermail-platform` and writes use the authorized
+`betalab-worker` App. Inspect actual access before
 mutations; this skill does not create a remote unless selected. It does not start
 implementation, services, reviewers or automated dispatch.
 

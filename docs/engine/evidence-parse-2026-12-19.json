@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-19",
+  "base": "869fb2fb6d46103cbad9f77a2ccc11c91c9b1034",
+  "contractCommits": [
+    "e3e2307",
+    "6a3ff3f"
+  ],
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7858288790",
+  "scope": "Read-only Email/parse and versioned origin-bound nested parts; no schema, payload publication or send changes.",
+  "validation": {
+    "rustPassed": 54,
+    "rustSeconds": 2.18,
+    "ordinaryLibraryIgnored": {
+      "providerPostgres": 4,
+      "copyPostgres": 5
+    },
+    "httpPassed": 85,
+    "httpSeconds": 80.517,
+    "verifiedTlsPassed": 85,
+    "verifiedTlsSeconds": 85.316,
+    "extendedHostedPostgresPassed": 1,
+    "extendedHostedPostgresSeconds": 0.67,
+    "clippyAllTargetsWarningsDenied": true,
+    "buildPassed": true,
+    "formatAndDiffPassed": true
+  },
+  "scenarios": [
+    "RFC17 defaults, explicit empty projection and selected null metadata; no forced id or thread assignment",
+    "Complete ordered unique-input result partition, invalid arguments and UnsignedInt limits",
+    "Email/raw/private upload/p_ and nested d1_e/d1_u origins with local part IDs",
+    "RFC822/global, UTF-8 headers, exact decoded binary/text/empty bytes and restart",
+    "Strict malformed known CTE versus unknown CTE/charset flags and LF values",
+    "Canonical source/interpreted-byte and cumulative work limits across boundaries",
+    "Canonical UUID/path/root/count/boundary limits including failure to generate bounded descendants",
+    "Uploader privacy despite identical shared hashes; wrong account and readonly grant",
+    "Expiry/delete/hash change/grant or membership loss during gated parse and derived download",
+    "Shared-hash I/O retains independent origin checks; Email deletion invalidates raw/nested results",
+    "Cancelled parse and derived download retain the actual blocking capacity lease",
+    "Large encoded EML upload/import/parse(e_)/canonical p_ download/parse(p_)/inner d1_ bytes",
+    "No schema, store, grant, provider, existing fixture-data or accepted-job change"
+  ],
+  "sourceSha256": {
+    "apps/engine/src/hosted/blob_route.rs": "d3c714c6d637f8dec12226c0022f2a9bb964fb1258f72c38727dc6bf8a61d0c6",
+    "apps/engine/src/hosted/email_parse.rs": "6452ce84d4d952cdd0e327978186f8b9c35fa6fc61f40205c2c4429dc6eeead2",
+    "apps/engine/src/hosted/content.rs": "8f1a82b6349dc2ee3e8f017cf212d1e36e0a0b12983eb565f8fa8201baf5c6cd",
+    "apps/engine/src/hosted/mime_parts.rs": "71bbf320f523504c4686b7ec8f9fab21f96a0b236711e86d61c9f9d2138d6218",
+    "apps/engine/src/hosted/submission.rs": "8801870a5b63e37b4b0d3566e55c7f6b14b89eeb8e1c1ed5d67207333c5ef291",
+    "apps/engine/src/hosted/jmap.rs": "8b89bb3fa3b9f10e4a45b022400b1d9e35da58728a74bada7c8aaf9f6ac09a05",
+    "apps/engine/src/hosted/mod.rs": "9fa57dd920e0a331a2b4a44f01ba18ceeea5026c9edacbd2d899ec425603ed3a",
+    "apps/engine/src/mime.rs": "a8b200e4765016889c3d676f831d7755f3e5a3a0f35bbb24631c6f27385ec5bd",
+    "apps/engine/tests/hosted_parse.py": "49d6f1495fc215e602d776924490bb9793b5204159aad49d8c9da642bec296fc",
+    "apps/engine/tests/hosted_pg.rs": "5c238da2490475b35c63ace6eec7d38ebedeb612e8ca232287fa7534a5eaf546",
+    "apps/engine/tests/hosted.py": "103f86fa095e4470ee5eb8e1f01f51094cdca5c34c69036a88e763c0582b05b2"
+  },
+  "logSha256": {
+    "parse-rust-final.log": "6cb7ea286139ffe88f3962005ad44359a5eea54981108002b3934d45cd7b0fac",
+    "parse-build-final.log": "ec3275bd7cdb61fe7edc4fadcb9a7a8d1c03aef38d75c8a6d05652c57a1d448e",
+    "parse-clippy-final.log": "3129fee7beb1c2ce956412d03fd9af732b9a52f8deb6d4e249ab0102557eadc2",
+    "parse-http-final.log": "6b82e6e0348c0f72a52ce694662d5e8004479b48ee05415602799639b7caea52",
+    "parse-tls-final.log": "55a2902cc8a9b87ccdd174756b61e842b1d8c06f502f86418e277b5ccaf000b2",
+    "parse-postgres-final.log": "cca5a20dd1302e904dee76b07fb4f4d6465abfbf13cfd8496bc12524ea0172c8",
+    "parse-http-first.log": "d721faa8e65d6c8f25338c7f8a1466a4b54f08fed75e50d22c47d6b38c9b0611",
+    "parse-http-second.log": "0d536747adf6cdca021e73044d3743fd2eebc987ad2c4374a885f5031a26351f",
+    "parse-clippy-first.log": "32a56e707c4e5947e4336fc85d999c7a3bb2ad78804785fd87c9d84b7d94cbff"
+  },
+  "failuresAndCorrections": [
+    "Initial new raw-Email query incorrectly assumed an Email tenant column; corrected to join the owning account. First-run HTTP errors retained.",
+    "Initial deepest-route fixture expected payload bytes after parsing a headerless fragment repeatedly; replaced with nine explicit header/body wrappers to test the intended path boundary.",
+    "Clippy rejected a test-only unnecessary Vec; replaced with an array.",
+    "Review during implementation identified legacy preflight treating a large encoded RFC822 attachment as inner headers; corrected the hosted intake/cache/submission/get/p_ seam and added the full canonical large-message journey. Native recursive guards remain unchanged."
+  ],
+  "qualification": {
+    "independentEngineReview": "passed at5f03767",
+    "actualSdkS3": "passed7.392s at5f03767",
+    "activeFixtureChanged": true,
+    "sevenPriorJobReadback": "passed; all7 canonical hashes/statuses and original browser thread preserved",
+    "newSesSends": 0,
+    "uiChanged": false
+  },
+  "limits": [
+    "Preview64KiB body values and conservative classification; dynamic parsed header forms remain unsupported",
+    "No standard Mail, external JMAP credentials/client or native PostgreSQL protocol qualification",
+    "No remote content, inline execution, range/streaming, part table or derived payload copies",
+    "Existing metadata body cache and production capacity/recovery work remain tracked separately",
+    "No merge, production deployment, AWS resource changes or live grant changes"
+  ],
+  "independentReview": {
+    "sourceCommit": "5f037673e91a2b5f9b1bbf7c4a6eac59fecac40b",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/17#pullrequestreview-6420786043",
+    "rustPassed": 54,
+    "httpPassed": 85,
+    "httpSeconds": 82.746,
+    "explicitHostedPostgresPassed": 2,
+    "explicitHostedPostgresSeconds": 4.07,
+    "noConfirmedFinding": true,
+    "attribution": "Application-lead independent checkout/build/source and disposable PostgreSQL observations."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "5f037673e91a2b5f9b1bbf7c4a6eac59fecac40b",
+    "sdkRuntimeSource": "0535d368285b5dc614d3b956f7f99b56c8fca1f8",
+    "sdkTestSource": "e0caf43dd619399e805c56fe5f81c0f1f372ed42",
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 7.392,
+    "nodeVersion": "24.22.2",
+    "upgradePreexistingMetadataAndMigrationRowsEqual": true,
+    "liveEmailParseCapabilityVerified": true,
+    "newSesSends": 0,
+    "uiChanged": false,
+    "attribution": "Application lead ran the real SDK/S3 journey; engine lead verified exact review and its complete-table/migration upgrade receipts. No self-independent review or browser claim.",
+    "sevenPriorJobHashesPreserved": true,
+    "originalBrowserThreadPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "applicationEvidenceHead": "3bce9a1eafd1957bd58f2dd353f35e1084fb2a5e",
+    "applicationEvidenceSha256": "1e7ecaee983b5e72ce5dbc2999d1b88e512ce834fa9d000ca3ee7d311ddd2f64",
+    "sdkIndependentReview": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420732396",
+    "sdkAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420844673"
+  }
+}

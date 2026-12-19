@@ -18,11 +18,12 @@ use uuid::Uuid;
 pub struct Kernel {
     pub pool: PgPool,
     pub application: String,
-    pub blobs: Arc<dyn crate::blob::BlobStorage>,
+    pub blobs: Arc<dyn crate::object::ObjectStore>,
     pub object_slots: Arc<tokio::sync::Semaphore>,
     pub transfer_slots: Arc<tokio::sync::Semaphore>,
     pub event_slots: Arc<tokio::sync::Semaphore>,
     pub auth_slots: Arc<tokio::sync::Semaphore>,
+    pub(super) provider: Option<Arc<super::provider::BoundProvider>>,
 }
 #[derive(Clone)]
 pub struct Actor {
@@ -199,6 +200,20 @@ impl Kernel {
         blobs: Arc<dyn crate::blob::BlobStorage>,
         storage_identity: String,
     ) -> ApiResult<Self> {
+        Self::connect_objects(
+            url,
+            application,
+            Arc::new(crate::object::BlockingObjects(blobs)),
+            storage_identity,
+        )
+        .await
+    }
+    pub async fn connect_objects(
+        url: &str,
+        application: String,
+        blobs: Arc<dyn crate::object::ObjectStore>,
+        storage_identity: String,
+    ) -> ApiResult<Self> {
         let pool = PgPoolOptions::new()
             .max_connections(12)
             .acquire_timeout(Duration::from_secs(5))
@@ -230,6 +245,7 @@ impl Kernel {
             transfer_slots: Arc::new(tokio::sync::Semaphore::new(4)),
             event_slots: Arc::new(tokio::sync::Semaphore::new(8)),
             auth_slots: Arc::new(tokio::sync::Semaphore::new(4)),
+            provider: None,
         })
     }
     pub(super) async fn tenant(&self, tx: &mut Tx<'_>, tenant: Uuid) -> ApiResult<()> {

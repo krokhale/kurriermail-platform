@@ -7,11 +7,11 @@ their evidence into a production or cross-client parity claim.
 | Area | Current evidence | Remaining gate |
 | --- | --- | --- |
 | Accounts and grants | Real PG, SDK, independent source review; explicit shared-account and per-address access, atomic removal/rejoin | Production Auth/key lifecycle and operational configuration |
-| Mail API | Exact raw bytes, immutable IDs, shared flags/folders, durable changes, expiring hints | Full JMAP mandatory behavior, search/thread grouping/attachment-part APIs as selected |
+| Mail API | Immutable IDs, shared state, durable changes/hints, reference threads/replies, bounded query grammar; MIME/parts have engine, independent SDK/S3 and browser checks | Complete standard JMAP, body search, streaming/capacity and broader MIME semantics |
 | Contacts/Calendar | Canonical RFC bytes, independent collection grants, conditional edits, recurrence/DST/exceptions, SDK/browser checks | Native PG DAV adapter and broader selected editor capabilities |
-| Compose/internal delivery | Immutable drafts, attachments, current Send-as, queue/Sent atomicity, Bcc removal, durable retry and recipient copies | Final-head independent review and application browser qualification |
+| Compose/internal delivery | Immutable drafts, attachments, current Send-as, queue/Sent atomicity, Bcc removal; reviewed SDK and browser journeys | Production operational qualification and remaining standard submission semantics |
 | Native IMAP/SMTP/DAV | Imported standalone behavior and client evidence remain attributed to SQLite | Port adapters to the PG kernel and rerun Apple/Thunderbird/Outlook cases with shared users and revocation |
-| Internet mail | No provider or Internet delivery is enabled | Domain ownership/readiness, selected provider adapter, feedback/retry/uncertain acceptance semantics and actual development transport checks |
+| Internet mail | Isolated SES/S3 dev send/receive, recipient feedback, observed-wire reply continuity; seven deliberate accepted jobs preserved | General domain lifecycle, durable envelope inventory/backfill, outage/DLQ drill and production hosting |
 | Hosting and recovery | Loopback HTTP/TLS fixture, additive migrations, application kill/restart with preserved data | Public-origin/listener/proxy configuration, persistent metadata deployment, backup/restore and operational recovery drill |
 
 Development PostgreSQL uses disposable stores; application restart tests do not
@@ -25,8 +25,9 @@ header/part metadata. Canonical raw MIME and attachment payloads remain in the
 blob store, but the body cache can materially grow metadata storage. Copies in
 different accounts have separate projections; shared users of one account share
 the same Email row. Measure representative row/index sizes and read workloads
-before claiming storage-scale readiness. On-demand decoding or an external
-derived cache are options to evaluate, not implemented alternatives. The current
+before claiming storage-scale readiness. The MIME preview now derives requested body views on demand, but it does not remove
+the existing persisted projection. Removing that cache or using an external derived
+cache remains a separate capacity decision. The current
 blob interface buffers bounded objects (maximum16MiB with concurrency gates);
 streaming storage/attachment interfaces remain part of the target architecture.
 
@@ -42,3 +43,58 @@ qualifications. No production deployment, main merge or live customer delivery i
 authorized by these source changes. The PR report records exact current review,
 browser evidence and any pending approval; transient machine/chat details stay
 outside Git.
+
+## Hosted conversation milestone
+
+The subsequent [thread/reply preview](thread-reply-contract.md) adds account-scoped
+reference-and-subject grouping, immutable IDs, Thread changes/SSE, collapsed query
+results, reply/reply-all preparation and structured reply headers. Existing singleton
+rows remain stable; ambiguous late bridges do not merge already published groups.
+The [RFC coverage matrix](jmap-completeness.md) lists outstanding standard JMAP
+work. This milestone adds no provider, Internet delivery or native protocol claim.
+
+## MIME preview
+
+The [MIME contract](mime-parts-contract.md) now has engine implementation and
+[behavior evidence](evidence-mime-2026-12-19.json). Metadata summaries avoid object
+reads; selected MIME reads and decoded part downloads use current grants before
+and after bounded I/O/CPU. Independent engine review and actual SDK/S3/browser qualification passed; the
+fixture upgrade preserved every preexisting metadata and migration row. Final
+readback preserved all seven prior SES job statuses and canonical hashes, with
+zero new sends. This checkpoint changes no migrations, stored bytes,
+existing Email/thread IDs or live provider job outcomes.
+
+## Cross-account copy preview
+
+[Email/copy](copy-contract.md) now has metadata-only copy, independent cleanup
+outcomes, current-grant checks and a two-phase metadata journal. It changes no
+raw bytes, schema, credentials or provider jobs. Author HTTP/TLS and isolated
+phase/revocation/restart/rollback probes, independent review and actual SDK/S3
+qualification pass. The final denied-replay refinement and seven-job no-send
+readback are included in the revisioned evidence. This is not an atomic-move or
+external-client qualification.
+
+## Email/parse preview
+
+[Read-only blob interpretation](email-parse-contract.md) adds origin-bound nested
+message parts without importing mailbox records or publishing derived payloads.
+Author Rust/HTTP/TLS and blocked-read permission/expiry/cancellation checks,
+independent engine review and actual SDK/S3 qualification pass. Upgrade metadata
+preservation and a no-send seven-job raw-hash/status/thread readback also pass.
+Existing frontends remain unchanged. Native IMAP recursive guards
+are retained; neither native PostgreSQL parity nor full Mail conformance follows.
+
+## Canonical header preview
+
+[Explicit header projections](header-projections-contract.md) share seven parsed
+forms across root Get/Parse and MIME nodes. Root-header-only Get can recover
+headers without decoding an unreadable body; full MIME and Parse stay strict.
+Metadata summaries retain their database fast path and existing cache/state.
+Author Rust/HTTP/verified-TLS, independent reviews and the unchanged actual SDK/S3
+journey pass. The evidence retains two earlier integration failures and their
+reviewed corrections. Every fixture upgrade preserves current metadata/migration
+rows, including failed test records; final readback preserves all seven prior SES
+job statuses, canonical hashes and the original browser thread with zero sends.
+No frontend or native-client qualification is added. Legacy convenience-cache
+versioning/reconstruction, query/state reconciliation, full-body semantics and
+other standard Mail gates remain separate work.

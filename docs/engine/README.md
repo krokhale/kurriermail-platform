@@ -49,3 +49,48 @@ before acceptance; no provider or Internet delivery is configured by this slice.
 
 [Rollout status](rollout-status.md) separates verified hosted API behavior,
 standalone native-client evidence and the remaining pilot/deployment gates.
+
+The next [JMAP completeness matrix](jmap-completeness.md) inventories RFC8620/8621
+coverage; [thread/reply semantics](thread-reply-contract.md) define the first
+conversation milestone and its deliberate immutable-ID/late-bridge behavior.
+
+[Batch result references](result-reference-contract.md) describe ordered reads and
+strict JSON Pointer/wildcard resolution independently of creation-ID support.
+
+[Creation references](creation-reference-contract.md) define typed bindings,
+Mailbox dependency ordering and the remaining preview validation limits.
+
+[Conversation evidence](evidence-threads-2026-12-18.json): 51 HTTP and 51 verified-TLS
+cases, 34 Rust tests, two explicitly run PostgreSQL probes and an old-binary upgrade
+preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.
+
+[Expanded query semantics](query-contract.md) cover bounded boolean/header filters,
+thread-wide flags, anchors/negative offsets, sort options and explicit full resync.
+
+[Async AWS storage](aws-storage.md) is independent of SES, with bounded immutable
+object I/O, backend fencing and current-access rechecks after remote reads.
+
+The [isolated SES development transport](ses-dev-contract.md) adds immutable
+provider binding, committed send claims, uncertain outcomes, partial inbound
+routing and durable recipient feedback. Its fault/arrival probes and real-send
+qualification are separate; no general domain hosting or production claim follows.
+
+The [MIME/part-download preview](mime-parts-contract.md) implements bounded
+structure projection and authorized decoded part bytes. Its [engine evidence](evidence-mime-2026-12-19.json)
+records independent review plus actual SDK/S3/browser qualification, separately from the provider checkpoint.
+
+The [cross-account copy preview](copy-contract.md) implements separate copy/cleanup
+outcomes and optional durable retry under the recorded contract. Its [revisioned evidence](evidence-copy-2026-12-19.json)
+records author checks, independent reviews and actual SDK/S3 qualification.
+
+The [Email/parse preview](email-parse-contract.md) implements read-only private
+upload/Email interpretation and stable nested-message part IDs. Its
+[revisioned evidence](evidence-parse-2026-12-19.json) records author checks,
+independent engine review, actual SDK/S3 qualification and seven-job preservation.
+
+The [canonical header projections](header-projections-contract.md) implement
+explicit root and MIME-node Get/Parse selectors with shared work limits. The
+[header evidence](evidence-headers-2026-12-19.json) records author checks; independent
+engine review and actual SDK/S3 qualification also pass. All prior provider jobs,
+bytes and states survive the record-preserving upgrades and no-send readback.
+Legacy convenience-cache equivalence remains a separate standard Mail gate.

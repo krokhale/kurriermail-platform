@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-nova",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/ui.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "aliases": {
+    "components": "@kurrier/ui/components",
+    "utils": "@kurrier/ui/lib/utils",
+    "ui": "@kurrier/ui/components",
+    "lib": "@kurrier/ui/lib",
+    "hooks": "@kurrier/ui/hooks"
+  },
+  "iconLibrary": "lucide"
+}

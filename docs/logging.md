@@ -3,8 +3,8 @@
 Adapted from BCDF's newer host/feature integration, using the
 [Beta Lab logging-v0.2.0 contract](https://github.com/krokhale/betalab-platform/blob/logging-v0.2.0/docs/logging.md).
 That release is the reference baseline (source
-`83c96461f20ee7bb112f1c11a73a21f87a9e9ed8` recorded by BCDF), not an installed
-dependency here. Verify the selected package pin and public API during adoption;
+`83c96461f20ee7bb112f1c11a73a21f87a9e9ed8` recorded by BCDF). The Node host facade
+now pins that released package; inspect its actual public API when extending it;
 logging and UI/Mantine releases are independent.
 
 ## Ownership
@@ -61,7 +61,8 @@ selected, use independently provisioned Kurriermail project/service credentials,
 a reviewed destination allowlist and actual safe release revision. Keep credentials
 server-side in private configuration; no `NEXT_PUBLIC_*`, build arguments or image
 layers. Never inherit BCDF project IDs, receiver credentials or private read grants.
-No endpoint, project, token, forwarding or receiver is configured by this setup.
+The local hosts use stdout-only logging. No forwarding endpoint, receiver project
+or receiver token is configured.
 
 ## Verification and coverage
 

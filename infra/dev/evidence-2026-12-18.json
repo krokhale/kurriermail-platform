@@ -1,0 +1,43 @@
+{
+  "scope": "isolated-development-infrastructure",
+  "templateCommit": "c7534b26ece4219b0c166b55a4e79bcb7b25f703",
+  "review": "https://github.com/krokhale/kurriermail-platform/pull/9#pullrequestreview-6418249649",
+  "region": "eu-west-1",
+  "domain": "engine-dev.kurriermail.com",
+  "authorChecks": {
+    "cfnLint": "1.64.0 pass",
+    "awsValidateTemplate": "pass",
+    "preexistingStackAbsent": true,
+    "preexistingRegionalReceiptRulesAbsent": true,
+    "devDomainInitiallyUnused": true,
+    "changeSetAdditions": 21,
+    "changeSetExistingModifications": 0,
+    "iamResources": 0,
+    "stackStatus": "CREATE_COMPLETE",
+    "devTagsVerified": true,
+    "privateVersionedEncryptedOwnerEnforcedBuckets": 2,
+    "sourceScopedEncryptedQueues": 2,
+    "deadLetterQueues": 2,
+    "snsWrappersPreserved": true,
+    "exactDomainTlsReceiptRule": true,
+    "dkimCnamesPublished": 3,
+    "publicDkimDnsMatched": true,
+    "sesIdentityVerified": true,
+    "sesDkimStatus": "SUCCESS",
+    "devMxPublishedAndPubliclyVerified": true,
+    "onlyOwnedRegionalRuleSetActivated": true,
+    "originalDnsRecordsPreserved": 32,
+    "existingUsEastRoutingPreserved": true
+  },
+  "independentReview": {
+    "templateSourceAndTrustBoundaries": "pass",
+    "cfnLint": "1.64.0 pass",
+    "cloudFlow": "not claimed"
+  },
+  "limits": [
+    "No actual SES message send/receive or engine S3 journey has been qualified yet.",
+    "Application and engine deployments, existing filesystem data and credentials are unchanged.",
+    "Resource identifiers, private outputs and DNS record IDs remain outside Git.",
+    "No production access request, customer delivery, root DNS change or merge."
+  ]
+}

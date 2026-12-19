@@ -12,43 +12,32 @@ use uuid::Uuid;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct GetArgs {
-    account_id: Uuid,
-    ids: Option<Vec<String>>,
-    properties: Option<Vec<String>>,
-    fetch_text_body_values: Option<bool>,
+pub(super) struct GetArgs {
+    pub account_id: Uuid,
+    pub ids: Option<Vec<String>>,
+    pub properties: Option<Vec<String>>,
+    pub body_properties: Option<Vec<String>>,
+    pub fetch_text_body_values: Option<bool>,
     #[serde(rename = "fetchHTMLBodyValues")]
-    fetch_html_body_values: Option<bool>,
-    fetch_all_body_values: Option<bool>,
-    max_body_value_bytes: Option<usize>,
+    pub fetch_html_body_values: Option<bool>,
+    pub fetch_all_body_values: Option<bool>,
+    pub max_body_value_bytes: Option<usize>,
 }
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct QueryArgs {
-    account_id: Uuid,
-    filter: Option<Value>,
-    sort: Option<Vec<Comparator>>,
-    position: Option<u64>,
-    limit: Option<u64>,
-    calculate_total: Option<bool>,
-    collapse_threads: Option<bool>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Comparator {
-    property: String,
-    #[serde(default = "yes")]
-    is_ascending: bool,
-}
-fn yes() -> bool {
-    true
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct EmailFilter {
-    in_mailbox: Option<Uuid>,
-    has_keyword: Option<String>,
-    not_keyword: Option<String>,
+impl GetArgs {
+    pub fn needs_mime(&self) -> bool {
+        self.properties.as_ref().is_none_or(|p| {
+            p.iter().any(|s| {
+                [
+                    "bodyStructure",
+                    "textBody",
+                    "htmlBody",
+                    "attachments",
+                    "bodyValues",
+                ]
+                .contains(&s.as_str())
+            })
+        })
+    }
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -140,11 +129,6 @@ fn project(
     allowed: &[&str],
 ) -> ApiResult<Value> {
     if let Some(properties) = properties {
-        if properties.len() > allowed.len()
-            || properties.iter().any(|p| !allowed.contains(&p.as_str()))
-        {
-            return Err(ApiError::invalid());
-        }
         value
             .as_object_mut()
             .ok_or_else(ApiError::invalid)?
@@ -170,7 +154,7 @@ const MAILBOX_PROPERTIES: &[&str] = &[
     "myRights",
     "isSubscribed",
 ];
-const EMAIL_PROPERTIES: &[&str] = &[
+pub(super) const EMAIL_PROPERTIES: &[&str] = &[
     "id",
     "blobId",
     "threadId",
@@ -195,6 +179,8 @@ const EMAIL_PROPERTIES: &[&str] = &[
     "htmlBody",
     "attachments",
     "bodyValues",
+    "bodyStructure",
+    "headers",
 ];
 impl Kernel {
     async fn mailbox_rows(
@@ -224,11 +210,33 @@ impl Kernel {
         } else {
             EMAIL_PROPERTIES
         };
-        if args.properties.as_ref().is_some_and(|p| {
+        if kind == "Email" {
+            if let Some(properties) = &args.properties {
+                super::header_projection::validate(properties, EMAIL_PROPERTIES)?;
+            }
+        } else if args.properties.as_ref().is_some_and(|p| {
             p.len() > allowed.len() || p.iter().any(|name| !allowed.contains(&name.as_str()))
         }) {
             return Err(ApiError::invalid());
         }
+        super::mime_parts::validate_fields(args.body_properties.as_deref())?;
+        let root_headers = super::header_projection::requested(args.properties.as_deref());
+        let body_headers = super::header_projection::requested(args.body_properties.as_deref());
+        if kind != "Email"
+            && (root_headers
+                || body_headers
+                || args
+                    .body_properties
+                    .as_ref()
+                    .is_some_and(|f| f.len() > super::mime_parts::FIELDS.len()))
+        {
+            return Err(ApiError::invalid());
+        }
+        let needs_mime = kind == "Email" && args.needs_mime();
+        if kind == "Email" && (root_headers || needs_mime && body_headers) {
+            return self.mail_get_headers(actor, args).await;
+        }
+        let mut references = BTreeMap::new();
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
@@ -247,68 +255,143 @@ impl Kernel {
                 .filter_map(|s| Uuid::parse_str(s).ok())
                 .collect();
             let rows=sqlx::query("SELECT e.*,COALESCE((SELECT jsonb_object_agg(m.folder_id::text,true) FROM engine_memberships m WHERE m.email_id=e.id),'{}'::jsonb) AS mailboxes FROM engine_emails e WHERE e.account_id=$1 AND e.id=ANY($2) ORDER BY e.id").bind(args.account_id).bind(&ids).fetch_all(&mut *tx).await?;
-            rows.into_iter()
-                .map(|r| {
-                    let id: Uuid = r.get("id");
-                    let received: chrono::DateTime<chrono::Utc> = r.get("received_at");
-                    let mut parsed: Value = r.get("parsed");
-                    let object = parsed
-                        .as_object_mut()
-                        .expect("database parsed object constraint");
-                    for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
-                        object.entry(field.to_owned()).or_insert(Value::Null);
-                    }
-                    object.insert("id".into(), json!(id));
-                    object.insert("blobId".into(), json!(raw_blob_id(id)));
-                    object.insert("threadId".into(), json!(r.get::<Uuid, _>("thread_id")));
-                    object.insert("mailboxIds".into(), r.get("mailboxes"));
-                    object.insert("keywords".into(), r.get("keywords"));
-                    object.insert("size".into(), json!(r.get::<i64, _>("size")));
-                    object.insert(
-                        "receivedAt".into(),
-                        json!(received.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),
-                    );
-                    let mut selected = BTreeSet::new();
-                    if args.fetch_all_body_values == Some(true)
-                        && let Some(values) = object.get("bodyValues").and_then(Value::as_object)
+            if needs_mime
+                && rows
+                    .iter()
+                    .try_fold(0i64, |sum, r| sum.checked_add(r.get::<i64, _>("size")))
+                    .is_none_or(|sum| sum > crate::blob::MAX_BLOB as i64)
+            {
+                return Err(ApiError {
+                    status: 413,
+                    code: "tooLarge",
+                });
+            }
+            tx.commit().await?;
+            let mut converted = Vec::new();
+            for r in rows {
+                let id: Uuid = r.get("id");
+                let received: chrono::DateTime<chrono::Utc> = r.get("received_at");
+                let mut parsed: Value = r.get("parsed");
+                let object = parsed
+                    .as_object_mut()
+                    .expect("database parsed object constraint");
+                for field in ["subject", "messageId", "inReplyTo", "references", "sentAt"] {
+                    object.entry(field.to_owned()).or_insert(Value::Null);
+                }
+                let hash: String = r.get("blob_hash");
+                references.insert(id, hash.clone());
+                if needs_mime {
+                    let view = self
+                        .mime_view(
+                            &hash,
+                            id,
+                            super::mime_parts::Fetch {
+                                text: args.fetch_text_body_values == Some(true),
+                                html: args.fetch_html_body_values == Some(true),
+                                all: args.fetch_all_body_values == Some(true),
+                                max: args.max_body_value_bytes.unwrap_or(0),
+                            },
+                        )
+                        .await?;
+                    object.insert("bodyStructure".into(), view.structure);
+                    object.insert("textBody".into(), json!(view.text));
+                    object.insert("htmlBody".into(), json!(view.html));
+                    object.insert("attachments".into(), json!(view.attachments));
+                    object.insert("bodyValues".into(), Value::Object(view.values));
+                }
+                object.insert("id".into(), json!(id));
+                object.insert("blobId".into(), json!(raw_blob_id(id)));
+                object.insert("threadId".into(), json!(r.get::<Uuid, _>("thread_id")));
+                object.insert("mailboxIds".into(), r.get("mailboxes"));
+                object.insert("keywords".into(), r.get("keywords"));
+                object.insert("size".into(), json!(r.get::<i64, _>("size")));
+                object.insert(
+                    "receivedAt".into(),
+                    json!(received.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)),
+                );
+                let mut selected = BTreeSet::new();
+                if args.fetch_all_body_values == Some(true)
+                    && let Some(values) = object.get("bodyValues").and_then(Value::as_object)
+                {
+                    selected.extend(values.keys().cloned());
+                }
+                for (flag, field) in [
+                    (args.fetch_text_body_values, "textBody"),
+                    (args.fetch_html_body_values, "htmlBody"),
+                ] {
+                    if flag == Some(true)
+                        && let Some(parts) = object.get(field).and_then(Value::as_array)
                     {
-                        selected.extend(values.keys().cloned());
+                        selected.extend(
+                            parts
+                                .iter()
+                                .filter_map(|v| v["partId"].as_str().map(str::to_string)),
+                        );
                     }
-                    for (flag, field) in [
-                        (args.fetch_text_body_values, "textBody"),
-                        (args.fetch_html_body_values, "htmlBody"),
-                    ] {
-                        if flag == Some(true)
-                            && let Some(parts) = object.get(field).and_then(Value::as_array)
-                        {
-                            selected.extend(
-                                parts
-                                    .iter()
-                                    .filter_map(|v| v["partId"].as_str().map(str::to_string)),
-                            );
+                }
+                if let Some(values) = object.get_mut("bodyValues").and_then(Value::as_object_mut) {
+                    values.retain(|id, _| selected.contains(id));
+                    for value in values.values_mut() {
+                        if let Some(text) = value["value"].as_str() {
+                            let max = args
+                                .max_body_value_bytes
+                                .filter(|n| *n > 0)
+                                .unwrap_or(65536)
+                                .min(65536);
+                            let mut cutoff = text.len().min(max);
+                            while !text.is_char_boundary(cutoff) {
+                                cutoff -= 1;
+                            }
+                            let truncated = cutoff < text.len() || value["isTruncated"] == true;
+                            let text = text[..cutoff].to_string();
+                            value["value"] = json!(text);
+                            value["isTruncated"] = json!(truncated);
                         }
                     }
-                    if let Some(values) =
-                        object.get_mut("bodyValues").and_then(Value::as_object_mut)
-                    {
-                        values.retain(|id, _| selected.contains(id));
-                        for value in values.values_mut() {
-                            if let Some(text) = value["value"].as_str() {
-                                let max = args.max_body_value_bytes.unwrap_or(65536).min(65536);
-                                let mut cutoff = text.len().min(max);
-                                while !text.is_char_boundary(cutoff) {
-                                    cutoff -= 1;
-                                }
-                                let truncated = cutoff < text.len() || value["isTruncated"] == true;
-                                let text = text[..cutoff].to_string();
-                                value["value"] = json!(text);
-                                value["isTruncated"] = json!(truncated);
+                }
+                if needs_mime {
+                    if let Some(structure) = object.get_mut("bodyStructure") {
+                        *structure =
+                            super::mime_parts::project(structure, args.body_properties.as_deref());
+                    }
+                    for field in ["textBody", "htmlBody", "attachments"] {
+                        if let Some(parts) = object.get_mut(field).and_then(Value::as_array_mut) {
+                            for part in parts {
+                                *part = super::mime_parts::project(
+                                    part,
+                                    args.body_properties.as_deref(),
+                                );
                             }
                         }
                     }
-                    parsed
-                })
-                .collect()
+                }
+                converted.push(parsed);
+            }
+            tx = self.pool.begin().await?;
+            self.lock_account(&mut tx, actor, args.account_id, false)
+                .await?;
+            if needs_mime {
+                let live = sqlx::query(
+                    "SELECT id,blob_hash FROM engine_emails WHERE account_id=$1 AND id=ANY($2)",
+                )
+                .bind(args.account_id)
+                .bind(references.keys().copied().collect::<Vec<_>>())
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .map(|r| (r.get::<Uuid, _>("id"), r.get::<String, _>("blob_hash")))
+                .collect::<BTreeMap<_, _>>();
+                converted.retain(|v| {
+                    v["id"]
+                        .as_str()
+                        .and_then(|s| Uuid::parse_str(s).ok())
+                        .is_some_and(|id| {
+                            live.get(&id)
+                                .is_some_and(|hash| Some(hash) == references.get(&id))
+                        })
+                });
+            }
+            converted
         };
         let mut list = Vec::new();
         let mut not_found = Vec::new();
@@ -318,7 +401,12 @@ impl Kernel {
             EMAIL_PROPERTIES
         };
         if let Some(ids) = &args.ids {
+            let mut emitted = BTreeSet::new();
             for id in ids {
+                if !emitted.insert(id) {
+                    continue;
+                }
+
                 if let Some(index) = objects
                     .iter()
                     .position(|o| o["id"].as_str() == Some(id.as_str()))
@@ -336,80 +424,22 @@ impl Kernel {
                 list.push(project(value, &args.properties, allowed)?);
             }
         }
+        if kind == "Email" && args.properties.is_none() {
+            for value in &mut list {
+                value
+                    .as_object_mut()
+                    .expect("Email object")
+                    .remove("bodyStructure");
+                value
+                    .as_object_mut()
+                    .expect("Email object")
+                    .remove("headers");
+            }
+        }
         tx.commit().await?;
         Ok(
             json!({"accountId":args.account_id,"state":state(args.account_id,kind,at),"list":list,"notFound":not_found}),
         )
-    }
-    pub async fn mail_query(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
-        let args: QueryArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        let position = args.position.unwrap_or(0);
-        let limit = args.limit.unwrap_or(50);
-        if position > 10000 || limit > 1000 || args.collapse_threads == Some(true) {
-            return Err(ApiError::invalid());
-        }
-        let sorts = args.sort.unwrap_or_default();
-        if sorts.len() > 1
-            || sorts.first().is_some_and(|s| {
-                if kind == "Email" {
-                    s.property != "receivedAt"
-                } else {
-                    s.property != "name"
-                }
-            })
-        {
-            return Err(ApiError::invalid());
-        }
-        let ascending = sorts.first().map_or(kind == "Mailbox", |s| s.is_ascending);
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, args.account_id, false)
-            .await?;
-        let at = current(&mut tx, args.account_id, kind).await?;
-        let mut q = sqlx::QueryBuilder::<Postgres>::new(if kind == "Email" {
-            "SELECT e.id,e.received_at AS ordered FROM engine_emails e WHERE e.account_id="
-        } else {
-            "SELECT e.id,e.name AS ordered FROM engine_folders e WHERE e.account_id="
-        });
-        q.push_bind(args.account_id);
-        if kind == "Email" {
-            let filter: EmailFilter = serde_json::from_value(args.filter.unwrap_or(json!({})))
-                .map_err(|_| ApiError::invalid())?;
-            if let Some(folder) = filter.in_mailbox {
-                q.push(" AND EXISTS(SELECT 1 FROM engine_memberships m WHERE m.email_id=e.id AND m.folder_id=").push_bind(folder).push(")");
-            }
-            if let Some(keyword) = filter.has_keyword {
-                q.push(" AND e.keywords ? ").push_bind(keyword);
-            }
-            if let Some(keyword) = filter.not_keyword {
-                q.push(" AND NOT(e.keywords ? ")
-                    .push_bind(keyword)
-                    .push(")");
-            }
-        } else if args.filter.is_some_and(|v| v != json!({})) {
-            return Err(ApiError::invalid());
-        }
-        q.push(if ascending {
-            " ORDER BY ordered ASC,e.id ASC LIMIT 10001"
-        } else {
-            " ORDER BY ordered DESC,e.id DESC LIMIT 10001"
-        });
-        let rows = q.build().fetch_all(&mut *tx).await?;
-        if rows.len() > 10000 {
-            return Err(ApiError::invalid());
-        }
-        let total = rows.len();
-        let ids: Vec<Uuid> = rows
-            .into_iter()
-            .skip(position as usize)
-            .take(limit as usize)
-            .map(|r| r.get("id"))
-            .collect();
-        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,kind,at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
-        if args.calculate_total == Some(true) {
-            result["total"] = json!(total);
-        }
-        tx.commit().await?;
-        Ok(result)
     }
     pub async fn mail_changes(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
         let args: ChangesArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
@@ -591,10 +621,24 @@ impl Kernel {
             return Err(ApiError::not_found());
         }
         let id = Uuid::new_v4();
-        let thread = Uuid::new_v4();
+        let thread = self.assign_thread(tx, account, &metadata, None).await?;
+        let thread_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
+        )
+        .bind(account)
+        .bind(thread)
+        .fetch_one(&mut **tx)
+        .await?;
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
-        let mut changes = vec![("Email", id, "created"), ("Thread", thread, "created")];
+        let mut changes = vec![
+            ("Email", id, "created"),
+            (
+                "Thread",
+                thread,
+                if thread_exists { "updated" } else { "created" },
+            ),
+        ];
         for folder in folders {
             let uid = Self::allocate_uid(tx, account, folder).await?;
             sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;

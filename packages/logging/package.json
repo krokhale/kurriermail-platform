@@ -1,0 +1,20 @@
+{
+  "name": "@kurrier/logging",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@betalab/logging": "github:krokhale/betalab-platform#logging-v0.2.0&path:/packages/logging"
+  },
+  "exports": {
+    "./node": {
+      "browser": null,
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit"
+  }
+}
