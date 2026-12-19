@@ -51,7 +51,15 @@ export type {
 export type { MailboxSetInput, MailboxSetResult } from "./mailboxes";
 export type { MessageSetInput, MessageSetResult } from "./messages";
 export type { ParsedEmail, ParsedMessages, ParseOptions } from "./parse";
-export type { DraftInput, Identity, ReplyHeaders, Submission } from "./submission";
+export type {
+  DraftInput,
+  Identity,
+  IdentityDetails,
+  IdentityGetResult,
+  ReplyHeaders,
+  Submission,
+  SubmissionGetResult,
+} from "./submission";
 export * from "./types";
 
 const uuid = z.uuid();

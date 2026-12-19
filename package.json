@@ -32,6 +32,7 @@
     "test:engine-client": "pnpm --filter @kurrier/engine test",
     "test:mailboxes": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mailboxes.test.ts",
     "test:messages": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/messages.test.ts",
+    "test:submission-reads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/submission-reads.test.ts",
     "test:operations": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/operations.test.ts",
     "dev:seed-pim": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-pim.ts",
     "test:pim": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/pim.test.ts",
