@@ -280,32 +280,6 @@ impl Kernel {
                 .await?;
         Ok((hash, "message/rfc822".into(), path))
     }
-    pub(super) async fn mime_view(
-        &self,
-        hash: &str,
-        email: Uuid,
-        fetch: super::mime_parts::Fetch,
-    ) -> ApiResult<super::mime_parts::View> {
-        let lease = std::sync::Arc::new(
-            self.object_slots
-                .clone()
-                .acquire_owned()
-                .await
-                .map_err(|_| ApiError::unavailable())?,
-        );
-        let bytes = self
-            .blobs
-            .load(hash, lease.clone())
-            .await
-            .map_err(|_| ApiError::unavailable())?
-            .ok_or_else(ApiError::unavailable)?;
-        tokio::task::spawn_blocking(move || {
-            let _lease = lease;
-            super::mime_parts::inspect(&bytes, email, fetch)
-        })
-        .await
-        .map_err(|_| ApiError::unavailable())?
-    }
     pub(super) async fn upload_metadata(
         &self,
         actor: &Actor,

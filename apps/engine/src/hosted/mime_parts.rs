@@ -95,7 +95,8 @@ pub(super) fn parse_blob(blob: &str) -> ApiResult<(Uuid, String)> {
 pub(super) fn validate_fields(fields: Option<&[String]>) -> ApiResult<()> {
     fields.map_or(Ok(()), |f| super::header_projection::validate(f, FIELDS))
 }
-pub(super) fn project(part: &Value, fields: Option<&[String]>) -> Value {
+#[cfg(test)]
+fn project(part: &Value, fields: Option<&[String]>) -> Value {
     let mut result = part.as_object().expect("derived MIME object").clone();
     result.retain(|key, _| {
         fields.map_or_else(
@@ -372,11 +373,13 @@ impl Build<'_> {
         Ok(node)
     }
 }
-pub(super) fn inspect(raw: &[u8], email: Uuid, fetch: Fetch) -> ApiResult<View> {
+#[cfg(test)]
+fn inspect(raw: &[u8], email: Uuid, fetch: Fetch) -> ApiResult<View> {
     let parsed = crate::mime::parse_multipart_tree(raw).map_err(|_| invalid())?;
     inspect_parsed(&parsed, &Route::email(email), fetch, None)
 }
-pub(super) fn inspect_parsed(
+#[cfg(test)]
+fn inspect_parsed(
     parsed: &ParsedMail<'_>,
     source: &Route,
     fetch: Fetch,

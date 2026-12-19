@@ -220,19 +220,20 @@ impl Kernel {
         Ok(thread)
     }
 
-    pub(super) async fn thread_get(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
+    pub(super) async fn thread_get(&self, actor: &Actor, mut args: Value) -> ApiResult<Value> {
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         struct Get {
             account_id: Uuid,
-            ids: Vec<Uuid>,
+            ids: Option<Vec<String>>,
             properties: Option<Vec<String>>,
         }
+        super::get::validate(&mut args, &[])?;
         let args: Get = models::input(&args)?;
-        if args.ids.len() > 100
-            || args.properties.as_ref().is_some_and(|p| {
-                p.len() > 2 || p.iter().any(|s| !matches!(s.as_str(), "id" | "emailIds"))
-            })
+        if args
+            .properties
+            .as_ref()
+            .is_some_and(|p| p.iter().any(|s| !matches!(s.as_str(), "id" | "emailIds")))
         {
             return Err(ApiError::invalid());
         }
@@ -240,11 +241,19 @@ impl Kernel {
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
         let at = current(&mut tx, args.account_id, "Thread").await?;
+        let ids = if let Some(ids) = &args.ids {
+            super::get::native_ids(ids)
+        } else {
+            let ids: Vec<Uuid> = sqlx::query_scalar("SELECT DISTINCT thread_id FROM engine_emails WHERE account_id=$1 ORDER BY thread_id LIMIT 101").bind(args.account_id).fetch_all(&mut *tx).await?;
+            if ids.len() > 100 {
+                return Err(super::get::count_error());
+            }
+            ids
+        };
         let rows=sqlx::query("SELECT thread_id,array_agg(id ORDER BY received_at,id) AS ids FROM engine_emails WHERE account_id=$1 AND thread_id=ANY($2) GROUP BY thread_id")
-            .bind(args.account_id).bind(&args.ids).fetch_all(&mut *tx).await?;
+            .bind(args.account_id).bind(&ids).fetch_all(&mut *tx).await?;
         let mut list = Vec::new();
-        let mut not_found = Vec::new();
-        for id in args.ids.into_iter().collect::<BTreeSet<_>>() {
+        for id in ids.into_iter().collect::<BTreeSet<_>>() {
             if let Some(row) = rows.iter().find(|r| r.get::<Uuid, _>("thread_id") == id) {
                 let mut item = json!({"id":id});
                 if args
@@ -255,10 +264,9 @@ impl Kernel {
                     item["emailIds"] = json!(row.get::<Vec<Uuid>, _>("ids"));
                 }
                 list.push(item);
-            } else {
-                not_found.push(id);
             }
         }
+        let (list, not_found) = super::get::partition(list, args.ids.as_deref());
         tx.commit().await?;
         Ok(
             json!({"accountId":args.account_id,"state":state(args.account_id,"Thread",at),"list":list,"notFound":not_found}),
