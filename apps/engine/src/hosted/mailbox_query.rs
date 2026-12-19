@@ -757,6 +757,22 @@ mod tests {
             principal,
             subject: "p".into(),
         };
+        assert_eq!(
+            kernel
+                .mail_query(&actor, "Unsupported", json!({}))
+                .await
+                .unwrap_err()
+                .code,
+            "invalidRequest"
+        );
+        assert_eq!(
+            kernel
+                .mail_query(&actor, "Mailbox", json!({"accountId":account,"limit":0}))
+                .await?,
+            kernel
+                .mailbox_query(&actor, json!({"accountId":account,"limit":0}))
+                .await?
+        );
         let before = kernel
             .mail_get(
                 &actor,

@@ -57,6 +57,13 @@ The latter sends an explicit default50/maximum100 query and a result-reference
 Get in one request, retaining separate states and legitimate missing selections.
 No atomic snapshot, retry, splitting, implicit pagination or UI is claimed.
 
+The compatibility Kernel.mail_query(Mailbox) entry delegates to the same owning
+Mailbox evaluator. The obsolete second Mailbox SQL/filter/sort/state branches
+have been removed; unsupported internal kind strings reject explicitly. The
+remaining Email SQL/default/window/state behavior is unchanged. This cleanup is
+separately checked after the full-suite baseline, not reported as a reproduced
+functional vulnerability.
+
 Owning tests: `hosted_mailbox_query.py` in the ordinary hosted HTTP/TLS harness;
 unit and explicit PostgreSQL probes in `hosted/mailbox_query.rs`. The ignored PG
 probe requires a new run-owned loopback engine_mailbox_query_test_* database

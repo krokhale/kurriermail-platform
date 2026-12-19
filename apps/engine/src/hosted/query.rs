@@ -42,7 +42,8 @@ struct Comparator {
     #[serde(default = "yes")]
     is_ascending: bool,
     keyword: Option<String>,
-    collation: Option<String>,
+    #[serde(rename = "collation")]
+    _collation: Option<String>,
 }
 fn yes() -> bool {
     true
@@ -227,22 +228,17 @@ impl Kernel {
         if kind == "Mailbox" {
             return self.mailbox_query(actor, args).await;
         }
-        let unlimited = args.get("limit").is_some_and(Value::is_null);
-        let args: Query = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        if kind != "Email" && args.collapse_threads == Some(true) {
+        if kind != "Email" {
             return Err(ApiError::invalid());
         }
+        let unlimited = args.get("limit").is_some_and(Value::is_null);
+        let args: Query = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         let sorts = args.sort.unwrap_or_else(|| {
             vec![Comparator {
-                property: if kind == "Email" {
-                    "receivedAt"
-                } else {
-                    "name"
-                }
-                .into(),
-                is_ascending: kind != "Email",
+                property: "receivedAt".into(),
+                is_ascending: false,
                 keyword: None,
-                collation: None,
+                _collation: None,
             }]
         });
         if sorts.len() > 4
@@ -253,104 +249,63 @@ impl Kernel {
         {
             return Err(ApiError::invalid());
         }
-        if kind == "Mailbox"
-            && (sorts.len() > 1
-                || sorts.iter().any(|s| {
-                    s.property != "name"
-                        || s.collation
-                            .as_ref()
-                            .is_some_and(|c| c != "i;unicode-casemap")
-                }))
-        {
-            return Err(unsupported_sort());
-        }
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
-        let at = current(&mut tx, args.account_id, kind).await?;
-        let mut q = QueryBuilder::<Postgres>::new(if kind == "Email" {
-            "SELECT e.id,e.thread_id FROM engine_emails e WHERE e.account_id="
-        } else {
-            "SELECT e.id,e.name FROM engine_folders e WHERE e.account_id="
-        });
+        let at = current(&mut tx, args.account_id, "Email").await?;
+        let mut q = QueryBuilder::<Postgres>::new(
+            "SELECT e.id,e.thread_id FROM engine_emails e WHERE e.account_id=",
+        );
         q.push_bind(args.account_id);
-        if kind == "Email" {
-            q.push(" AND ");
-            predicate(&mut q, args.filter.unwrap_or(json!({})), 1, &mut 64)?;
-        } else if args.filter.is_some_and(|v| v != json!({})) {
-            return Err(unsupported_filter());
-        }
-        if kind == "Email" {
-            q.push(" ORDER BY ");
-            for (i, sort) in sorts.iter().enumerate() {
-                if i > 0 {
-                    q.push(",");
-                }
-                match sort.property.as_str() {
-                    "receivedAt" => {
-                        q.push("e.received_at");
-                    }
-                    "size" => {
-                        q.push("e.size");
-                    }
-                    "sentAt" => {
-                        q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_seconds ELSE engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') END)");
-                        q.push(if sort.is_ascending {
-                            " ASC NULLS FIRST,"
-                        } else {
-                            " DESC NULLS LAST,"
-                        });
-                        q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_nanos ELSE CASE WHEN engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') IS NOT NULL THEN 0 END END)");
-                    }
-                    "hasKeyword" => {
-                        q.push("(e.keywords ? ")
-                            .push_bind(text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?)
-                            .push(")");
-                    }
-                    "allInThreadHaveKeyword" | "someInThreadHaveKeyword" => thread_keyword(
-                        &mut q,
-                        text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?,
-                        sort.property == "allInThreadHaveKeyword",
-                    ),
-                    _ => return Err(unsupported_sort()),
-                }
-                q.push(if sort.is_ascending {
-                    " ASC NULLS FIRST"
-                } else {
-                    " DESC NULLS LAST"
-                });
-            }
-            if !sorts.is_empty() {
+        q.push(" AND ");
+        predicate(&mut q, args.filter.unwrap_or(json!({})), 1, &mut 64)?;
+        q.push(" ORDER BY ");
+        for (i, sort) in sorts.iter().enumerate() {
+            if i > 0 {
                 q.push(",");
             }
-            q.push("e.id ASC");
-        } else {
-            q.push(" ORDER BY e.id");
+            match sort.property.as_str() {
+                "receivedAt" => {
+                    q.push("e.received_at");
+                }
+                "size" => {
+                    q.push("e.size");
+                }
+                "sentAt" => {
+                    q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_seconds ELSE engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') END)");
+                    q.push(if sort.is_ascending {
+                        " ASC NULLS FIRST,"
+                    } else {
+                        " DESC NULLS LAST,"
+                    });
+                    q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_nanos ELSE CASE WHEN engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') IS NOT NULL THEN 0 END END)");
+                }
+                "hasKeyword" => {
+                    q.push("(e.keywords ? ")
+                        .push_bind(text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?)
+                        .push(")");
+                }
+                "allInThreadHaveKeyword" | "someInThreadHaveKeyword" => thread_keyword(
+                    &mut q,
+                    text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?,
+                    sort.property == "allInThreadHaveKeyword",
+                ),
+                _ => return Err(unsupported_sort()),
+            }
+            q.push(if sort.is_ascending {
+                " ASC NULLS FIRST"
+            } else {
+                " DESC NULLS LAST"
+            });
         }
+        if !sorts.is_empty() {
+            q.push(",");
+        }
+        q.push("e.id ASC");
         q.push(" LIMIT 10001");
-        let mut rows = q.build().fetch_all(&mut *tx).await?;
+        let rows = q.build().fetch_all(&mut *tx).await?;
         if rows.len() > 10000 {
             return Err(unsupported_filter());
-        }
-        if kind == "Mailbox" {
-            let mut names = std::collections::BTreeMap::new();
-            for row in &rows {
-                names.insert(
-                    row.get::<Uuid, _>("id"),
-                    crate::dav_query::fold(&row.get::<String, _>("name"), "i;unicode-casemap"),
-                );
-            }
-            rows.sort_by(|a, b| {
-                let aid = a.get::<Uuid, _>("id");
-                let bid = b.get::<Uuid, _>("id");
-                let order = names[&aid].cmp(&names[&bid]);
-                let order = if sorts.first().is_none_or(|s| s.is_ascending) {
-                    order
-                } else {
-                    order.reverse()
-                };
-                order.then(aid.cmp(&bid))
-            });
         }
         let mut seen = BTreeSet::new();
         let rows = rows
@@ -390,12 +345,7 @@ impl Kernel {
             .map(|r| r.get::<Uuid, _>("id"))
             .collect::<Vec<_>>();
         tx.commit().await?;
-        let query_kind = if kind == "Email" {
-            "query-v3-Email"
-        } else {
-            "query-v2-Mailbox"
-        };
-        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,query_kind,at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
+        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,"query-v3-Email",at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
         if args.calculate_total == Some(true) {
             result["total"] = json!(total);
         }
