@@ -78,3 +78,6 @@ qualification are separate; no general domain hosting or production claim follow
 The [MIME/part-download preview](mime-parts-contract.md) implements bounded
 structure projection and authorized decoded part bytes. Its [engine evidence](evidence-mime-2026-12-19.json)
 records independent review plus actual SDK/S3/browser qualification, separately from the provider checkpoint.
+
+The next [cross-account copy contract](copy-contract.md) freezes separate copy/cleanup
+outcomes and optional durable retry before implementation. It is not yet advertised.
