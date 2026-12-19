@@ -1,0 +1,68 @@
+{
+  "scope": "Typed guarded Mailbox/set over existing kernel; no engine, UI or dependency changes; actual synthetic shared-account SDK/S3 qualification",
+  "revisions": {
+    "baseMain": "e3301b0f8a7909f8ed957702417c5010228c65ec",
+    "sdkRuntime": "a21ed0395deabbc804fce960cda7660a359a92c7",
+    "actualJourney": "9ab710a00bec64b1263b5e264e0354680606c24f",
+    "testPeerStateRefinement": "1a98423",
+    "engineRuntime": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "engineDocumentation": "8b619b3b10e78fb6a295e7238599644deb5b596f"
+  },
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7861157719",
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/23",
+  "reviews": [
+    "https://github.com/krokhale/kurriermail-platform/pull/23#pullrequestreview-6421747675",
+    "https://github.com/krokhale/kurriermail-platform/pull/23#pullrequestreview-6421798259"
+  ],
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "SDK fixtures",
+      "result": "55 passed818.696375ms on Node24.22.2; SDK/application types and scoped formatting/whitespace pass; existing unchanged createdIds non-null warning retained"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Exact a21 SDK/source review",
+      "result": "55 passed680.4665ms on pinned Node24.22.2 and package types; no confirmed finding; no live fixture writes"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual new synthetic shared account SDK/S3 journey",
+      "result": "Passed1.722531625s; process2.150021958s; no submission; only exact new tenant deactivated"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate prior-provider readback",
+      "result": "All7records match cache-qualified canonical hashes/threads/delivery statuses;0new sends"
+    }
+  ],
+  "behavior": [
+    "Required frozen ifInState and at most100 combined operations; no durable replay UUID or automatic retry",
+    "Typed name/parentId-only writes preserve Unicode/case/whitespace and UTF8byte limits; local parent creation references",
+    "Complete disjoint account/result binding; distinct creation IDs; safe partial errors with descriptions discarded",
+    "No new capability; existing standard Mail or advertised preview method negotiation"
+  ],
+  "actualScenarios": [
+    "Reverse parent/child creation dependency plus invalid parent partial outcome",
+    "Exact Unicode whitespace and duplicate-name error alongside valid neighbor",
+    "Stale state guard leaves tree unchanged; durable Mailbox changes",
+    "Default-role, child-containing and nonempty mailbox deletion guards",
+    "Rename/reparent preserve Email snapshot/state; message move preserves logical ID and exact canonical bytes",
+    "Empty-folder deletion, current readonly and revoked-actor denial with peer unchanged after the grant transition"
+  ],
+  "lineage": "Original cache engine history normally merged from main; SDK/runtime/tests equal independently reviewed a21; owning engine tree exactly8b, runtime db5",
+  "privateLogSha256": {
+    "mailbox-unit-fixed.log": "9562f6c03bd49955607a29fd508a9d1e272b6fae58f7cfc014d2e08b1e1ee6da",
+    "mailbox-types-fixed.log": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "mailbox-app-check-complete.log": "99d7c2179cdd316467c51f37901025a0753453664d741214ba56fc631fa6c0bc",
+    "mailbox-integrated-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mailbox-sdk-integration.log": "d5fa1ea1af0c2a59665efbec5b96953525d8b51c8d2f909aaf65834841bd53f5"
+  },
+  "privateProviderReceiptSha256": "3326e8889e873bd0caddf285d7bc615e677950572ddb2b404b4bc5840fb844bc",
+  "limits": [
+    "No subscription/order/role writes or recursive message deletion",
+    "No general durable Mailbox/set replay promise; caller reconciles after uncertainty",
+    "No UI or full standard Mail/native PostgreSQL/prod qualification",
+    "Final peer-state test/aggregate source annotation and merge readback tracked on owning PR"
+  ]
+}

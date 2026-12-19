@@ -7,6 +7,7 @@ import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
 import { createHeaderClient } from "./headers";
 import { createMailClient } from "./mail";
+import { createMailboxClient } from "./mailboxes";
 import { downloadMetadata, partBlobId } from "./mime";
 import { createParseClient } from "./parse";
 import { createSubmissionClient } from "./submission";
@@ -46,6 +47,7 @@ export type {
   PreparedReply,
   Thread,
 } from "./mail";
+export type { MailboxSetInput, MailboxSetResult } from "./mailboxes";
 export type { ParsedEmail, ParsedMessages, ParseOptions } from "./parse";
 export type { DraftInput, Identity, ReplyHeaders, Submission } from "./submission";
 export * from "./types";
@@ -625,6 +627,7 @@ export function createEngineClient(config: EngineConfig) {
       downloadPart,
       subscribe,
       ...createMailClient(call, (code, status) => new EngineError(code, status)),
+      ...createMailboxClient(call, (code, status) => new EngineError(code, status)),
       ...createCopyClient(call, (code, status) => new EngineError(code, status)),
       ...createParseClient(call, (code, status) => new EngineError(code, status)),
       ...createHeaderClient(call, (code, status) => new EngineError(code, status)),
