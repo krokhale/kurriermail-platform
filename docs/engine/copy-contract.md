@@ -1,9 +1,9 @@
 # Cross-account Email/copy preview
 
 Selected next slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
-stacked after the reviewed MIME checkpoint. The bounded implementation candidate follows the design recorded before code;
-active fixtures remain on the reviewed MIME checkpoint until independent review
-and actual SDK/S3 qualification.
+stacked after the reviewed MIME checkpoint. The bounded implementation follows the design recorded before code. Independent
+engine review and actual SDK/S3 qualification passed at the revisions in the
+evidence artifact; no full standard Mail or external-client claim follows.
 
 ## API and results
 
@@ -164,4 +164,6 @@ References: [RFC8620 copy](https://www.rfc-editor.org/rfc/rfc8620.html#section-5
 
 [Author evidence](evidence-copy-2026-12-19.json) records78 HTTP/78 verified-TLS
 cases,50 ordinary Rust tests and four explicitly executed copy PostgreSQL probes.
-Independent review and actual SDK/S3 qualification remain pending.
+The subsequent denied-replay amendment has five explicit PG probes, focused
+HTTP/TLS checks, independent recheck and a final actual SDK/S3 journey. Seven
+prior SES job hashes/outcomes remain preserved with zero new sends.

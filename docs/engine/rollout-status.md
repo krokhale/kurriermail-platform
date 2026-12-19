@@ -64,10 +64,12 @@ readback preserved all seven prior SES job statuses and canonical hashes, with
 zero new sends. This checkpoint changes no migrations, stored bytes,
 existing Email/thread IDs or live provider job outcomes.
 
-## Cross-account copy candidate
+## Cross-account copy preview
 
 [Email/copy](copy-contract.md) now has metadata-only copy, independent cleanup
 outcomes, current-grant checks and a two-phase metadata journal. It changes no
 raw bytes, schema, credentials or provider jobs. Author HTTP/TLS and isolated
-phase/revocation/restart/rollback probes pass; independent review and actual SDK/S3
-qualification remain pending. It is not an atomic-move or external-client claim.
+phase/revocation/restart/rollback probes, independent review and actual SDK/S3
+qualification pass. The final denied-replay refinement and seven-job no-send
+readback are included in the revisioned evidence. This is not an atomic-move or
+external-client qualification.
