@@ -187,7 +187,11 @@ Copy shares canonical immutable bytes while assigning new target Email/blob/part
 identifiers and using target-local threading. It does not grant permissions, send
 mail or infer target folders. Current source Read and target Modify still apply on
 replay; deleting originals additionally requires current source Modify and a live
-destination copy. The [copy integration evidence](../../docs/evidence/copy-integration.json)
+destination copy. A grant-denied replay by a resolved active actor privately
+terminates only its exact pending cleanup, while still returning no copy metadata.
+Membership failure before actor resolution leaves the receipt untouched. If access
+is restored, an explicit authorized same-intent retry can resume that pending
+cleanup. The [copy integration evidence](../../docs/evidence/copy-integration.json)
 records 34 SDK tests, assigned peer review and an actual SDK/S3 journey covering
 raw/decoded bytes, partial results, replay, date precision, guarded cleanup and
 current access. The backend has separate independent HTTP/PostgreSQL and phase
