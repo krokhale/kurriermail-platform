@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { deliverySchema } from "./delivery";
 import {
+  bindGetResult,
   type Call,
   createMethodCaller,
   type Failure,
+  getIds,
   methodError,
+  canonicalUuid as readId,
   read as readValue,
 } from "./method";
 import { replyContext, supportsReplyContext } from "./reply-context";
@@ -17,7 +20,6 @@ const address = z.object({
 });
 const identity = z.object({ id, email: z.email(), name: z.string() });
 export type Identity = z.infer<typeof identity>;
-const readId = id.refine((value) => value === value.toLowerCase());
 const identityDetails = identity.extend({
   id: readId,
   replyTo: z.array(address).nullable(),
@@ -118,8 +120,7 @@ export function createSubmissionClient(call: Call, failure: Failure) {
     ids: string[] | null,
   ): Promise<T> {
     const account = readId.parse(accountId);
-    const requested = z.array(readId).max(100).nullable().parse(ids);
-    const selected = requested === null ? null : [...new Set(requested)];
+    const selected = getIds.nullable().parse(ids);
     const result = read(
       schema,
       await method(actor, session, name, {
@@ -128,16 +129,7 @@ export function createSubmissionClient(call: Call, failure: Failure) {
         properties,
       }),
     );
-    const outcomes = [...result.list.map((item) => item.id), ...result.notFound];
-    if (
-      result.accountId !== account ||
-      new Set(outcomes).size !== outcomes.length ||
-      (selected === null
-        ? result.notFound.length !== 0
-        : outcomes.length !== selected.length || outcomes.some((key) => !selected.includes(key)))
-    )
-      throw failure("invalidResponse");
-    return result;
+    return bindGetResult(result, account, selected, failure);
   }
   const getIdentities = (
     actor: Actor,

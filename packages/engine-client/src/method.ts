@@ -33,6 +33,7 @@ const safeCodes = new Set([
   "overQuota",
   "tooManyObjects",
   "tooManyIdentities",
+  "requestTooLarge",
   "invalidReplyContext",
 ]);
 
@@ -45,6 +46,31 @@ export function read<T>(schema: z.ZodType<T>, value: unknown, failure: Failure):
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw failure("invalidResponse");
   return parsed.data;
+}
+
+// Typed Get facades use issued UUIDs; raw mail.call retains protocol Id syntax.
+export const canonicalUuid = z.uuid().refine((value) => value === value.toLowerCase());
+export const getIds = z
+  .array(canonicalUuid)
+  .max(100)
+  .transform((ids) => [...new Set(ids)]);
+
+export function bindGetResult<
+  T extends { accountId: string; list: { id: string }[]; notFound: string[] },
+>(result: T, accountId: string, ids: readonly string[] | null, failure: Failure): T {
+  const outcomes = [...result.list.map((item) => item.id), ...result.notFound];
+  const requested = ids === null ? null : new Set(ids);
+  if (
+    result.accountId !== accountId ||
+    outcomes.length > 100 ||
+    outcomes.some((id) => !canonicalUuid.safeParse(id).success) ||
+    new Set(outcomes).size !== outcomes.length ||
+    (requested === null
+      ? result.notFound.length !== 0
+      : outcomes.length !== requested.size || outcomes.some((id) => !requested.has(id)))
+  )
+    throw failure("invalidResponse");
+  return result;
 }
 
 // Single-method helpers preserve method-level failures, including HTTP 200 errors.

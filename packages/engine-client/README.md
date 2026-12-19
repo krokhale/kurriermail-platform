@@ -357,3 +357,15 @@ actual SDK/S3 journey passed in 1.723s after cache integration: hierarchy and
 partial results, stale guards, safe deletion, current permissions, stable message
 IDs and exact bytes. The seven earlier provider proofs remain equal with zero
 sends. See [source-attributed evidence](../../docs/evidence/mailbox-integration.json).
+
+## Bound mail reads
+
+Existing Mailbox, Thread, full/summary Email and MIME-structure Get helpers now
+share the complete ID/result guard already used for Identity/Submission reads.
+Typed accounts/targets use lowercase canonical UUIDs. Explicit arrays are limited
+to100 before first-order deduplication; responses must bind to the account and
+provide exactly one found-or-missing outcome per selected ID. Existing null/all
+forms require unique lists and empty notFound. No signature, projection, retry or
+typed null/all Email/Thread API is added. requestTooLarge remains distinct from
+MIME tooLarge. See [the contract and qualification status](../../docs/mail-read-bindings-sdk.md);
+86 owning fixtures/types pass, while matching engine/live qualification is pending.
