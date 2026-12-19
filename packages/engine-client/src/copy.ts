@@ -23,6 +23,15 @@ const keyword = z
 const keywords = z
   .record(keyword, z.literal(true))
   .refine((value) => Object.keys(value).length <= 64);
+const receivedAt = z.iso
+  .datetime()
+  .max(40)
+  .refine((value) => {
+    const fraction = /\.(\d+)Z$/.exec(value)?.[1];
+    // Inspect the original digits before any parser can discard precision.
+    // Copy retains its existing nonzero-fraction policy; import differs.
+    return !fraction || (/[1-9]/.test(fraction) && !/[1-9]/.test(fraction.slice(6)));
+  });
 const input = z
   .object({
     fromAccountId: id,
@@ -38,7 +47,7 @@ const input = z
             id,
             mailboxIds: memberships,
             keywords: keywords.optional(),
-            receivedAt: z.iso.datetime().optional(),
+            receivedAt: receivedAt.optional(),
           })
           .strict(),
       )

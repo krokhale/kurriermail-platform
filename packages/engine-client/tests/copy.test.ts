@@ -229,3 +229,76 @@ test("uncertain copy is never automatically replayed; explicit retries retain th
       !e.message.includes("PRIVATE"),
   );
 });
+
+test("copy dates preserve exact UTC strings and representable trailing zeros", async () => {
+  for (const receivedAt of [
+    "2000-01-01T00:00:00Z",
+    "0000-01-01T00:00:00.000001Z",
+    "9999-12-31T23:59:59.999999Z",
+    "1969-12-31T23:59:59.999999Z",
+    "2000-01-01T00:00:00.1234560000Z",
+    `2000-01-01T00:00:00.123456${"0".repeat(13)}Z`,
+  ]) {
+    let sent: unknown;
+    let attempts = 0;
+    const api = createCopyClient(async (_actor, _session, calls) => {
+      attempts++;
+      sent = calls[0]?.[1];
+      return {
+        sessionState: "s",
+        methodResponses: [
+          tuple("Email/copy", { ...primary, created: { good: firstCopy }, notCreated: null }),
+        ],
+      };
+    }, failure);
+    const request: CopyInput = {
+      fromAccountId: source,
+      accountId: target,
+      mutationId: randomUUID(),
+      create: { good: { ...intent.create.good, receivedAt } },
+    };
+    const frozen = JSON.stringify(request);
+    const result = await api.copyMessages(actor, session, request);
+    assert.equal(attempts, 1);
+    assert.equal(JSON.stringify(request), frozen);
+    assert.deepEqual(sent, {
+      fromAccountId: source,
+      accountId: target,
+      create: request.create,
+      kurrierClientMutationId: request.mutationId,
+    });
+    assert.equal(result.copy.created?.good?.id, firstCopy.id);
+    assert.equal(result.cleanup, null);
+  }
+});
+
+test("copy dates reject original submicroseconds and native lexical exceptions before transport", async () => {
+  const fixture = client([
+    tuple("Email/copy", { ...primary, created: { good: firstCopy }, notCreated: null }),
+  ]);
+  for (const receivedAt of [
+    "2000-01-01T00:00:00.1234567Z",
+    "2000-01-01T00:00:00.123456001Z",
+    "2000-01-01T00:00:00.1234560001Z",
+    `2000-01-01T00:00:00.123456${"0".repeat(12)}1Z`,
+    "2000-01-01T00:00:00.0000010001Z",
+    "2000-01-01T00:00:00.0000000001Z",
+    "2000-01-01T00:00:00.0Z",
+    "2000-01-01T00:00:00.0000000000Z",
+    `2000-01-01T00:00:00.123456${"0".repeat(14)}Z`,
+    "2000-01-01T00:00:00+01:00",
+    "2000-01-01t00:00:00z",
+    "2016-12-31T23:59:60Z",
+    "+002000-01-01T00:00:00Z",
+  ])
+    await assert.rejects(
+      fixture.value.copyMessages(actor, session, {
+        fromAccountId: source,
+        accountId: target,
+        mutationId: randomUUID(),
+        create: { good: { ...intent.create.good, receivedAt } },
+      }),
+      { name: "ZodError" },
+    );
+  assert.equal(fixture.attempts(), 0);
+});
