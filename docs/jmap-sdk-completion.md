@@ -123,3 +123,11 @@ source review and the actual shared-account SDK/S3 journey pass, including curre
 readonly/revoked access, hierarchy/deletion guards, durable changes and stable raw
 message bytes. Subscription/order/role writes and recursive message deletion remain
 outside this facade; no engine, UI, store or capability was added.
+
+The [guarded bulk-message SDK](message-mutations-sdk.md) exposes update and permanent
+deletion with complete per-ID partial results over existing Email/set. It requires
+a frozen state guard and validates supported flag/membership patches without
+automatic retries. The real shared-account SDK/S3 journey verifies stable IDs and
+bytes, shared flags, stale/read-only/revoked denials and deletion tombstones; all
+seven provider proofs remain unchanged with no sends. Draft creation and
+cross-account copy retain their separate contracts.

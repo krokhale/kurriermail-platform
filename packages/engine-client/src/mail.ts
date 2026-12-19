@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { messagePatch } from "./messages";
 import {
   type Call,
   createMethodCaller,
@@ -193,10 +194,6 @@ const queryInput = z
     collapseThreads: z.boolean().optional(),
   })
   .strict();
-const messagePatch = z.record(
-  z.string().regex(/^(keywords|mailboxIds)(\/[^\r\n]+)?$/),
-  z.union([membership, z.literal(true), z.null()]),
-);
 const itemError = z.object({ type: z.string() });
 const setResult = z.object({
   accountId: id,
