@@ -388,7 +388,7 @@ impl Kernel {
         if count != folders.len() as i64 {
             return Ok(Err(invalid_field("mailboxIds")));
         }
-        let Some(row)=sqlx::query("SELECT blob_hash,size,parsed,keywords,received_at FROM engine_emails WHERE id=$1 AND account_id=$2").bind(id).bind(from).fetch_optional(&mut **tx).await? else {return Ok(Err(json!({"type":"notFound"})));};
+        let Some(row)=sqlx::query("SELECT blob_hash,size,parsed,keywords,received_at,header_cache_format,header_operational_facts,sent_at_sort_seconds,sent_at_sort_nanos FROM engine_emails WHERE id=$1 AND account_id=$2").bind(id).bind(from).fetch_optional(&mut **tx).await? else {return Ok(Err(json!({"type":"notFound"})));};
         let copy = Uuid::new_v4();
         let hash: String = row.get("blob_hash");
         let size: i64 = row.get("size");
@@ -402,7 +402,7 @@ impl Kernel {
                     thread: None,
                     hash: hash.clone(),
                     size,
-                    parsed: row.get("parsed"),
+                    parsed: super::header_cache::Write::copied(&row),
                     keywords: override_keywords.unwrap_or_else(|| row.get("keywords")),
                     folders,
                 },

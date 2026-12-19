@@ -152,7 +152,55 @@ struct Field {
 pub(super) struct Block {
     fields: Vec<Field>,
 }
+pub(super) struct Conveniences {
+    pub fields: Map<String, Value>,
+    pub date: Option<(i64, i32)>,
+}
 impl Block {
+    pub(super) fn conveniences(&self, work: &mut WorkBudget) -> ApiResult<Conveniences> {
+        let fields = [
+            ("subject", "Subject", Form::Text),
+            ("from", "From", Form::Addresses),
+            ("to", "To", Form::Addresses),
+            ("cc", "Cc", Form::Addresses),
+            ("bcc", "Bcc", Form::Addresses),
+            ("replyTo", "Reply-To", Form::Addresses),
+            ("sender", "Sender", Form::Addresses),
+            ("messageId", "Message-ID", Form::MessageIds),
+            ("inReplyTo", "In-Reply-To", Form::MessageIds),
+            ("references", "References", Form::MessageIds),
+            ("sentAt", "Date", Form::Date),
+        ];
+        let mut object = Map::new();
+        let mut tuple = None;
+        for (key, name, form) in fields {
+            let raw = self
+                .fields
+                .iter()
+                .rev()
+                .find(|f| f.name.eq_ignore_ascii_case(name));
+            let value = if let Some(raw) = raw {
+                charge(work, raw.value.len())?;
+                if form == Form::Date {
+                    let parsed = date(&raw.value);
+                    tuple = parsed.map(|d| (d.timestamp(), d.timestamp_subsec_nanos() as i32));
+                    parsed
+                        .map(|d| json!(d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
+                        .unwrap_or(Value::Null)
+                } else {
+                    format_value(&raw.value, form)
+                }
+            } else {
+                Value::Null
+            };
+            charge_entry(work, key, &value)?;
+            object.insert(key.to_owned(), value);
+        }
+        Ok(Conveniences {
+            fields: object,
+            date: tuple,
+        })
+    }
     pub fn parse(raw: &[u8], work: &mut WorkBudget) -> ApiResult<Self> {
         // Reuse the existing root bounds/parser; recover values from consumed
         // source slices because MailHeader::get_value_raw removes initial SP.
@@ -766,6 +814,11 @@ fn urls(value: &str) -> Value {
         json!(values)
     }
 }
+fn date(value: &str) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    without_comments(&unfold(value), false)
+        .and_then(|s| chrono::DateTime::parse_from_rfc2822(s.trim()).ok())
+        .filter(|d| (0..=9999).contains(&d.year()))
+}
 fn format_value(value: &str, form: Form) -> Value {
     match form {
         Form::Raw => json!(value),
@@ -774,9 +827,7 @@ fn format_value(value: &str, form: Form) -> Value {
         Form::GroupedAddresses => addresses(value, true),
         Form::MessageIds => message_ids(value),
         Form::URLs => urls(value),
-        Form::Date => without_comments(&unfold(value), false)
-            .and_then(|s| chrono::DateTime::parse_from_rfc2822(s.trim()).ok())
-            .filter(|d| (0..=9999).contains(&d.year()))
+        Form::Date => date(value)
             .map(|d| json!(d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
             .unwrap_or(Value::Null),
     }

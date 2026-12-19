@@ -67,7 +67,7 @@ struct PreparedImport {
     upload: Uuid,
     hash: String,
     size: i64,
-    metadata: Value,
+    metadata: super::header_cache::Write,
 }
 fn import_error(error: &ApiError) -> Value {
     json!({"type":match error.code {"invalidEmail"=>"invalidEmail","forbidden"=>"forbidden","notFound"=>"notFound",_=>"invalidProperties"}})
@@ -137,7 +137,7 @@ fn project(
         value
             .as_object_mut()
             .ok_or_else(ApiError::invalid)?
-            .retain(|key, _| allowed.contains(&key.as_str()));
+            .retain(|key, _| key != "kurrierReplyContext" && allowed.contains(&key.as_str()));
     }
     Ok(value)
 }
@@ -181,6 +181,7 @@ pub(super) const EMAIL_PROPERTIES: &[&str] = &[
     "bodyValues",
     "bodyStructure",
     "headers",
+    "kurrierReplyContext",
 ];
 impl Kernel {
     async fn mailbox_rows(
@@ -393,6 +394,27 @@ impl Kernel {
             }
             converted
         };
+        if kind == "Email"
+            && args
+                .properties
+                .as_ref()
+                .is_some_and(|p| p.iter().any(|s| s == "kurrierReplyContext"))
+        {
+            let ids = objects
+                .iter()
+                .filter_map(|v| v["id"].as_str().and_then(|s| Uuid::parse_str(s).ok()))
+                .collect::<Vec<_>>();
+            let contexts = self
+                .draft_context_projections(&mut tx, args.account_id, &ids)
+                .await?;
+            for object in &mut objects {
+                let id = object["id"].as_str().and_then(|s| Uuid::parse_str(s).ok());
+                object["kurrierReplyContext"] = id
+                    .and_then(|id| contexts.get(&id))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+            }
+        }
         let mut list = Vec::new();
         let mut not_found = Vec::new();
         let allowed = if kind == "Mailbox" {
@@ -606,7 +628,7 @@ impl Kernel {
             upload,
             hash,
             size,
-            mut metadata,
+            metadata,
         } = prepared;
         sqlx::query("SELECT id FROM engine_uploads WHERE id=$1 AND account_id=$2 AND principal_id=$3 AND expires_at>now() FOR SHARE").bind(upload).bind(account).bind(actor.principal).fetch_one(&mut **tx).await?;
         let folders = item.mailbox_ids.keys().copied().collect::<Vec<_>>();
@@ -621,31 +643,28 @@ impl Kernel {
             return Err(ApiError::not_found());
         }
         let id = Uuid::new_v4();
-        let thread = self.assign_thread(tx, account, &metadata, None).await?;
-        let thread_exists: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
-        )
-        .bind(account)
-        .bind(thread)
-        .fetch_one(&mut **tx)
-        .await?;
+        let thread = self
+            .insert_email(
+                tx,
+                account,
+                super::compose::NewEmail {
+                    id,
+                    thread: None,
+                    hash,
+                    size,
+                    parsed: metadata,
+                    keywords: json!(item.keywords),
+                    folders,
+                },
+            )
+            .await?;
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
-        super::body_cache::omit(&mut metadata);
-        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
-        let mut changes = vec![
-            ("Email", id, "created"),
-            (
-                "Thread",
-                thread,
-                if thread_exists { "updated" } else { "created" },
-            ),
-        ];
-        for folder in folders {
-            let uid = Self::allocate_uid(tx, account, folder).await?;
-            sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;
-            changes.push(("Mailbox", folder, "updated"));
-        }
-        Self::changes(tx, account, &changes).await?;
+        sqlx::query("UPDATE engine_emails SET received_at=$1 WHERE id=$2 AND account_id=$3")
+            .bind(received)
+            .bind(id)
+            .bind(account)
+            .execute(&mut **tx)
+            .await?;
         self.record_mail_audit(tx, actor, "email.import", id)
             .await?;
         Ok(json!({"id":id,"blobId":raw_blob_id(id),"threadId":thread,"size":size}))

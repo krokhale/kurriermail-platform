@@ -179,7 +179,21 @@ fn interpretation(
         Some(body_fields),
         work,
     )?;
-    let mut object = super::content::parsed_headers(&mail);
+    let mut object = Map::new();
+    let conveniences = args
+        .properties
+        .iter()
+        .any(|s| super::header_cache::FIELDS.contains(&s.as_str()));
+    let headers = super::header_projection::requested(Some(&args.properties));
+    if conveniences || headers {
+        let block = super::header_projection::Block::parse(raw, work)?;
+        if conveniences {
+            object.extend(block.conveniences(work)?.fields);
+        }
+        if headers {
+            block.append(&mut object, &args.properties, work)?;
+        }
+    }
     if args.properties.iter().any(|s| s == "preview") {
         object.insert(
             "preview".into(),
@@ -192,10 +206,6 @@ fn interpretation(
     object.insert("blobId".into(), json!(route.encode()));
     object.insert("size".into(), json!(raw.len()));
     object.insert("hasAttachment".into(), json!(!view.attachments.is_empty()));
-    if super::header_projection::requested(Some(&args.properties)) {
-        let block = super::header_projection::Block::parse(raw, work)?;
-        block.append(&mut object, &args.properties, work)?;
-    }
     object.insert("bodyStructure".into(), view.structure);
     for (field, parts) in [
         ("textBody", view.text),

@@ -14,14 +14,14 @@ RAW=(b'Subject: Legacy header first\r\nSubject: =?utf-8?Q?New_cafe=CC=81?=\r\n'
 class HeaderCases:
     def header_get(self,token,account,ids,properties,**extra):
         return self.jmap(token,'Email/get',dict(accountId=account,ids=ids,properties=properties,**extra))
-    def test_86_header_raw_last_all_case_and_legacy_cache_are_separate(self):
+    def test_86_header_raw_last_all_case_and_canonical_new_cache_agree(self):
         _,_,a,tokens,_,message=self.mime_fixture(RAW)
         before=self.header_get(tokens[0],a['id'],[message['id']],['subject'])[1]
         properties=['headers','header:Subject','header:sUbJeCt:asText','header:X-Test:all','header:Missing','header:Missing:asRaw:all','subject']
         response=self.header_get(tokens[0],a['id'],[message['id'],message['id']],properties)[1];self.assertEqual(len(response['list']),1);value=response['list'][0]
         self.assertEqual(value['header:Subject'],' =?utf-8?Q?New_cafe=CC=81?=');self.assertEqual(value['header:sUbJeCt:asText'],'New café')
         self.assertEqual(value['header:X-Test:all'],[' first','  second\r\n\tcontinued\ufffd']);self.assertIsNone(value['header:Missing']);self.assertEqual(value['header:Missing:asRaw:all'],[])
-        self.assertEqual(value['subject'],'Legacy header first');self.assertEqual(value['headers'][0],{'name':'Subject','value':' Legacy header first'})
+        self.assertEqual(value['subject'],'New café');self.assertEqual(value['headers'][0],{'name':'Subject','value':' Legacy header first'})
         self.assertEqual(response['state'],before['state']);self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,RAW))
         self.restart_hosted('header-projection');self.assertEqual(self.header_get(tokens[0],a['id'],[message['id']],['subject'])[1]['list'],before['list'])
         session=self.call('GET','/jmap/session',token=tokens[0])[1]['capabilities']['urn:kurriermail:params:jmap:mail-preview'];self.assertTrue(session['features']['headerProjections']);self.assertEqual(session['maxHeaderWorkBytes'],67108864)

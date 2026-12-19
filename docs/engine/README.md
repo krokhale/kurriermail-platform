@@ -105,3 +105,16 @@ qualification are pending; no existing data is compacted by the contract.
 remove four unused persisted body fields without changing canonical bytes or
 header semantics. The new-write fence is additive; existing-row compaction is
 explicitly scoped, bounded and separately qualified.
+
+[Canonical header-cache design](canonical-header-cache-proposal.md) separates
+versioned read conveniences from stable thread/provider/job facts. The
+[agreed contract](canonical-header-cache-contract-draft.md) selects additive
+schema9, new canonical writes, frozen facts, Date tuples and optional local reply
+context. Its historical draft filename preserves existing links. The
+[operator runbook](canonical-header-cache-maintenance.md) describes bounded
+root-header reconstruction and honest partial progress. The [revisioned evidence](evidence-canonical-header-cache-2026-12-19.json)
+records passing author/independent checks, the preserving development upgrade,
+phased SDK/S3 qualification and no-send preservation of all seven provider proofs.
+Only two new synthetic account scopes were reconstructed. Historical-account
+backfill, production migration and standard-Mail/external-client qualification
+remain unselected.

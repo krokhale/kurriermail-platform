@@ -1,6 +1,6 @@
 use super::{
-    content::parsed_metadata,
     error::{ApiError, ApiResult},
+    header_cache::Write as CacheWrite,
     mail::{current, decode_state, state},
     models,
     store::{Actor, Kernel},
@@ -72,6 +72,8 @@ struct DraftSet {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Draft {
+    #[serde(default)]
+    kurrier_reply_context: Value,
     from: Vec<Address>,
     #[serde(default)]
     to: Vec<Address>,
@@ -117,9 +119,12 @@ pub(super) struct NewEmail {
     pub thread: Option<Uuid>,
     pub hash: String,
     pub size: i64,
-    pub parsed: Value,
+    pub parsed: CacheWrite,
     pub keywords: Value,
     pub folders: Vec<Uuid>,
+}
+fn invalid_context_result(account: Uuid, at: i64, creation: &str) -> Value {
+    json!({"accountId":account,"oldState":state(account,"Email",at),"newState":state(account,"Email",at),"created":{},"notCreated":{creation:{"type":"invalidReplyContext"}},"updated":{},"notUpdated":{},"destroyed":[],"notDestroyed":{}})
 }
 impl Kernel {
     pub(super) async fn replay_mail(
@@ -187,8 +192,9 @@ impl Kernel {
         account: Uuid,
         mut value: NewEmail,
     ) -> ApiResult<Uuid> {
+        let facts = value.parsed.facts(tx).await?;
         let thread = self
-            .assign_thread(tx, account, &value.parsed, value.thread)
+            .assign_thread(tx, account, &facts, value.thread)
             .await?;
         let exists: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
@@ -197,8 +203,9 @@ impl Kernel {
         .bind(thread)
         .fetch_one(&mut **tx)
         .await?;
-        super::body_cache::omit(&mut value.parsed);
-        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,now(),$5,$6,$7)").bind(value.id).bind(account).bind(value.hash).bind(value.size).bind(thread).bind(value.keywords).bind(value.parsed).execute(&mut **tx).await?;
+        super::body_cache::omit(&mut value.parsed.parsed);
+        sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed,header_cache_format,header_operational_facts,sent_at_sort_seconds,sent_at_sort_nanos,reply_parent_context,header_cache_fingerprint) VALUES($1,$2,$3,$4,now(),$5,$6,$7,$8,$9,$10,$11,$12,engine_header_cache_fingerprint_v2($1,$2,$3,$4,$5,$8,$7,$9,$10,$11,$12))")
+            .bind(value.id).bind(account).bind(value.hash).bind(value.size).bind(thread).bind(value.keywords).bind(value.parsed.parsed).bind(value.parsed.format).bind(facts).bind(value.parsed.seconds).bind(value.parsed.nanos).bind(value.parsed.context).execute(&mut **tx).await?;
         let mut changes = vec![
             ("Email", value.id, "created"),
             ("Thread", thread, if exists { "updated" } else { "created" }),
@@ -228,6 +235,15 @@ impl Kernel {
         if let Some(result) = self.replay_mail(&mut tx, actor, &intent).await? {
             tx.commit().await?;
             return Ok(result);
+        }
+        let initial_state = current(&mut tx, request.account_id, "Email").await?;
+        if request.if_in_state.as_ref().is_some_and(|s| {
+            decode_state(s, request.account_id, "Email").ok() != Some(initial_state)
+        }) {
+            return Err(ApiError {
+                status: 409,
+                code: "stateMismatch",
+            });
         }
         let drafts: Uuid = sqlx::query_scalar(
             "SELECT id FROM engine_folders WHERE account_id=$1 AND role='drafts'",
@@ -334,23 +350,62 @@ impl Kernel {
             upload_ids.push(upload);
         }
         let replaced = if let Some(old_id) = request.kurrier_replace_draft_id {
-            Some(sqlx::query("SELECT e.thread_id,e.parsed,engine_thread_subject(e.parsed->>'subject')=engine_thread_subject($4) AS same_subject FROM engine_emails e JOIN engine_memberships m ON m.email_id=e.id WHERE e.id=$1 AND e.account_id=$2 AND m.folder_id=$3 AND e.keywords ? '$draft'")
-                .bind(old_id).bind(request.account_id).bind(drafts).bind(&draft.subject).fetch_optional(&mut *tx).await?.ok_or_else(ApiError::conflict)?)
+            Some(sqlx::query("SELECT e.thread_id,e.parsed,e.reply_parent_context,COALESCE(e.header_operational_facts,engine_header_operational_facts_v1(e.parsed)) AS operational_facts FROM engine_emails e JOIN engine_memberships m ON m.email_id=e.id WHERE e.id=$1 AND e.account_id=$2 AND m.folder_id=$3 AND e.keywords ? '$draft'")
+                .bind(old_id).bind(request.account_id).bind(drafts).fetch_optional(&mut *tx).await?.ok_or_else(ApiError::conflict)?)
         } else {
             None
         };
-        let prior_thread = replaced
+        let prior_thread = if let Some(row) = &replaced {
+            let parsed: Value = row.get("parsed");
+            if super::reply_context::subject_key(
+                &mut tx,
+                parsed["subject"].as_str().unwrap_or_default(),
+            )
+            .await?
+                == super::reply_context::subject_key(&mut tx, &draft.subject).await?
+            {
+                Some(row.get::<Uuid, _>("thread_id"))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let prior_facts = replaced
             .as_ref()
-            .filter(|r| r.get::<bool, _>("same_subject"))
-            .map(|r| r.get::<Uuid, _>("thread_id"));
-        let prior_parsed = replaced.as_ref().map(|r| r.get::<Value, _>("parsed"));
-        let message_id = prior_parsed
+            .map(|r| r.get::<Value, _>("operational_facts"));
+        let message_id = prior_facts
             .as_ref()
-            .and_then(|p| p["messageId"].as_array())
-            .and_then(|ids| ids.first())
+            .and_then(|p| p.get("draftMessageId"))
             .and_then(Value::as_str)
             .filter(|s| super::threads::valid_message_id(s))
             .map(str::to_owned);
+        let explicit_context = args["create"][&creation]
+            .get("kurrierReplyContext")
+            .map(|_| &draft.kurrier_reply_context);
+        let mut reply_plan = match self
+            .draft_reply_plan(
+                &mut tx,
+                request.account_id,
+                super::reply_context::Input {
+                    supplied: explicit_context,
+                    prior: replaced.as_ref(),
+                    subject: &draft.subject,
+                    in_reply_to: &draft.in_reply_to,
+                    references: &draft.references,
+                    ordinary: prior_thread,
+                },
+            )
+            .await
+        {
+            Ok(plan) => plan,
+            Err(error) if error.code == "invalidReplyContext" => {
+                let at = current(&mut tx, request.account_id, "Email").await?;
+                tx.commit().await?;
+                return Ok(invalid_context_result(request.account_id, at, &creation));
+            }
+            Err(error) => return Err(error),
+        };
         tx.commit().await?;
         let mut attachments = Vec::new();
         for (kind, name, hash) in loaded {
@@ -363,7 +418,7 @@ impl Kernel {
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
-        let (raw, parsed, keywords) = tokio::task::spawn_blocking(move || -> ApiResult<_> {
+        let (raw, mut parsed, keywords) = tokio::task::spawn_blocking(move || -> ApiResult<_> {
             let _permit = permit;
             let addresses = |v: Vec<Address>| {
                 v.into_iter()
@@ -402,7 +457,7 @@ impl Kernel {
                     code: "tooLarge",
                 });
             }
-            let parsed = parsed_metadata(&raw)?;
+            let parsed = CacheWrite::raw(&raw)?;
             Ok((raw, parsed, json!(draft.keywords)))
         })
         .await
@@ -444,13 +499,24 @@ impl Kernel {
                 return Err(ApiError::conflict());
             }
         }
+        if let Err(error) = self
+            .check_reply_plan(&mut tx, request.account_id, &mut reply_plan, prior_thread)
+            .await
+        {
+            if error.code == "invalidReplyContext" {
+                tx.commit().await?;
+                return Ok(invalid_context_result(request.account_id, old, &creation));
+            }
+            return Err(error);
+        }
+        parsed.context = reply_plan.context;
         let thread = self
             .insert_email(
                 &mut tx,
                 request.account_id,
                 NewEmail {
                     id,
-                    thread: prior_thread,
+                    thread: reply_plan.preferred,
                     hash,
                     size,
                     parsed,

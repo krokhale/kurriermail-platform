@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-19",
+  "phase": "Qualified scoped development canonical-header cache and local reply context; no production deployment",
+  "baseMain": "1c3df699c117574fd1977cf45f23699beeb2d614",
+  "runtimeCommit": "e017e7fdfc3759f8bc0436db3937129964095720",
+  "initialRuntimeCheckpoint": "911f68a875382c7502a5611a1e06f76ba8e1534c",
+  "contractCommit": "1c70c04e28a5964a4ee6d85dff11ca69f03661d2",
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219",
+  "effectiveSortClarification": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862753551",
+  "schema": 9,
+  "scope": "Eleven canonical read conveniences, frozen grouping/draft facts, UTC Date tuples, explicit local parent context and bounded root-header reconstruction",
+  "authorChecks": {
+    "ordinaryRust": {
+      "passed": 66,
+      "ignored": 11,
+      "seconds": 2.22
+    },
+    "separatelyExercisedIgnoredLibraryCases": {
+      "factsParity": 1,
+      "copyPostgres": 5,
+      "providerPostgres": 4
+    },
+    "notRerun": "Historical body-cache benchmark; no new capacity claim",
+    "sqlRustFactParitySeconds": 0.38,
+    "fiveCopyPostgresSeconds": 3.04,
+    "threeProviderLogicPostgresSeconds": [
+      0.59,
+      0.48,
+      0.86
+    ],
+    "realS3ArrivalPostgresSeconds": 12.08,
+    "existingAuthGrantLeasePostgresCases": 2,
+    "existingAuthGrantLeasePostgresSeconds": 4.31,
+    "existingBodyOperatorCompatibilitySeconds": 8.24,
+    "initialCanonicalOperatorPostgresSeconds": 3.4,
+    "finalCanonicalOperatorPostgresSeconds": 4.32,
+    "immutableInitialCheckpointHttp": {
+      "passed": 101,
+      "seconds": 91.187
+    },
+    "immutableInitialCheckpointVerifiedTls": {
+      "passed": 101,
+      "seconds": 93.143
+    },
+    "formatBuildAllTargetClippyWarningsDenied": true,
+    "evidenceReuse": "Final e017 changes only operator CAS/patch transfer, its focused PG regression and runbook. The immutable911 HTTP/TLS, ordinary Rust and provider/S3 evidence covers unchanged request, grant, migration and provider paths. Final operator PG, build/fmt/Clippy rerun on e017."
+  },
+  "independentEngineReview": {
+    "initialFinding": "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422297575",
+    "finalFocusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422348886",
+    "owner": "Application lead in independent engine checkout; not engine-author self-review",
+    "baseline": {
+      "rustPassed": 66,
+      "httpPassed": 101,
+      "httpSeconds": 89.861,
+      "operatorPostgresSeconds": 3.44,
+      "factParitySeconds": 0.36
+    },
+    "final": {
+      "operatorPostgresSeconds": 4.28,
+      "formatBuildClippyWarningsDenied": true,
+      "unresolvedConfirmedFinding": false
+    },
+    "limits": "Unchanged baseline request paths reused explicitly; verified TLS and real S3 remain author evidence."
+  },
+  "transferBudgetCorrection": {
+    "before": "Final locking SELECT returned full live parsed/facts JSON a second time, uncharged; concurrent legacy unknown-field growth could exceed the agreed transfer bound.",
+    "unchanged911Regression": {
+      "result": "failed as expected",
+      "wireBytes": 67111388
+    },
+    "after": "Charged snapshot decoded once; final SQL compares transient whole-cache/fact digests and returns Boolean only. UPDATE sends the eleven-field patch and preserves unknown JSON in PostgreSQL.",
+    "rebuiltE017Regression": {
+      "result": "passed",
+      "wireBytesUpperBoundExclusive": 1048576,
+      "seconds": 4.32
+    },
+    "counterPrivacy": "Disposable opaque PostgreSQL traffic byte counter; no payload inspection or logging"
+  },
+  "scenarios": [
+    "Schema8 read-only preview and apply refusal without migrations; schema9 startup leaves existing rows default0/null",
+    "Exact SQL/Rust fact-validator parity, immutable facts/source/thread and old meaningful writer rejection",
+    "Hot keyword updates do not invoke the new projection/hash fence, including large TOAST values",
+    "Canonical eleven-field Get/Parse equivalence, malformed-body header repair and exact raw/decoded bytes",
+    "UTC offset/leap/negative-epoch Date tuples, safe legacy fallback, Email-only query-policy transition and tuple-only observable repair",
+    "Root-only source limits, one-object invocation, cumulative cache/work budget, cursor/locked/changed/deleted source and truthful partial/error/uncertain receipts",
+    "Cancellation retains owned capacity through I/O and CPU; current source/access checked after work",
+    "Local parent context: canonical-only explicit parent, subject fork and return, inheritance/clear, deleted parents, current grants, frozen Message-ID and successful replay",
+    "Metadata-only legacy copies retain bounded operational facts and target-local threads without object I/O"
+  ],
+  "developmentUpgrade": {
+    "schemaBefore": 8,
+    "schemaAfter": 9,
+    "allPreexistingPublicTableColumnsAndRowsEqual": true,
+    "migration1To8ChecksumsEqual": true,
+    "onlyNewMigration": 9,
+    "sixNewColumnsOnlyDefaultZeroOrNull": true,
+    "startupReconstructionCalls": 0,
+    "oldRuntimeQuiesced": true,
+    "otherEngineAndFrontendsUnchanged": true,
+    "oldExecutableCompatibility": "Schema8 binary rejects schema9; no rolling-upgrade or old-binary rollback claim"
+  },
+  "sdkQualification": {
+    "owner": "Application lead; unchanged reviewed bf5 SDK runtime and b724 three-phase qualifier",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/a87f8960bc3c2a068d65ff27a755dc89bab6b853/docs/evidence/canonical-cache-integration.json",
+    "artifactSha256": "36f2c0584170ace0cd3a9122f513d23199fbd454d976fcfe6a1d0acaab7d125b",
+    "prepareSeconds": 18.143058458,
+    "mixedSeconds": 8.763700125,
+    "verifySeconds": 25.811661625,
+    "result": "All phases passed; eleven-field oracles, raw/part/body bytes, stable IDs, honest mixed formats, frozen replay, Date order, Email-only deltas and current-grant/context behavior",
+    "reconstruction": {
+      "source": {
+        "calls": 11,
+        "committed": 11,
+        "viewChanged": 10
+      },
+      "target": {
+        "calls": 2,
+        "committed": 3,
+        "viewChanged": 3
+      },
+      "remaining": 0,
+      "errorsOrCommitUncertainty": false
+    },
+    "scope": "Only two newly prepared synthetic accounts; test tenant disabled after verify",
+    "inactiveReadonlyPreviews": {
+      "canonical2": [
+        16,
+        4
+      ],
+      "legacy0": 0,
+      "legacy1": 0,
+      "remaining": 0,
+      "writeFenceActive": true,
+      "additionalApplies": 0
+    },
+    "priorProviderRecords": 7,
+    "priorCanonicalHashesThreadsAndOutcomesEqual": true,
+    "priorStatuses": {
+      "delivered": 5,
+      "deliveryIssue": 2
+    },
+    "newSends": 0,
+    "independentSdkReview": "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422427828"
+  },
+  "sourceSha256": {
+    "apps/engine/migrations/0009_canonical_header_cache.sql": "dd3cc9c88858e25179f9b491eaef1ddf8db676b35552ed5695e7c09f01153336",
+    "apps/engine/src/hosted/body_cache_bench.rs": "19f2c7de2c7bec751e79ba5d9bc4e953db98358fa5640c91d98d266aa779884f",
+    "apps/engine/src/hosted/compose.rs": "00b6c2b00b55176fc52d065045bc82122714183685735c88fb333ca0c125f558",
+    "apps/engine/src/hosted/content.rs": "8cec849914c68541ef32f114cf5c2b4a10f611aede335fd069cdf4a74381c996",
+    "apps/engine/src/hosted/copy.rs": "4175f83a1548a3fbb5f336531db609fbbafd7a77d13c6466e228883e4ec625c5",
+    "apps/engine/src/hosted/email_parse.rs": "954e1e560eb9836026f56fac843dba61414ca55f4ce7ac269521a74318aac1c8",
+    "apps/engine/src/hosted/header_cache.rs": "bcd6ec04bc5a8f1f128ae483f08be025e85326538c6096c1790a1e8f56a44973",
+    "apps/engine/src/hosted/header_cache_operator.rs": "e75a6c38a47ec3aee21a6015935842043a384380893491a283bab2e242338be5",
+    "apps/engine/src/hosted/header_get.rs": "fe4c81601adbc2032287cb832cb2ca61dc54a82048f55624ffa5d09fc7e23a87",
+    "apps/engine/src/hosted/header_projection.rs": "a299c19032ecd01bb02c9eb01e414ddf118703e9c8ada852dfb68fa33b73e1b9",
+    "apps/engine/src/hosted/jmap.rs": "ea6ffc168e5f700eb3a56c60f307924b92101ef118a235085227145a2b06e622",
+    "apps/engine/src/hosted/mail.rs": "220c99ff1924a469877382cd6fc342bdca1d6b6ea7ffd2be64ec7e5812ae2491",
+    "apps/engine/src/hosted/mod.rs": "4b9681945577f1981bfe232c3a7ab5866ccb7e94debea78734be264a8c98c523",
+    "apps/engine/src/hosted/provider_events.rs": "8b667b407673323cf3f92d07d41abedda10a7e0ad0e2cf92c5d7953698e9b6f6",
+    "apps/engine/src/hosted/provider_tests.rs": "ae1fc9bd919ed13380c7abefdbbfc62790fa8e6e870f98f49875db92414e769d",
+    "apps/engine/src/hosted/provider_threads.rs": "a123dfdf692ab1ae0c1a340e1584b90af03fbbee5b0928e6317f823914e0f331",
+    "apps/engine/src/hosted/query.rs": "5c8b78aaf2461c2a42e4311b624d5fceb17e6614e427919833b8f2fc9e91fa49",
+    "apps/engine/src/hosted/reply_context.rs": "98f178dda43ba77d25e8a4b183b9600cb27cfc3d8f986a1ddb20d1cd5f47716f",
+    "apps/engine/src/hosted/runtime.rs": "6f568ce27a0f3461906faf66319943e96755911aade542a293270af1222e4bc5",
+    "apps/engine/src/hosted/submission.rs": "be1acbb2067aee870a6bd0ed43ff2ef24ffce3b8f856c9da176eabfa54c8c4e9",
+    "apps/engine/src/hosted/threads.rs": "8bc8dca5f57d7797f58575133c944460106d6d2bf9f0215260d254b10f07d7d9",
+    "apps/engine/src/main.rs": "c39739402248065877163751d333ba75b16ca66fe5943f81bd381075261829f9",
+    "apps/engine/src/mime.rs": "37d39aececefa65bb3868b4de3dc497f364149d50426b258a7e068d0cdc571fa",
+    "apps/engine/tests/hosted.py": "b091ed546b9472a9fbabcd84d926c70000e20253f6805cd1ba3fa655095bc975",
+    "apps/engine/tests/hosted_cache_pg.rs": "380c2a1360e5882b8223b475f1cf9a03d739eb43988cefb61ef53481346cd18b",
+    "apps/engine/tests/hosted_header_cache.py": "d87316486abb33366902c0184f9701bacfd54d090e484b96b18d6928ce90be58",
+    "apps/engine/tests/hosted_header_cache_pg.rs": "11a9a713ca6a7fced5887d15ca3a1d20a9ab37a47127976e6e6a52f6cd730aa8",
+    "apps/engine/tests/hosted_headers.py": "7544ef19a55fc92c0875ce82c918db1c0dbd941f29adce31a448760128083093",
+    "apps/engine/tests/hosted_pg.rs": "7130426f9edbb733b8bc0d83658f5646af8666760e80aa2251406878bc485653"
+  },
+  "privateLogSha256": {
+    "header-cache-rust-checkpoint.log": "2ec8fd29f26741aa55228a59c74a8b4729a93b35a2f01a100013fc9115b8f280",
+    "header-cache-clippy-checkpoint.log": "b70aceae25c056974624537e7de8bc84caba0af00ddb6d5e0e178b171453d35a",
+    "header-cache-facts-parity-final.log": "7e7dc1da3b0140976c16cbcda9624f7b9a8bd34239d297e6b7f4a447b7d08027",
+    "header-cache-copy-pg-final.log": "4bce6ee6b55e19ce44e67d1d3526b9931c41b7598920a760380e8edc1974df11",
+    "header-cache-provider-claims-final.log": "19e919647e505ff19969baa6e207c2502fc4f27c697374b02bca5ada6284a851",
+    "header-cache-provider-threads-final.log": "2d04a2b5eec5f9defcfd92c3117d69e12b633216e232d43459d3d85b9e6fba43",
+    "header-cache-provider-dates-final.log": "97294edad875cdd2edf656efa6df72065e96958bdc13172a9bcb9b5d689d4348",
+    "header-cache-s3-arrival-911f68a.log": "a03f2cde8dd79ca1910bbd74546a76e7727841f8dca0e46bd06115d77aa18da5",
+    "header-cache-auth-grants-pg-fixed.log": "99170c7d25a99c88046b97f87337e6c7a03118992b48191640748b4990ad7652",
+    "header-cache-pg-checkpoint.log": "d8190b44dd38dc0214c8f1b5ddcd27242f3ddccf47189844434354f62a32b8a9",
+    "header-cache-body-compat-checkpoint.log": "d863243266e580a4552ee9709ca34008661b34fe97cd7620020f9c0a12f8e65d",
+    "header-cache-http-pinned-911f68a.log": "10271c0f8a42f95015936e436ae3aa8695a8ae135ebc77ce9f4d30db2cc8c159",
+    "header-cache-tls-911f68a.log": "209699e99f43b5e26706f495016a3352495df40036b2cc6d069790ab1263618a",
+    "header-cache-cas-regression-911-before.log": "e4c682e753a6d497b57293d598fe67db7c98a2e1639c7f0139a840b8545c0a16",
+    "header-cache-cas-regression-fixed-rebuilt.log": "e136ae61f71846e958ab0863c3e4e7d7f3cb90f137e489ef165498cee5bd351f",
+    "header-cache-cas-clippy.log": "c960620c3b821e4a9dec9510a1d682a92f4de542cd6a0b83bdf153b7dd9bceae"
+  },
+  "privatePreservationReceiptSha256": {
+    "canonical-cache-upgrade-preservation.json": "7b3256801e4c71a76dca53247edd1340600e5b10d8ed23c3214f7e5b787d9225",
+    "canonical-cache-final-inactive-previews.json": "190891e6642d2009aac966fad855ec30bf7bc6e46e0457af15b462bc9b42e330"
+  },
+  "privateFinalProviderReceiptSha256": "abedbe36d4e2de7603b94440da741f0ebc25601041c554996921047efcd6a121",
+  "retainedFailuresAndSetupCorrections": [
+    "Old-policy test expectations were updated only for the agreed canonical-new-write/immutable-fence behavior; the independent post-I/O hash check remains tested through disposable-only fault injection.",
+    "Initial mutable-target HTTP runs remain development evidence; immutable pinned101 HTTP/TLS runs above are authoritative.",
+    "The first fixed regression attempt reused a cross-worktree Cargo artifact. Its log is discarded as pass evidence; only the rebuilt primary-worktree4.32s result is counted. Before-failure and discarded logs remain private.",
+    "Upgrade review prelude initially expected review state COMMENT rather than returned COMMENTED. Readback was corrected and verified separately; the authorized upgrade occurred once, with full preserved-row/default checks and no repeated migration or apply."
+  ],
+  "capacity": "Measured typed frozen-facts JSON adds metadata: see evidence-header-facts-footprint-2026-12-19.json. Illustrative1/3-hash and high100/300-hash cohorts are distinct; no physical shrink, frequency-distribution or hosted-scale claim.",
+  "remainingGates": [
+    "No historical product-account reconstruction, production migration/deployment, storage retarget or new AWS/DNS/IAM resource",
+    "Remote canonical/v1 subject namespaces can differ for historical and future raw messages; local context does not merge groups or rewrite aliases/References",
+    "Ordinary Get/default/error audit, full-body/search/MIME creation and standard Mail advertisement remain open",
+    "External JMAP credential/session/client qualification, native PostgreSQL protocol adapters, streaming/capacity and operational recovery remain separate",
+    "No new UI transport or visual qualification"
+  ]
+}

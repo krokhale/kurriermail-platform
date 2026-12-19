@@ -1,7 +1,7 @@
 use super::{
     compose::{Intent, NewEmail, Tx, email},
-    content::parsed_metadata,
     error::{ApiError, ApiResult},
+    header_cache::Write as CacheWrite,
     mail::{current, decode_state, state},
     models,
     store::{Actor, Kernel},
@@ -486,7 +486,7 @@ impl Kernel {
             .map_err(|_| ApiError::unavailable())?;
         let parsed = tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            parsed_metadata(&bytes)
+            CacheWrite::raw(&bytes)
         })
         .await
         .map_err(|_| ApiError::unavailable())??;

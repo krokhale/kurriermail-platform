@@ -966,7 +966,7 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         let release = Release(gate.clone());
         gate.armed.store(true, Ordering::SeqCst);
         let fast=tokio::time::timeout(std::time::Duration::from_secs(2),kernel.mail_get(&actor,"Email",json!({"accountId":account,"ids":[email],"properties":["id","subject"],"bodyProperties":["header:X-Test:asText"]}))).await??;
-        assert_eq!(fast["list"][0]["subject"], "Synthetic header first");
+        assert_eq!(fast["list"][0]["subject"], "Second");
         assert!(
             tokio::time::timeout(
                 std::time::Duration::from_millis(10),
@@ -996,7 +996,23 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
                     .await?;
             }
             "hash" => {
-                sqlx::query("UPDATE engine_emails SET blob_hash=u.blob_hash,size=u.size FROM engine_uploads u WHERE engine_emails.id=$1 AND u.id=$2").bind(email).bind(alternate_id).execute(&kernel.pool).await?;
+                // Normal writers now cannot retarget a stamped source. Keep
+                // the independent reader-postcheck fault probe by simulating
+                // trusted maintenance ONLY in this disposable engine_auth_test DB.
+                assert!(sqlx::query("UPDATE engine_emails SET blob_hash=u.blob_hash,size=u.size FROM engine_uploads u WHERE engine_emails.id=$1 AND u.id=$2").bind(email).bind(alternate_id).execute(&kernel.pool).await.is_err());
+                let mut fault = kernel.pool.begin().await?;
+                sqlx::query(
+                    "ALTER TABLE engine_emails DISABLE TRIGGER engine_emails_header_cache_v2",
+                )
+                .execute(&mut *fault)
+                .await?;
+                sqlx::query("UPDATE engine_emails SET blob_hash=u.blob_hash,size=u.size FROM engine_uploads u WHERE engine_emails.id=$1 AND u.id=$2").bind(email).bind(alternate_id).execute(&mut *fault).await?;
+                sqlx::query(
+                    "ALTER TABLE engine_emails ENABLE TRIGGER engine_emails_header_cache_v2",
+                )
+                .execute(&mut *fault)
+                .await?;
+                fault.commit().await?;
             }
             _ => unreachable!(),
         }

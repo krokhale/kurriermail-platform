@@ -7,13 +7,14 @@ from hosted_mime import MimeCases
 from hosted_copy import CopyCases
 from hosted_parse import ParseCases
 from hosted_headers import HeaderCases
+from hosted_header_cache import HeaderCacheCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
+class Hosted(HeaderCacheCases,HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex
@@ -252,10 +253,11 @@ class Hosted(HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCa
         prefix='/v1/tenants/'+t['id'];self.put(prefix+'/members/'+alice['id'],{'active':False});grant=self.call('GET',prefix+'/accounts/'+a['id']+'/grants/'+alice['id'])[1]['resource'];self.assertFalse(grant['read']);self.assertFalse(grant['modify']);self.assertEqual(grant['sendAsAddressIds'],[]);self.assertFalse(self.call('GET',path)[1]['resource']['active']);self.assertTrue(self.call('GET',prefix2+'/credentials/other')[1]['resource']['active']);self.assertIn(account2['id'],self.call('GET','/jmap/session',token=other_token)[1]['accounts']);self.assertEqual(self.raw_download(peer,a['id'],email['blobId']),(200,raw))
         self.put(prefix+'/members/'+alice['id'],{'active':True});self.assertEqual(self.call('GET','/jmap/session',token=token)[1]['accounts'],{});self.put(path,body,key=key);self.assertFalse(self.call('GET',path)[1]['resource']['active']);self.put(prefix+'/accounts/'+a['id']+'/grants/'+alice['id'],{'read':True,'modify':True,'sendAsAddressIds':[]});self.assertIn(a['id'],self.call('GET','/jmap/session',token=token)[1]['accounts']);self.assertFalse(self.call('GET',path)[1]['resource']['active'])
         self.put('/v1/tenants/'+t['externalKey'],{'active':False,'displayName':t['displayName']});self.assertEqual(self.call('GET','/jmap/session',token=peer)[0],403);self.put('/v1/tenants/'+t['externalKey'],{'active':True,'displayName':t['displayName']});self.assertIn(a['id'],self.call('GET','/jmap/session',token=peer)[1]['accounts']);self.assertEqual(self.call('GET',prefix2+'/credentials/other')[1]['resource']['id'],credential2['id']);self.assertEqual(self.call('GET',path)[1]['resource']['id'],credential['id'])
-    def test_20_absent_headers_return_defaults_including_prior_cached_summary(self):
+    def test_20_absent_headers_return_defaults_and_stamped_projection_is_immutable(self):
         t,ps,a,token,_,_,inbox,_=self.mail_fixture();raw=b'From: sender@engine.test\r\nTo: recipient@engine.test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSubjectless body.\r\n';code,upload=self.call('POST','/jmap/upload/'+a['id'],raw=raw,token=token,extra_headers={'Content-Type':'message/rfc822'});self.assertEqual(code,201);email=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one']['id'];fields=['subject','messageId','inReplyTo','references','sentAt'];item=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email],'properties':['id']+fields})[1]['list'][0]
         for field in fields:self.assertIn(field,item);self.assertIsNone(item[field])
-        self.sql("UPDATE engine_emails SET parsed=parsed-'subject'-'messageId'-'inReplyTo'-'references'-'sentAt' WHERE id='"+email+"'");cached=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email],'properties':['id']+fields})[1]['list'][0];self.assertEqual(cached,item)
+        with self.assertRaises(subprocess.CalledProcessError):self.sql("UPDATE engine_emails SET parsed=parsed-'subject'-'messageId'-'inReplyTo'-'references'-'sentAt' WHERE id='"+email+"'")
+        cached=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[email],'properties':['id']+fields})[1]['list'][0];self.assertEqual(cached,item)
     def dav_fixture(self,kind='addressbook',zone='UTC'):
         t,ps,_,_=self.fixture();tokens=[self.token('delegation',{'sub':p['authSubject'],'tenantId':t['id']}) for p in ps];cid=str(uuid.uuid4());path='/dav/v1/collections/'+cid;body={'kind':kind,'name':'Synthetic '+kind}
         if kind=='calendar':body['timeZone']=zone
