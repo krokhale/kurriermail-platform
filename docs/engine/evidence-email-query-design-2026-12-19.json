@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-19",
+  "phase": "Design-only current Email/query and queryChanges inventory; no implementation change",
+  "baseMain": "f0675aae292664a02718cfc1f6716e5f138ab330",
+  "engineRuntimeEquivalentTo": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
+  "binarySha256": "d44574a22eb6b1e57a5dcea13730307b1681cf953f87fbf856778addf9415b10",
+  "probe": {
+    "testsPassed": 1,
+    "seconds": 1.148,
+    "scope": "Fresh disposable PostgreSQL database/local processes, no upload/Email/submission and no shared fixture",
+    "observations": {
+      "omittedLimit": 50,
+      "nullLimit": 1000,
+      "integerOne": "accepted",
+      "decimalOne": "invalidArguments",
+      "nullCollapseThreads": "accepted as false",
+      "compactAccountUuid": "accepted with canonical output",
+      "unknownAndMalformedQueryChangesArgs": "cannotCalculateChanges"
+    },
+    "resourcesCleaned": true
+  },
+  "sourceSha256": {
+    "apps/engine/src/hosted/query.rs": "fe50e0716a018cec0d320509b076ab923972b28cdefd264ba3f5b5be42d56c99",
+    "apps/engine/src/hosted/mailbox_query.rs": "18f0f126f2a5d219961828b243b23fc7080510721e57cca2e17f3cb5ea9752e4",
+    "apps/engine/src/hosted/get.rs": "50347d79dcafec0d07753b0272de7b7cd28d33de57dc88ed4b99d97c16f35b6d",
+    "apps/engine/src/hosted/jmap.rs": "1e8fae2981ce8bb4622f21551eea8c6dd90a1644791244a496053a8a868c9c8e",
+    "packages/engine-client/src/mail.ts": "95d483171a50ecf48df32a91b5571bd84b12b05a219d046c6d8ba4697c5bcd7a",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9"
+  },
+  "privateLogSha256": {
+    "email-query-boundary-design-probe.log": "58c90935b6a39ece998d1b1fb75dbf6055c74d749c12bc0c0e163dda8472e6b7"
+  },
+  "runtimeEditsAtCheckpoint": 0,
+  "newSends": 0,
+  "sharedRuntimeRestart": false,
+  "selectedAmendments": {
+    "rawOmittedAndNullLimit": 1000,
+    "typedOmittedOrUndefinedLimitSentExplicitly": 50,
+    "canonicalNativeAccountIds": true,
+    "runtimeImplementedAtThisEvidence": false
+  }
+}

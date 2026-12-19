@@ -112,7 +112,7 @@ class MailboxQueryCases:
         self.box_error(f, {'sort': [{'property': 'name', 'collation': 'i;octet'}]}, 'unsupportedSort')
         self.box_error(f, {'sort': [{'property': 'unknown'}]}, 'unsupportedSort')
 
-    def test_111_mailbox_query_numbers_resync_and_email_path_unchanged(self):
+    def test_111_mailbox_query_numbers_resync_and_email_default_amendment(self):
         f = self.compose_fixture()
         token, account = f['tokens'][0], f['sender']['id']
         def raw_number(key, literal):
@@ -140,7 +140,9 @@ class MailboxQueryCases:
         self.box_error(f, {'sinceQueryState': 'x', 'filter': {'text': 'unsupported'}}, 'unsupportedFilter', 'Mailbox/queryChanges')
         email = self.jmap(token, 'Email/query', {'accountId': account})
         self.assertEqual(email[0], 'Email/query')
-        self.assertEqual(email[1]['limit'], 50)
+        # Frozen Email/query amendment: raw omission now equals null (1000).
+        # The SDK retains typed omission by sending explicit 50 separately.
+        self.assertEqual(email[1]['limit'], 1000)
         self.assertEqual(self.jmap(token, 'Email/query', {'accountId': account, 'sortAsTree': False})[1]['type'], 'invalidArguments')
 
     def test_112_mailbox_query_pages_state_current_grants_and_reference_partitions(self):
