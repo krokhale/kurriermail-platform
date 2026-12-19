@@ -7,7 +7,6 @@ use super::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use sqlx::Row;
 use std::collections::BTreeSet;
 use uuid::Uuid;
@@ -75,7 +74,7 @@ pub(super) fn message_ids(header: &str) -> Vec<String> {
     result
 }
 
-fn ids(parsed: &Value, field: &str) -> Vec<String> {
+pub(super) fn ids(parsed: &Value, field: &str) -> Vec<String> {
     parsed[field]
         .as_array()
         .into_iter()
@@ -101,13 +100,20 @@ impl Kernel {
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
-        let parsed: Value =
-            sqlx::query_scalar("SELECT parsed FROM engine_emails WHERE id=$1 AND account_id=$2")
-                .bind(args.email_id)
-                .bind(args.account_id)
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or_else(ApiError::not_found)?;
+        let parent_row = sqlx::query(
+            "SELECT parsed,header_cache_format FROM engine_emails WHERE id=$1 AND account_id=$2",
+        )
+        .bind(args.email_id)
+        .bind(args.account_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+        let parsed: Value = parent_row.get("parsed");
+        let context = if parent_row.get::<i16, _>("header_cache_format") == 2 {
+            json!({"parentEmailId":args.email_id})
+        } else {
+            Value::Null
+        };
         let aliases: Vec<String> =
             sqlx::query_scalar("SELECT email FROM engine_addresses WHERE account_id=$1 AND active")
                 .bind(args.account_id)
@@ -157,18 +163,7 @@ impl Kernel {
                 code: "tooManyRecipients",
             });
         }
-        let parent = ids(&parsed, "messageId");
-        let mut references = ids(&parsed, "references");
-        if references.is_empty() {
-            let prior = ids(&parsed, "inReplyTo");
-            if prior.len() == 1 {
-                references = prior;
-            }
-        }
-        references.extend(parent.iter().cloned());
-        if references.len() > 100 {
-            return Err(ApiError::invalid());
-        }
+        let (parent, references) = super::reply_context::ancestry(&parsed)?;
         let subject = parsed["subject"].as_str().unwrap_or_default();
         let subject = if subject
             .trim_start()
@@ -181,7 +176,7 @@ impl Kernel {
         };
         tx.commit().await?;
         Ok(
-            json!({"accountId":args.account_id,"emailId":args.email_id,"to":to,"cc":cc,"subject":subject,"inReplyTo":parent,"references":references}),
+            json!({"accountId":args.account_id,"emailId":args.email_id,"to":to,"cc":cc,"subject":subject,"inReplyTo":parent,"references":references,"kurrierReplyContext":context}),
         )
     }
 
@@ -191,22 +186,24 @@ impl Kernel {
         &self,
         tx: &mut Tx<'_>,
         account: Uuid,
-        parsed: &Value,
+        facts: &Value,
         preferred: Option<Uuid>,
     ) -> ApiResult<Uuid> {
-        let keys = ["references", "inReplyTo", "messageId"]
-            .into_iter()
-            .flat_map(|field| ids(parsed, field))
-            .map(|id| format!("{:x}", Sha256::digest(id.as_bytes())))
-            .collect::<Vec<_>>();
-        let subject: String = sqlx::query_scalar(
-            "SELECT encode(sha256(convert_to(engine_thread_subject($1),'UTF8')),'hex')",
-        )
-        .bind(parsed["subject"].as_str().unwrap_or_default())
-        .fetch_one(&mut **tx)
-        .await?;
+        let keys = facts["orderedMessageHashes"]
+            .as_array()
+            .ok_or_else(ApiError::unavailable)?
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .map(str::to_owned)
+                    .ok_or_else(ApiError::unavailable)
+            })
+            .collect::<ApiResult<Vec<_>>>()?;
+        let subject = facts["subjectHash"]
+            .as_str()
+            .ok_or_else(ApiError::unavailable)?;
         let rows=sqlx::query("SELECT k.message_hash,k.thread_id FROM engine_thread_keys k WHERE k.account_id=$1 AND k.message_hash=ANY($2) AND k.subject_hash=$3 AND EXISTS(SELECT 1 FROM engine_emails e WHERE e.account_id=k.account_id AND e.thread_id=k.thread_id)")
-            .bind(account).bind(&keys).bind(&subject).fetch_all(&mut **tx).await?;
+            .bind(account).bind(&keys).bind(subject).fetch_all(&mut **tx).await?;
         let thread = preferred
             .or_else(|| {
                 keys.iter().find_map(|key| {
@@ -218,7 +215,7 @@ impl Kernel {
             .unwrap_or_else(Uuid::new_v4);
         for key in keys.into_iter().collect::<BTreeSet<_>>() {
             sqlx::query("INSERT INTO engine_thread_keys(account_id,subject_hash,message_hash,thread_id) VALUES($1,$4,$2,$3) ON CONFLICT(account_id,subject_hash,message_hash) DO UPDATE SET thread_id=excluded.thread_id WHERE NOT EXISTS(SELECT 1 FROM engine_emails e WHERE e.account_id=engine_thread_keys.account_id AND e.thread_id=engine_thread_keys.thread_id)")
-                .bind(account).bind(key).bind(thread).bind(&subject).execute(&mut **tx).await?;
+                .bind(account).bind(key).bind(thread).bind(subject).execute(&mut **tx).await?;
         }
         Ok(thread)
     }

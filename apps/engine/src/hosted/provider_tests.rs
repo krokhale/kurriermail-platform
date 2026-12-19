@@ -597,7 +597,7 @@ impl Fixture {
         reference: Option<&str>,
     ) -> (Uuid, Uuid) {
         let raw=format!("From: sender@example.invalid\r\nSubject: {subject}\r\nMessage-ID: <{id}>\r\n{}\r\nObserved wire fixture.\r\n",reference.map(|r|format!("References: <{r}>\r\nIn-Reply-To: <{r}>\r\n")).unwrap_or_default()).into_bytes();
-        let parsed = super::content::parsed_metadata(&raw).unwrap();
+        let parsed = super::header_cache::Write::raw(&raw).unwrap();
         let size = raw.len() as i64;
         let hash = self.kernel.put_bytes(raw).await.unwrap();
         let inbox: Uuid = sqlx::query_scalar(
@@ -613,7 +613,7 @@ impl Fixture {
             .await
             .unwrap();
         self.kernel
-            .bind_observed_ses_thread_keys(&mut tx, account, &parsed)
+            .bind_observed_ses_thread_keys(&mut tx, account, parsed.legacy.as_ref().unwrap())
             .await
             .unwrap();
         let eid = Uuid::new_v4();

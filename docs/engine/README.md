@@ -106,12 +106,13 @@ remove four unused persisted body fields without changing canonical bytes or
 header semantics. The new-write fence is additive; existing-row compaction is
 explicitly scoped, bounded and separately qualified.
 
-[Canonical header-cache proposal](canonical-header-cache-proposal.md) is the next
-selected design discussion. It separates versioned read conveniences from stable
-thread/provider/job facts; no schema, backfill or runtime change is approved by
-that proposal alone.
-
-The [header-cache contract draft](canonical-header-cache-contract-draft.md) refines
-that proposal with provenance/facts, fingerprint, date tuple and local reply
-context choices. Its remaining operator/context details require agreement before
-schema/runtime work; it is not an applied migration or capability claim.
+[Canonical header-cache design](canonical-header-cache-proposal.md) separates
+versioned read conveniences from stable thread/provider/job facts. The
+[agreed contract](canonical-header-cache-contract-draft.md) selects additive
+schema9, new canonical writes, frozen facts, Date tuples and optional local reply
+context. Its historical draft filename preserves existing links. The
+[operator runbook](canonical-header-cache-maintenance.md) describes bounded
+root-header reconstruction and honest partial progress. Author/independent checks,
+a coordinated preserving development upgrade and selected synthetic SDK scopes
+are qualification gates; no historical-account backfill, production migration or
+standard-Mail/external-client claim follows from this implementation.

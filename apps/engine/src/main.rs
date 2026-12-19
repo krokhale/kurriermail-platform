@@ -92,6 +92,44 @@ async fn listen(
 }
 #[tokio::main(flavor = "multi_thread", worker_threads = 4)]
 async fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("hosted-header-cache") {
+        tracing_subscriber::fmt()
+            .json()
+            .with_writer(std::io::stderr)
+            .with_env_filter("mail_engine=info")
+            .without_time()
+            .init();
+        let started = std::time::Instant::now();
+        match mail_engine::hosted::header_cache_operator::run_cli(
+            &env::args().skip(2).collect::<Vec<_>>(),
+        )
+        .await
+        {
+            Ok(receipt) => {
+                println!("{receipt}");
+                tracing::info!(
+                    event = "engine.header_cache.maintenance.completed",
+                    operation = "engine.header_cache.maintenance",
+                    outcome = "succeeded",
+                    duration_ms = started.elapsed().as_millis() as u64
+                );
+                return Ok(());
+            }
+            Err(failure) => {
+                if let Some(receipt) = failure.receipt {
+                    println!("{receipt}");
+                }
+                tracing::error!(
+                    event = "engine.header_cache.maintenance.completed",
+                    operation = "engine.header_cache.maintenance",
+                    outcome = "failed",
+                    code = failure.error.code,
+                    duration_ms = started.elapsed().as_millis() as u64
+                );
+                anyhow::bail!("header cache maintenance failed: {}", failure.error.code);
+            }
+        }
+    }
     if env::args().nth(1).as_deref() == Some("hosted-cache") {
         tracing_subscriber::fmt()
             .json()

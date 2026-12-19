@@ -17,6 +17,9 @@ impl std::fmt::Display for WorkLimit {
 impl std::error::Error for WorkLimit {}
 pub(crate) struct WorkBudget(usize);
 impl WorkBudget {
+    pub(crate) fn spent(&self) -> usize {
+        MAX_SHAPE_WORK - self.0
+    }
     pub(crate) fn new() -> Self {
         Self(MAX_SHAPE_WORK)
     }

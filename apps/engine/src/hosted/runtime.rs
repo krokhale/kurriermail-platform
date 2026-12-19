@@ -19,6 +19,41 @@ pub(super) fn database_url() -> ApiResult<String> {
     }
     fs::read_to_string(dbpath).map_err(|_| ApiError::invalid())
 }
+pub(super) async fn configured_objects() -> ApiResult<(Arc<dyn crate::object::ObjectStore>, String)>
+{
+    if let Some(path) = env::var_os("KURRIER_ENGINE_OBJECT_CONFIG") {
+        let objects = crate::aws_storage::S3Objects::connect(
+            crate::aws_storage::Config::read(&PathBuf::from(path))
+                .map_err(|_| ApiError::invalid())?,
+        )
+        .await
+        .map_err(|_| ApiError::unavailable())?;
+        let identity = objects.identity();
+        Ok((Arc::new(objects), identity))
+    } else {
+        let data = PathBuf::from(config("MAIL_ENGINE_DATA")?);
+        let blobs = crate::blob::configured(&data).map_err(|_| ApiError::unavailable())?;
+        let identity = if env::var("MAIL_ENGINE_BLOB_BACKEND")
+            .as_deref()
+            .unwrap_or("filesystem")
+            == "filesystem"
+        {
+            use sha2::{Digest, Sha256};
+            let canonical =
+                fs::canonicalize(data.join("blobs")).map_err(|_| ApiError::invalid())?;
+            format!(
+                "filesystem-v2:{:x}",
+                Sha256::digest(canonical.as_os_str().as_encoded_bytes())
+            )
+        } else {
+            blobs.identity()
+        };
+        Ok((
+            Arc::new(crate::object::BlockingObjects(Arc::from(blobs))),
+            identity,
+        ))
+    }
+}
 pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     let database = database_url()?;
     let auth_config: AuthConfig = serde_json::from_slice(
@@ -48,47 +83,10 @@ pub async fn run(tls: Option<TlsAcceptor>) -> ApiResult<()> {
     {
         return Err(ApiError::invalid());
     }
-    let kernel = if let Some(path) = env::var_os("KURRIER_ENGINE_OBJECT_CONFIG") {
-        let objects = crate::aws_storage::S3Objects::connect(
-            crate::aws_storage::Config::read(&PathBuf::from(path))
-                .map_err(|_| ApiError::invalid())?,
-        )
-        .await
-        .map_err(|_| ApiError::unavailable())?;
-        let identity = objects.identity();
-        Kernel::connect_objects(
-            database.trim(),
-            auth.application.clone(),
-            Arc::new(objects),
-            identity,
-        )
-        .await?
-    } else {
-        let data = PathBuf::from(config("MAIL_ENGINE_DATA")?);
-        let blobs = crate::blob::configured(&data).map_err(|_| ApiError::unavailable())?;
-        let storage_identity = if env::var("MAIL_ENGINE_BLOB_BACKEND")
-            .as_deref()
-            .unwrap_or("filesystem")
-            == "filesystem"
-        {
-            use sha2::{Digest, Sha256};
-            let canonical =
-                fs::canonicalize(data.join("blobs")).map_err(|_| ApiError::invalid())?;
-            format!(
-                "filesystem-v2:{:x}",
-                Sha256::digest(canonical.as_os_str().as_encoded_bytes())
-            )
-        } else {
-            blobs.identity()
-        };
-        Kernel::connect(
-            database.trim(),
-            auth.application.clone(),
-            Arc::from(blobs),
-            storage_identity,
-        )
-        .await?
-    };
+    let (objects, identity) = configured_objects().await?;
+    let kernel =
+        Kernel::connect_objects(database.trim(), auth.application.clone(), objects, identity)
+            .await?;
     let kernel = if let Some(path) = env::var_os("KURRIER_ENGINE_SES_CONFIG") {
         kernel.enable_ses(&PathBuf::from(path)).await?
     } else {

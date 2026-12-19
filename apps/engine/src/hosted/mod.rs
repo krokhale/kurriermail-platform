@@ -33,6 +33,9 @@ mod provider_tests;
 mod provider_threads;
 
 mod email_parse;
+mod header_cache;
+pub mod header_cache_operator;
 mod header_get;
 mod header_projection;
 mod mime_parts;
+mod reply_context;

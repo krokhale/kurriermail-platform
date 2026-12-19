@@ -306,12 +306,12 @@ impl Kernel {
         .await
         .map_err(|_| ApiError::unavailable())?
     }
-    pub async fn upload_metadata(
+    pub(super) async fn upload_metadata(
         &self,
         actor: &Actor,
         account: Uuid,
         upload: Uuid,
-    ) -> ApiResult<(String, i64, Value)> {
+    ) -> ApiResult<(String, i64, super::header_cache::Write)> {
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, true).await?;
         let row=sqlx::query("SELECT blob_hash,size FROM engine_uploads WHERE id=$1 AND account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND expires_at>now()").bind(upload).bind(account).bind(actor.tenant).bind(actor.principal).fetch_one(&mut *tx).await?;
@@ -333,7 +333,7 @@ impl Kernel {
             .ok_or_else(ApiError::unavailable)?;
         let metadata = tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            parsed_metadata(&bytes)
+            super::header_cache::Write::raw(&bytes)
         })
         .await
         .map_err(|_| ApiError::unavailable())??;

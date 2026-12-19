@@ -160,6 +160,11 @@ changes and advance normal query invalidation. Compare actual old/new observable
 conveniences including absent/default values. Equal-view fact/version-only stamps
 emit no invented Email update. Thread/Mailbox properties remain unchanged, so do
 not invent their change records or regroup threads.
+An unusual legacy cache can already have the exact canonical offset/leap Date
+string while its bounded legacy effective sort tuple is null. A changed effective
+tuple is query-observable: count it in viewChangedRows and atomically emit the
+Email update/query invalidation even when the eleven wire fields are equal.
+Only equal fields AND equal effective tuple qualify as a pure event-free stamp.
 
 ## Optional local reply context
 

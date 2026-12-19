@@ -291,7 +291,13 @@ impl Kernel {
                         q.push("e.size");
                     }
                     "sentAt" => {
-                        q.push("(e.parsed->>'sentAt')");
+                        q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_seconds ELSE engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') END)");
+                        q.push(if sort.is_ascending {
+                            " ASC NULLS FIRST,"
+                        } else {
+                            " DESC NULLS LAST,"
+                        });
+                        q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_nanos ELSE CASE WHEN engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') IS NOT NULL THEN 0 END END)");
                     }
                     "hasKeyword" => {
                         q.push("(e.keywords ? ")
@@ -381,7 +387,12 @@ impl Kernel {
             .map(|r| r.get::<Uuid, _>("id"))
             .collect::<Vec<_>>();
         tx.commit().await?;
-        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,&format!("query-v2-{kind}"),at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
+        let query_kind = if kind == "Email" {
+            "query-v3-Email"
+        } else {
+            "query-v2-Mailbox"
+        };
+        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,query_kind,at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
         if args.calculate_total == Some(true) {
             result["total"] = json!(total);
         }
