@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-18",
+  "parentCommit": "e3d9a93",
+  "validation": {
+    "postgres_http": {
+      "passed": 40,
+      "seconds": 33.757,
+      "logSha256": "adfb053175a1d9b6e05acbd0096154eac5bf2e655dc4d817098454d02428c82e"
+    },
+    "postgres_verified_tls": {
+      "passed": 40,
+      "seconds": 35.119,
+      "logSha256": "c4b5c430815bfb4c7df5915cc8cb9bc3083dbc5a06ad605e63225d70748eadfb"
+    },
+    "explicit_postgres_core_probes": {
+      "passed": 2,
+      "logSha256": "3375e97b77cebd8c5ed147e5dd18fdc849a0b96091f7022ffe801b0e933f1780"
+    }
+  },
+  "rustTestsPassed": 33,
+  "rustPostgresTestsIgnoredInOrdinarySuite": 2,
+  "rustLogSha256": "af2bf73e7bcf2d69753fa511b2cda83ce2dc9751d8c3aa20e3d9f5e72a5c9f53",
+  "clippyWarningsDenied": true,
+  "clippyLogSha256": "518d3bfdeffa49843ab69f279b287be475b9102a41b93c474776859f83e19850",
+  "sourceSha256": {
+    "Cargo.lock": "e2a0b3ab972a80ece5bd7e1415f13b6575f367fd96527042bfd51139dde7616f",
+    "Cargo.toml": "ce29fc5df21c7714bff64a767e96955339c12ba02bde59fe1c5340040192a36d",
+    "apps/engine/Cargo.toml": "78581e3235217fcb65393e90526986d0d0bd5afd0d85cd279844810d107b43c4",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/migrations/0002_hosted_blobs.sql": "b7c25b5b0feee43f0fdaa80953c2a2fe68f3378530bc4ba57889ee4667985e2e",
+    "apps/engine/migrations/0003_mail_mutations.sql": "d8ab990d35b1af9e03ffcaa7968dbbdf8cff31c0ddac4843db32a62bcd5f1ce2",
+    "apps/engine/migrations/0004_hosted_dav.sql": "9da1124b65e25823ef9bf300119c0e283caeeb99984527a4932ba2b29f9d7d02",
+    "apps/engine/migrations/0005_internal_submission.sql": "7f8d76074d7addc52ff80f0bb7ecc727a54ffe9232933a27bca6fb536de745a0",
+    "apps/engine/src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "apps/engine/src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "apps/engine/src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "apps/engine/src/dav_query.rs": "a3a6138b85d50364ac54583244f3feb1f9c8f8dd44968db13586947cf7f84d71",
+    "apps/engine/src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "apps/engine/src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "apps/engine/src/hosted/auth.rs": "e7fed9b38591dedabb67e13be94fce1775f93cef04ad028435e5389fa37b9427",
+    "apps/engine/src/hosted/client_auth.rs": "195d50fad424f2aeb5dd6c1ec708bc4e08a91d9917d89fc88ef15a8b2d715f0c",
+    "apps/engine/src/hosted/compose.rs": "2585884f260c26cd6d9d7e06bd3e9da39c92ed0af4e6ce123f6ec12cb19f193d",
+    "apps/engine/src/hosted/content.rs": "11a8c0fd2c4fe40b96bdc7f20478b21f21b914fd7e0c984ce17b091636501ee0",
+    "apps/engine/src/hosted/dav.rs": "d9bb89da7118c5158fc15bb8d8bf0cf098f4eec94eaf941d49c7885aba7ae113",
+    "apps/engine/src/hosted/dav_content.rs": "d5b174e233d372d5e3443ad72de81af4b4895360cff4a1d3e9fb43ab538a8c37",
+    "apps/engine/src/hosted/error.rs": "d470dbe224a8e9d3bb84f82c62ab057f134efcb5a28f85a677cee3e1d12d6438",
+    "apps/engine/src/hosted/events.rs": "50d26cd761c0c5079871f3c09b9aa9148f3cd9c7fe594c513655fb278cb6f5fb",
+    "apps/engine/src/hosted/http.rs": "560702d6a7a9d806925e00b081aab81c2bdba8e78617a46644b2c82e52e1cc73",
+    "apps/engine/src/hosted/jmap.rs": "c8c1f931b24a78c7ffe042576e3dbd2853e4de5ef817c66ef9f0f62e914bfa1a",
+    "apps/engine/src/hosted/mail.rs": "428a1cd76d9bfc4e717ebda0ada5c43e55d2928b6f15564feea2a3cc7be0c87f",
+    "apps/engine/src/hosted/mod.rs": "9609feeac686831894d1dd2ee941a918c8e23ed510f370986ddc87c5a0db5586",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/mutations.rs": "02dd611446d59e3e5e6a757e40c6f1dd67f95c20e490f7ceee591b90da0350fc",
+    "apps/engine/src/hosted/runtime.rs": "b391a4447bdea68666a4a56fde2ea6717d286fd492fa7aa404029c02b26ad825",
+    "apps/engine/src/hosted/store.rs": "df679a0a20a7e53997c1e91ce3b368404328fe06743c4219b82c9516b8a93239",
+    "apps/engine/src/hosted/submission.rs": "27d82789e05d2ab08d226612908211ccc200eaab06c5ea381ce49f758515dde2",
+    "apps/engine/tests/hosted.py": "4e368ddd97961a05e352349fbcc5aeccf557879fc123bf216fc1f2a4abb6a11f",
+    "apps/engine/tests/hosted_pg.rs": "7e18c8b171c777e1458c944d0ec432f9dbb3b46b47bf16bc363e236b5abb4590",
+    "apps/engine/tests/hosted_submission.py": "9d43d41de6775d2b9ef9212fddf6ad04b233aa592548c3bb3297c79293528879"
+  },
+  "composeQueueCases": [
+    "authorized Identity/get with projection-independent state",
+    "Unicode immutable draft creation and raw MIME",
+    "draft replacement/state guard/replay/audit rollback",
+    "binary attachment integrity/ownership/text and header limits",
+    "Bcc removal, exact Sent bytes and alias account dedup",
+    "concurrent draft and submission intents create once",
+    "external/foreign workspace and source/envelope sender denial",
+    "queued restart after source deletion and terminal replay",
+    "queued Send-as revocation and peer preservation",
+    "enqueue/delivery audit rollback with unchanged recipient UIDs",
+    "recipient route failure and explicit distinct resend"
+  ],
+  "nativePostgresProtocolsTested": false,
+  "calendarScheduling": false,
+  "davLiveEvents": false,
+  "fullJmapAdvertised": false,
+  "previewInternalSubmission": true,
+  "externalSubmission": false,
+  "providerOrInternetDelivery": false,
+  "disposableTestDatabasesCleaned": true
+}

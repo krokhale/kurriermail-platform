@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-18",
+  "parentCommit": "e2fac70",
+  "validation": {
+    "postgres_http": {
+      "passed": 20,
+      "seconds": 18.026,
+      "logSha256": "2305c5677f868b22a97a2d6b02730c58b999240f82d01661639e3bee35d9cbb2"
+    },
+    "postgres_verified_tls": {
+      "passed": 20,
+      "seconds": 17.812,
+      "logSha256": "a7c586e2cb9aefad233b90a1fd696d1b139e2d02faf82c68dd38bca1167f665e"
+    },
+    "explicit_postgres_core_probes": {
+      "passed": 2,
+      "logSha256": "a1f756615f4b4ef21b04c4387a0ed8509dae41020abe59ca2f18085b6d1d28a2"
+    }
+  },
+  "rustTestsPassed": 33,
+  "rustPostgresTestsIgnoredInOrdinarySuite": 2,
+  "rustLogSha256": "0ae80341390b94dfb8e9360377f0344e7d0aec13390a5116d346d1e53b8406e5",
+  "clippyWarningsDenied": true,
+  "clippyLogSha256": "48ff39b09a4058ee5e3debdf92bb66d13c43b3850e36610601c486edb31188f8",
+  "sourceSha256": {
+    "Cargo.lock": "dbeb53a197e30c68a5c103458d578e2c6151479941204cab81f7829cf4182f27",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/migrations/0002_hosted_blobs.sql": "b7c25b5b0feee43f0fdaa80953c2a2fe68f3378530bc4ba57889ee4667985e2e",
+    "apps/engine/migrations/0003_mail_mutations.sql": "d8ab990d35b1af9e03ffcaa7968dbbdf8cff31c0ddac4843db32a62bcd5f1ce2",
+    "apps/engine/src/hosted/auth.rs": "e7fed9b38591dedabb67e13be94fce1775f93cef04ad028435e5389fa37b9427",
+    "apps/engine/src/hosted/client_auth.rs": "195d50fad424f2aeb5dd6c1ec708bc4e08a91d9917d89fc88ef15a8b2d715f0c",
+    "apps/engine/src/hosted/content.rs": "63bd553b27b02d76e00e265d55f4ef7957a1213ad68d7532971b011313e865d4",
+    "apps/engine/src/hosted/error.rs": "309d761789550bca16a45e839f84fd43b1c70af11cef43257cc46d5deee80fa0",
+    "apps/engine/src/hosted/events.rs": "50d26cd761c0c5079871f3c09b9aa9148f3cd9c7fe594c513655fb278cb6f5fb",
+    "apps/engine/src/hosted/http.rs": "50da819fec873291c4cd22d4be5dcd0e38270cb80e47236230f1eb8bd3a9e3f3",
+    "apps/engine/src/hosted/jmap.rs": "05180582fbf43c4597de6b75d6d2c6aeff935d05cbe33d93792377473a5fa4c9",
+    "apps/engine/src/hosted/mail.rs": "428a1cd76d9bfc4e717ebda0ada5c43e55d2928b6f15564feea2a3cc7be0c87f",
+    "apps/engine/src/hosted/mod.rs": "d75222095dbf8bcf93f59738c1845e66e03274c59c3aa45ffec6914783480909",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/mutations.rs": "1a7f16c2087c360d6981ca71b2b5fbb595c79f22553bb1f775257492f14b9df5",
+    "apps/engine/src/hosted/runtime.rs": "bd7151474c45eb36b4e39c5076fc001b336f43a92b7da827da0bb43230646d3e",
+    "apps/engine/src/hosted/store.rs": "677518284a3e91c98d0b0195cdaa24fc3fdf58a7545997c88999a2ab4eb82087",
+    "apps/engine/tests/hosted.py": "f1817e222e507cdb995f097227dd63f7c5af205df0f7b0b550c351a7bed91511",
+    "apps/engine/tests/hosted_pg.rs": "7e18c8b171c777e1458c944d0ec432f9dbb3b46b47bf16bc363e236b5abb4590"
+  },
+  "nativePostgresProtocolsTested": false,
+  "fullJmapAdvertised": false,
+  "submissionEnabled": false,
+  "disposableTestDatabasesCleaned": true
+}

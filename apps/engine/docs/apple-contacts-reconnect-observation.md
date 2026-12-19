@@ -1,0 +1,11 @@
+# Apple Contacts reconnect: original pending observation
+
+**Follow-up status:** the account was recovered and both original queued uploads reached the server. The fresh final-projection native anniversary write also passed. See the [recovery and unchanged-credential retest](apple-contacts-offline-recovery.md); the text below retains the original observation and its uncertainty.
+
+Observed with the existing synthetic CardDAV account on macOS 27.3 during the [longer DAV queue batch](dav-offline-dates-labels.md). This is an incomplete native qualification result with cause unclassified, not a proven general Apple Contacts defect.
+
+After a measured 961.725-second service outage, two local contact edits remained visible through normal application restarts but did not reach the server by the final observation. They changed a leap-day anniversary/yearless birthday, custom phone/email labels and notes. A fresh server-side control card also did not arrive in that account. Both original resources were still readable with unchanged canonical bytes. All four Calendar edits and both Thunderbird contact edits replayed against the same recovered service.
+
+The synthetic DAV credentials were rotated before the measured outage, preserving identities, grants and data. Independent verified-TLS requests reject the old credentials and accept the new ones. Native account credential refresh, account-specific reconnect, normal Contacts restart and a temporary one-minute fetch interval did not produce observed contact synchronization. This credential transition prevents clean attribution to outage length or date conversion alone. No relevant server rejection was established as the cause.
+
+The local queue is preserved in the application and in a private export of just these two synthetic cards. No account/cache was deleted and no direct replacement upload was used to claim replay. The test account remains enabled with its original Automatically fetch interval. The two contact uploads, peer receipt of the edited labels/dates, and a native fresh-projection anniversary edit remain pending. Next qualification should establish a successful authenticated Contacts fetch/write first, then repeat the outage without a credential change. Do not generalize this result into a data-loss, latency or recovery guarantee.

@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-18",
+  "recorded_at_utc": "2026-12-18T13:36:07.717445+00:00",
+  "base_commit": "c9bdd2a4956e9b48cf522f1fd7a2fbe086e761cc",
+  "runtime_changes": false,
+  "binary_sha256": "6a9a7ec61b830e2eb3b4818863801f0ebacf0259db3d7360807f28eeb7228834",
+  "runtime_source_sha256": {
+    "src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+    "src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "src/dav_query.rs": "a3a6138b85d50364ac54583244f3feb1f9c8f8dd44968db13586947cf7f84d71",
+    "src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "src/imap.rs": "212807e7b9b365820f22f3806c72925d3220a93ce690223f3724d40107947a3e",
+    "src/lib.rs": "15a0888dd3c1a5ef65a30c5b944e9e6bb483a3de78998c91c93ab7362b7f8970",
+    "src/mailbox.rs": "47e1a45b7f5404ee04264a7945a22428adc95f3baaf5eb8ca434a7083563ee99",
+    "src/main.rs": "2bf62c6130f481b65223abf2840bdd8027a0cc82e0a350f874ef7300061170ba",
+    "src/mime.rs": "681fc95e642223daed3cff2580f0cede1b8107c27ceab0c7c31aafb9e139457c",
+    "src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+    "src/smtp.rs": "f36d92a66ddf0defa5bb4e61a7eb9e66d5ab8964b2a2ddf2cff8a083e9d97fbc",
+    "src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c"
+  },
+  "harness_sha256": {
+    "tests/pilot_soak.py": "390eaa3ebd787dc1e27c1b077bf0d48ba8ab28c2a673c82af762532c8831029a",
+    "tests/protocol.py": "291cab2ce15108b06346893080382fffa2b03ca35c44b27ee46169f547066f0a",
+    "tests/smtp_proxy.py": "1a65638f2ef6830fed08b54d7e348d87bdd9845b07141512aed62ced52538a50"
+  },
+  "protocol_validation": {
+    "filesystem": {
+      "cases": 54,
+      "passed": 48,
+      "skipped": 6,
+      "seconds": 51.832,
+      "log_sha256": "013c0a7734123a46a1bbfed56d8a7a1165742bbf795b254af810ee7b5f647433"
+    },
+    "s3": {
+      "cases": 54,
+      "passed": 54,
+      "skipped": 0,
+      "seconds": 62.893,
+      "log_sha256": "836b09b9377d4c741f058307214180224ef95b3994ed371309e968024078dca1"
+    }
+  },
+  "soaks": {
+    "filesystem": {
+      "status": "passed",
+      "native_ui_test": false,
+      "workload": "three shared-mailbox IMAP sessions, SMTP, CalDAV and CardDAV in one engine process",
+      "backend": "filesystem",
+      "requested_workload_seconds": 1800.0,
+      "interval_seconds": 15.0,
+      "seed_messages": 1000,
+      "attachment_bytes": 2097152,
+      "idle_renew_seconds": 1500.0,
+      "restart_after_seconds": 1650.0,
+      "cycles": 100,
+      "accepted_transactions": 33,
+      "lost_success_replies": 16,
+      "operator_repairs": 16,
+      "operator_repeat_noops": 52,
+      "exact_mail_fetches": 165,
+      "dav_operations": 919,
+      "storage_outages_recovered": 0,
+      "mailbox_races": 20,
+      "hard_restarts": 1,
+      "long_idle_renewals": 1,
+      "restore_drills": 2,
+      "peak_engine_rss_kib": 56736,
+      "peak_engine_fds": 20,
+      "real_25_minute_idle": true,
+      "resource_guard_rss_kib": 524288,
+      "resource_guard_fds": 256,
+      "total_elapsed_seconds": 1845.93,
+      "workload_elapsed_seconds": 1829.745,
+      "restore_drill_details": [
+        {
+          "label": "mid",
+          "seconds": 20.053,
+          "objects_verified": 1044,
+          "all_metadata_fingerprints_equal": true,
+          "restored_tls_imap_smtp_dav_verified": true
+        },
+        {
+          "label": "final",
+          "seconds": 25.898,
+          "objects_verified": 1136,
+          "all_metadata_fingerprints_equal": true,
+          "restored_tls_imap_smtp_dav_verified": true
+        }
+      ],
+      "idle_observation_seconds": [
+        1502.228
+      ],
+      "restart_authenticated_ready_seconds": 0.36,
+      "restart_verification_seconds": 5.792,
+      "loop_elapsed_seconds": 1802.879,
+      "final_inbox_messages_verified": 1081,
+      "final_pilotarchive_messages_verified": 20,
+      "final_exact_sent_copies_verified": 33,
+      "owned_disposable_resources_cleaned": true,
+      "private_report_sha256": "5c0a02a13dffe4f74cadfce990f03e4767d991d3696077f2c91016378bce6e69",
+      "private_log_sha256": "69ba1eb982881a2b056aa8d8276ba906ac26178d38899b1110bf8ddc9801374a"
+    },
+    "s3": {
+      "status": "passed",
+      "native_ui_test": false,
+      "workload": "three shared-mailbox IMAP sessions, SMTP, CalDAV and CardDAV in one engine process",
+      "backend": "s3",
+      "requested_workload_seconds": 1800.0,
+      "interval_seconds": 15.0,
+      "seed_messages": 1000,
+      "attachment_bytes": 2097152,
+      "idle_renew_seconds": 1500.0,
+      "restart_after_seconds": 1650.0,
+      "cycles": 99,
+      "accepted_transactions": 33,
+      "lost_success_replies": 16,
+      "operator_repairs": 16,
+      "operator_repeat_noops": 52,
+      "exact_mail_fetches": 163,
+      "dav_operations": 909,
+      "storage_outages_recovered": 14,
+      "mailbox_races": 19,
+      "hard_restarts": 1,
+      "long_idle_renewals": 1,
+      "restore_drills": 2,
+      "peak_engine_rss_kib": 57296,
+      "peak_engine_fds": 20,
+      "real_25_minute_idle": true,
+      "resource_guard_rss_kib": 524288,
+      "resource_guard_fds": 256,
+      "total_elapsed_seconds": 1861.146,
+      "workload_elapsed_seconds": 1843.644,
+      "restore_drill_details": [
+        {
+          "label": "mid",
+          "seconds": 24.489,
+          "objects_verified": 1044,
+          "all_metadata_fingerprints_equal": true,
+          "restored_tls_imap_smtp_dav_verified": true
+        },
+        {
+          "label": "final",
+          "seconds": 30.373,
+          "objects_verified": 1135,
+          "all_metadata_fingerprints_equal": true,
+          "restored_tls_imap_smtp_dav_verified": true
+        }
+      ],
+      "idle_observation_seconds": [
+        1510.751
+      ],
+      "restart_authenticated_ready_seconds": 0.361,
+      "restart_verification_seconds": 5.956,
+      "loop_elapsed_seconds": 1803.003,
+      "final_inbox_messages_verified": 1081,
+      "final_pilotarchive_messages_verified": 19,
+      "final_exact_sent_copies_verified": 33,
+      "owned_disposable_resources_cleaned": true,
+      "private_report_sha256": "b217012429056a59658a327f16e46cb7b1801e14e096f4ba473dc948f0359717",
+      "private_log_sha256": "3bfdc96244f3551898f2f6f8213b09ddf2e2c4c2feb29c15d51e49d446caf4d3"
+    }
+  },
+  "retained_native_profile_message_identities_unchanged": true,
+  "retained_native_accepted_receipts_unchanged": true,
+  "retained_native_credentials_and_account_file_unchanged": true,
+  "owned_temporary_awake_hold_removed_or_expired": true,
+  "native_ui_tested_this_batch": false,
+  "native_gap": "Native application controls unavailable; current three-client uncertain-reply retry and timeout policies remain unqualified",
+  "pilot_scope": "Local synthetic capture-only operator-observed engineering pilot; no Kurrier, SES, Internet delivery or new-host approval",
+  "excluded_preliminary_runs": [
+    {
+      "backend": "filesystem",
+      "reason": "Operator stopped preliminary harness before final receipt-to-Sent audit; excluded from duration evidence",
+      "cleaned": true,
+      "private_report_sha256": "4292d38b2586efd22e5e9e2ac4527d397e0a683cdd3677dc9f25d923ab60ef0f"
+    },
+    {
+      "backend": "s3",
+      "reason": "Operator stopped preliminary harness before final receipt-to-Sent audit; excluded from duration evidence",
+      "cleaned": true,
+      "private_report_sha256": "81f44c91e6d86a9634e25bc500e91873d6a364eb2b8545d57ac5ca6b720f3ac4"
+    }
+  ]
+}

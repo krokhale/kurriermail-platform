@@ -1,0 +1,46 @@
+[package]
+name = "mail-engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.5"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+imap-codec = "=1.0.0"
+mailparse = "0.16"
+mail-builder = { version = "=2.0.2", default-features = false }
+libc = "0.2"
+rand = "0.8"
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+s3 = { package = "rust-s3", version = "=0.37.2", default-features = false, features = ["sync-rustls-tls"] }
+url = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = "=0.1.19"
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+rustls-pemfile = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+roxmltree = "=0.21.1"
+ical = "=0.11.0"
+rrule = "=0.14.0"
+chrono-tz = "0.10"
+percent-encoding = "2"
+unicode-case-mapping = "=1.0.0"
+unicode-normalization = "0.1"
+
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json", "uuid", "chrono", "migrate", "macros"] }
+jsonwebtoken = { version = "=12.0.0", default-features = false, features = ["rust_crypto"] }
+
+[dev-dependencies]
+tempfile = "3"

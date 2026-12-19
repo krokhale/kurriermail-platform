@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-18",
+  "parentCommit": "6bbbb7ffb800ade155d93eb9b3d8c9ca75424105",
+  "validation": {
+    "postgres_http": {
+      "passed": 42,
+      "seconds": 38.94,
+      "logSha256": "54b46f45611fb19cef73597818b9acb79cd55c97ce7bbbdd35ab8c2f8a21b39a"
+    },
+    "postgres_verified_tls": {
+      "passed": 42,
+      "seconds": 39.466,
+      "logSha256": "af0bec072689e066aa56fc021c991efe7c9b902e15ecdf056bfae3384ed37610"
+    },
+    "explicit_postgres_core_probes": {
+      "passed": 2,
+      "logSha256": "99e151af224dcc909404db87912db1182aa2ae39f3d95a7ab86f77a03456c7c4"
+    }
+  },
+  "rustTestsPassed": 33,
+  "rustPostgresTestsIgnoredInOrdinarySuite": 2,
+  "rustLogSha256": "47db3510bfd6f1beede5ae6bef8a65a23ad7bf1b199243e66299c5b66757145f",
+  "clippyWarningsDenied": true,
+  "clippyLogSha256": "1bb551ff3d24b927cf10edd5dad982b5f8dd6d524e78446521558a099ba470d0",
+  "sourceSha256": {
+    "Cargo.lock": "e2a0b3ab972a80ece5bd7e1415f13b6575f367fd96527042bfd51139dde7616f",
+    "Cargo.toml": "ce29fc5df21c7714bff64a767e96955339c12ba02bde59fe1c5340040192a36d",
+    "apps/engine/Cargo.toml": "78581e3235217fcb65393e90526986d0d0bd5afd0d85cd279844810d107b43c4",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/migrations/0002_hosted_blobs.sql": "b7c25b5b0feee43f0fdaa80953c2a2fe68f3378530bc4ba57889ee4667985e2e",
+    "apps/engine/migrations/0003_mail_mutations.sql": "d8ab990d35b1af9e03ffcaa7968dbbdf8cff31c0ddac4843db32a62bcd5f1ce2",
+    "apps/engine/migrations/0004_hosted_dav.sql": "9da1124b65e25823ef9bf300119c0e283caeeb99984527a4932ba2b29f9d7d02",
+    "apps/engine/migrations/0005_internal_submission.sql": "7f8d76074d7addc52ff80f0bb7ecc727a54ffe9232933a27bca6fb536de745a0",
+    "apps/engine/src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "apps/engine/src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "apps/engine/src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "apps/engine/src/dav_query.rs": "a3a6138b85d50364ac54583244f3feb1f9c8f8dd44968db13586947cf7f84d71",
+    "apps/engine/src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "apps/engine/src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "apps/engine/src/hosted/auth.rs": "e7fed9b38591dedabb67e13be94fce1775f93cef04ad028435e5389fa37b9427",
+    "apps/engine/src/hosted/client_auth.rs": "195d50fad424f2aeb5dd6c1ec708bc4e08a91d9917d89fc88ef15a8b2d715f0c",
+    "apps/engine/src/hosted/compose.rs": "23f0dd2a156333afb540c13d7b1a75743e6ea3555c03c7bba596250c2d1d6f10",
+    "apps/engine/src/hosted/content.rs": "11a8c0fd2c4fe40b96bdc7f20478b21f21b914fd7e0c984ce17b091636501ee0",
+    "apps/engine/src/hosted/dav.rs": "d9bb89da7118c5158fc15bb8d8bf0cf098f4eec94eaf941d49c7885aba7ae113",
+    "apps/engine/src/hosted/dav_content.rs": "d5b174e233d372d5e3443ad72de81af4b4895360cff4a1d3e9fb43ab538a8c37",
+    "apps/engine/src/hosted/error.rs": "d470dbe224a8e9d3bb84f82c62ab057f134efcb5a28f85a677cee3e1d12d6438",
+    "apps/engine/src/hosted/events.rs": "50d26cd761c0c5079871f3c09b9aa9148f3cd9c7fe594c513655fb278cb6f5fb",
+    "apps/engine/src/hosted/http.rs": "560702d6a7a9d806925e00b081aab81c2bdba8e78617a46644b2c82e52e1cc73",
+    "apps/engine/src/hosted/jmap.rs": "c8c1f931b24a78c7ffe042576e3dbd2853e4de5ef817c66ef9f0f62e914bfa1a",
+    "apps/engine/src/hosted/mail.rs": "d5d5f56abc9f9cd98eab09ec1a5cdabf3095334ea475089f8ded30e46f9be8ef",
+    "apps/engine/src/hosted/mod.rs": "9609feeac686831894d1dd2ee941a918c8e23ed510f370986ddc87c5a0db5586",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/mutations.rs": "75138b3d8cd9116efafe4fb26c06c54432259f23c8bcb538bb6fa5f242f6fe41",
+    "apps/engine/src/hosted/runtime.rs": "b391a4447bdea68666a4a56fde2ea6717d286fd492fa7aa404029c02b26ad825",
+    "apps/engine/src/hosted/store.rs": "7a11417fc60d9df8320804e31894f7f768605fb9a613f7a01f53dfa55650767f",
+    "apps/engine/src/hosted/submission.rs": "14ea6c0d1717ff8840c2283f1277bf7790e654dc43c5274c8136664dba477f22",
+    "apps/engine/tests/hosted.py": "4e368ddd97961a05e352349fbcc5aeccf557879fc123bf216fc1f2a4abb6a11f",
+    "apps/engine/tests/hosted_pg.rs": "7e18c8b171c777e1458c944d0ec432f9dbb3b46b47bf16bc363e236b5abb4590",
+    "apps/engine/tests/hosted_submission.py": "4abaeb152f7cc6af0ca0cb37617914c87a0b2e93fce99a01cfdde328b40d6115"
+  },
+  "composeQueueCases": [
+    "authorized Identity/get with projection-independent state",
+    "Unicode immutable draft creation and raw MIME",
+    "draft replacement/state guard/replay/audit rollback",
+    "binary attachment integrity/ownership/text and header limits",
+    "Bcc removal, exact Sent bytes and alias account dedup",
+    "concurrent draft and submission intents create once",
+    "external/foreign workspace and source/envelope sender denial",
+    "queued restart after source deletion and terminal replay",
+    "queued Send-as revocation and peer preservation",
+    "enqueue/delivery audit rollback with unchanged recipient UIDs",
+    "recipient route failure and explicit distinct resend"
+  ],
+  "nativePostgresProtocolsTested": false,
+  "calendarScheduling": false,
+  "davLiveEvents": false,
+  "fullJmapAdvertised": false,
+  "previewInternalSubmission": true,
+  "externalSubmission": false,
+  "providerOrInternetDelivery": false,
+  "disposableTestDatabasesCleaned": true,
+  "uidCapacityRegression": {
+    "batchImportAtomic": true,
+    "movePreservesSourceMembership": true,
+    "draftReplacementPreservesOriginal": true,
+    "queueAndSentRollback": true,
+    "recipientDeliveryRetriesWithoutDuplicates": true
+  },
+  "senderRenameRegression": {
+    "currentAddressBoundToAcceptedEnvelope": true,
+    "renamedAddressRejectsQueuedDelivery": true,
+    "restorationDoesNotReactivateTerminalJob": true,
+    "friendlyDisplayNameChangePreservesDelivery": true
+  }
+}

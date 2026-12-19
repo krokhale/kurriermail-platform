@@ -1,0 +1,2 @@
+# Keep native iCalendar wire fixtures byte-exact, including required CRLF.
+tests/fixtures/dav/*.ics -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
