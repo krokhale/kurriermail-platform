@@ -8,16 +8,16 @@
   "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7859105313",
   "scope": "Read-only canonical root and MIME-node header projections; no schema, cache rewrite, payload publication, grants or sending changes.",
   "validation": {
-    "rustPassed": 63,
-    "rustSeconds": 2.25,
+    "rustPassed": 64,
+    "rustSeconds": 2.16,
     "ordinaryLibraryIgnored": {
       "providerPostgres": 4,
       "copyPostgres": 5
     },
-    "httpPassed": 95,
-    "httpSeconds": 83.995,
-    "verifiedTlsPassed": 95,
-    "verifiedTlsSeconds": 87.953,
+    "httpPassed": 96,
+    "httpSeconds": 84.012,
+    "verifiedTlsPassed": 96,
+    "verifiedTlsSeconds": 89.232,
     "extendedHostedPostgresPassed": 1,
     "extendedHostedPostgresSeconds": 0.84,
     "clippyAllTargetsWarningsDenied": true,
@@ -39,17 +39,18 @@
     "Obsolete MessageId nested comments/folding around words, dots and @; preserve quoted/literal data and reject separate atom concatenation",
     "Resent-Reply-To Raw/address forms allowed; Text/Date/MessageIds/URLs reject even absent before I/O",
     "RFC2231 optional language suffix separated from known charset in Text/address/group projections; B/Q encoding, unknown charset and invalid suffix cases",
-    "Q encoded words beginning with an escape decode correctly in Text, addresses and groups, with/without optional language; shared terminator framing respects75-byte bound"
+    "Q encoded words beginning with an escape decode correctly in Text, addresses and groups, with/without optional language; shared terminator framing respects75-byte bound",
+    "Group-to-mailbox delimiter and post-group CFWS do not become mailbox data; quoted local-part and domain-literal comma/semicolon bytes remain intact"
   ],
   "sourceSha256": {
-    "apps/engine/src/hosted/header_projection.rs": "5991ba7856f935d375e22aa0f880ff25b239ad2ec72906fdd144db86417305cc",
+    "apps/engine/src/hosted/header_projection.rs": "58daa15a81c1ff65091c005d944577784a23e698c5e6ed3f7251ab447ad30809",
     "apps/engine/src/hosted/header_get.rs": "68181cfd088bc09273dfc9c4d9ea31b856c722f7a6a4db29384859b7f427d04f",
     "apps/engine/src/hosted/mail.rs": "83c4f05e40d7f0a20fc95008124e03cb239a683fbf91e0f0c7b43d2c3035d642",
     "apps/engine/src/hosted/email_parse.rs": "5ea86a60b3f80776fe4c6114adc32d9421d4e2d20475f37d26bf9b1e7574694d",
     "apps/engine/src/hosted/mime_parts.rs": "55b9b6e7b23df84b2c79782294e1e52f3ae8d463c71770c65fd825af1c631b2d",
     "apps/engine/src/hosted/jmap.rs": "c80297012f6791f88acceb709e2de4e9d4f5a9b845d0ea8789252c69225a5ba3",
     "apps/engine/src/hosted/mod.rs": "be1af9bce42c0a093df6bb6c1a24c5014e50ced5f5d7b1549e6d3f2f7725bb07",
-    "apps/engine/tests/hosted_headers.py": "8e1a1cc761f7798163a231cf90d6a2a868f5ca12a633e4c7e718425a9519a51a",
+    "apps/engine/tests/hosted_headers.py": "56c4b887df8b9ce7e4fe5956acb2ef65020bd124d06f946739da30e969f58617",
     "apps/engine/tests/hosted.py": "4a3de293f039fedeb0985dfaadb471b76682e35075e1284dbd93e654f59626d9",
     "apps/engine/tests/hosted_mime.py": "96bf8173ff65a7ebb8e96d30611db8c6ebb9cdbedc757b4808896fcdc2f5cb42",
     "apps/engine/tests/hosted_pg.rs": "362793cb3f80a1ca477d7553b050b3486f38eb4a240008ea1c65b1de8d3b221d"
@@ -75,7 +76,13 @@
     "header-q-framing-clippy.log": "9ca950cfa411fcb9d79caa72a472981a32e538fe95e09dceeb4ae37dc3b702bb",
     "header-q-framing-build.log": "59ddeffbba4a3294c7d869b0b7a32f6702a21f72b9f8cd0d5a0c4a8c34ba60df",
     "header-q-framing-http.log": "5ae0db9790aa7dbbf27887aa77d349e83177486086950f53c84df5479e0ee92c",
-    "header-q-framing-tls.log": "ac8b5c4d67a988aa26be64fe183b1470e8ddb9c6bda94c33609da45e6b039d38"
+    "header-q-framing-tls.log": "ac8b5c4d67a988aa26be64fe183b1470e8ddb9c6bda94c33609da45e6b039d38",
+    "header-group-before-fix.log": "b40060865ee61570f44f0f9d14d1b209fb3a7ad172fcc204ee46fc055b0c326e",
+    "header-group-rust.log": "5862ddb1254ce8a0d69165e26720ae085eaa787f4538b73921db3e0e2563e949",
+    "header-group-clippy.log": "f04fe01e2ea6aa75e0941b0aebb96bb29660603251b89c79325d93caa0986385",
+    "header-group-build.log": "c936088d7b36e3bc023cf0339434f11638dce7ed4452b3ab8eda27158fd5a511",
+    "header-group-http.log": "571928c75c8aed4d5de0163517491790bb67e3e7d2a038dc910c9347560606a7",
+    "header-group-tls.log": "3408841758f6a4a36d1794593761d956bd7ad6fcd68b38bdd33f77eaa0bc6bd9"
   },
   "failuresAndCorrections": [
     "An initial duplicate dependency declaration was removed; the existing locked Unicode normalization dependency is reused with no Cargo change.",
@@ -85,11 +92,12 @@
     "Independent review found valid obsolete MessageId CFWS was rejected and Resent-Reply-To incorrectly treated as unrestricted. Retained pre-fix regression reproduces; bounded lexical CFWS removal and defined-field validation corrected with unit and Get/Parse/MIME validation journeys.",
     "During the focused correction, compilation found a missing argument at the unchanged Date helper call; corrected. Clippy requested a char-array pattern; corrected before final passing checks.",
     "Independent review additionally found RFC2231 language-tagged encoded words looked up the language as part of the charset. Corrected only the charset/language boundary and covered Text/address/Get/Parse with unchanged raw bytes. Intermediate93-case HTTP/TLS runs passed before this final correction; final94-case runs include it.",
-    "Actual SDK/S3 at60bf and independent no-language/language probe found initial Q payload escape mistaken for closing token. Shared bounded terminator search now begins after both charset/encoding separators. Own pre-fix regression retained; Text/address/group and Get/Parse/raw-byte regressions added."
+    "Actual SDK/S3 at60bf and independent no-language/language probe found initial Q payload escape mistaken for closing token. Shared bounded terminator search now begins after both charset/encoding separators. Own pre-fix regression retained; Text/address/group and Get/Parse/raw-byte regressions added.",
+    "Second actual SDK/S3 at744 exposed the established address parser treating the delimiter following a group as part of the next bare mailbox. A lexical post-group delimiter/CFWS adapter corrects the input boundary without trimming parsed addresses. Plain/encoded/multiple/empty groups, nested CFWS and quoted/domain-literal punctuation are covered; original failure retained."
   ],
   "qualification": {
-    "independentEngineReview": "60bf first-three correction passed; focused Q framing correction recheck pending",
-    "actualSdkS3": "first60bf attempt found Q framing bug; correction qualification pending",
+    "independentEngineReview": "744 framing correction passed; focused group-boundary correction review pending",
+    "actualSdkS3": "first60bf framing failure and second744 group boundary failure retained; corrected rerun pending",
     "activeFixtureChanged": true,
     "newSesSends": 0,
     "uiChanged": false
@@ -115,7 +123,7 @@
     "findings": "Three confirmed compatibility findings: obsolete MessageId CFWS, defined Resent-Reply-To forms and RFC2231 language suffix. Corrected with focused unit and HTTP regressions; independent correction recheck pending.",
     "additionalReview": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421196762"
   },
-  "evidenceReuse": "The unchanged grant/source/cancellation kernel uses the passing author extendedPG0.84s and independent2PG4.51s at9bf. Codec corrections are independently reviewed per revision; final Rust63 and completeHTTP/TLS95 rerun. Final Q framing recheck and actual SDK/S3 rerun remain pending.",
+  "evidenceReuse": "The unchanged grant/source/cancellation kernel uses author extendedPG0.84s and independent2PG4.51s at9bf. Pure codec corrections are reviewed per revision; final Rust64 and completeHTTP/TLS96 rerun. Final group-boundary recheck and actual SDK/S3 rerun remain pending.",
   "independentCorrectionReview": {
     "sourceCommit": "60bf90ab850bafadb6cd4549a8a9bc8194927454",
     "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421234578",
@@ -138,5 +146,27 @@
     "finding": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421253978",
     "newSesSends": 0,
     "attribution": "Engine lead checked complete-table upgrade receipt; application lead ran actual SDK/S3 and independent minimal probe."
+  },
+  "independentFramingReview": {
+    "sourceCommit": "744fae636ab3d9517d12ccca50d717727b57ee58",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421280457",
+    "rustPassed": 63,
+    "rustSeconds": 2.19,
+    "headerHttpPassed": 10,
+    "headerHttpSeconds": 4.502,
+    "originalQProbeSeconds": 2.894,
+    "ordinaryLanguageProbeSeconds": 0.767,
+    "attribution": "Application-lead independent source/build and original unchanged probes; baseline fullHTTP/PG reused for unchanged paths."
+  },
+  "secondRuntimeQualification": {
+    "sourceCommit": "744fae636ab3d9517d12ccca50d717727b57ee58",
+    "upgradePreexistingMetadataAndMigrationRowsEqual": true,
+    "preservedTables": 32,
+    "actualSdkS3Passed": false,
+    "actualSdkS3Seconds": 1.539,
+    "failure": "A valid mailbox following an address group included its delimiter comma. Run passed the corrected encoded-name case, then failed before Email/import. New synthetic tenant deactivated.",
+    "finding": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421302576",
+    "newSesSends": 0,
+    "attribution": "Engine lead checked the second complete-table upgrade receipt; application lead ran unchanged actual SDK/S3 and independent plain-group probe."
   }
 }
