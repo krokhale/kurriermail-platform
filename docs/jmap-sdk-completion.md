@@ -93,5 +93,15 @@ identity and origin-bound derived parts. Independent engine review and the actua
 SDK/S3 journey cover privacy, current access, exact downloads and no mailbox-state
 changes from parsing. The hosted parser also accepts large opaque encoded EML
 attachments consistently through import, ordinary reads and canonical part
-downloads. Existing native recursive guard semantics remain unchanged. Dynamic
-header forms and the remaining full standard Mail gates stay in the engine matrix.
+downloads. Existing native recursive guard semantics remain unchanged.
+
+The [canonical header checkpoint](evidence/header-integration.json) implements
+seven parsed forms and ordered Raw fields across Get, Parse and each MIME node.
+The server SDK exposes explicit tagged root projections, preserving exact keys,
+last/all/null semantics and leap dates without a TypeScript decoder or fake Email.
+Independent review and real SDK/S3 qualification caught and fixed valid Message-ID
+CFWS, known resent-field validation, MIME language tags, leading Q escapes and
+group boundaries; the original failures remain attributed. Current source access,
+unchanged cache/state/bytes and all seven prior SES outcomes are verified with no
+new sends. Convenience-cache version/rebuild/query/state semantics, full bodies,
+MIME creation/search and the remaining standard Mail gates stay in the matrix.

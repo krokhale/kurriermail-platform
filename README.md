@@ -30,7 +30,9 @@ addresses. MIME/attachment reads and the server SDK's cross-account copy have
 separate [MIME](docs/evidence/mime-integration.json) and
 [copy](docs/evidence/copy-integration.json) evidence. Read-only nested-message
 [parsing](docs/evidence/parse-integration.json) retains private source access without
-creating mailbox records. General domain onboarding,
+creating mailbox records. Explicit canonical
+[headers](docs/evidence/header-integration.json) are qualified through the server SDK
+without changing stored mail or the legacy summary cache. General domain onboarding,
 production billing, full standard JMAP and hosted native-client PostgreSQL parity
 remain unfinished; the bounded dev integration does not qualify production hosting.
 Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit

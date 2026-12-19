@@ -236,9 +236,9 @@ No parsing UI or complete standard Mail capability is claimed.
 
 `mail.getMessageHeaders` and `mail.parseMessageHeaders` follow the agreed
 [header projection contract](../../docs/engine/header-projections-contract.md).
-The SDK facade is implemented; actual engine/S3 qualification is pending the
-matching checked engine checkpoint. Both helpers require discovered
-`headerProjections` support or standard Mail and request only explicit root fields.
+The SDK facade and matching engine pass actual SDK/S3 qualification, recorded in
+the [revisioned evidence](../../docs/evidence/header-integration.json). Both helpers
+require discovered `headerProjections` support or standard Mail and request only explicit root fields.
 They do not request MIME bodies or turn a header projection into a full Email DTO.
 
 Selectors take `{name, form?, all?}` with Raw as the default form. The other forms
@@ -264,3 +264,9 @@ Use `mail.call` for dynamic selectors in MIME `bodyProperties` or native protoco
 projections. The ordinary summary and convenience-field DTOs remain unchanged;
 their derived cache is not claimed equivalent to canonical last-occurrence header
 projections. No new UI, send, cache backfill or full standard Mail claim is included.
+
+`pnpm test:headers` uses the configured private test environment and a fresh
+synthetic tenant. It imports/reads/deletes only test messages and never submits
+mail. The evidence retains the initially failing leap-date, encoded-word and group
+cases, their focused corrections, and all seven earlier SES hashes/outcomes with
+zero new sends.

@@ -77,6 +77,15 @@ never creates an Email to display one. Derived downloads retain the original
 source's current Read/ownership/expiry checks. The [parsing evidence](evidence/parse-integration.json)
 qualifies nested bytes and state preservation without a new payload store or UI.
 
+Canonical header reads use explicit root or MIME-node projections, with typed
+SDK helpers for ordered raw fields and seven parsed forms. The
+[header evidence](evidence/header-integration.json) covers real SDK/S3 behavior,
+source permissions, unchanged summaries/bytes/state and prior SES preservation.
+Header-only Get can recover fields without decoding a malformed body; Parse
+retains its strict interpretation policy. The legacy derived convenience cache
+is deliberately separate from canonical last-occurrence/NFC forms; versioned
+rebuild, query/state reconciliation and body-cache capacity policy remain open.
+
 Mailbox lists and conversation navigation request explicit metadata summaries,
 keeping object reads out of those batches. Selected MIME structure and leaf
 attachments are derived from canonical bytes on demand, including older messages;
