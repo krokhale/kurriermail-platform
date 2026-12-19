@@ -151,6 +151,8 @@ test("real SDK copy preserves S3 bytes, replay and independent cleanup outcomes"
     assert.notEqual(first.id, original.id);
     assert.notEqual(first.id, second.id);
     assert.notEqual(first.blobId, original.blobId);
+    assert.notEqual(first.threadId, original.threadId);
+    assert.equal(first.threadId, second.threadId);
     assert.equal(result.copy.notCreated?.missing?.type, "notFound");
     assert.equal(result.copy.notCreated?.badFolder?.type, "invalidProperties");
     assert.equal(await count(), 2);
