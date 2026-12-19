@@ -220,7 +220,7 @@ impl Kernel {
         Ok(thread)
     }
 
-    pub(super) async fn thread_get(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
+    pub(super) async fn thread_get(&self, actor: &Actor, mut args: Value) -> ApiResult<Value> {
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         struct Get {
@@ -228,7 +228,7 @@ impl Kernel {
             ids: Option<Vec<String>>,
             properties: Option<Vec<String>>,
         }
-        super::get::validate(&args, &[])?;
+        super::get::validate(&mut args, &[])?;
         let args: Get = models::input(&args)?;
         if args
             .properties

@@ -131,7 +131,7 @@ fn job(row: &PgRow) -> Value {
     json!({"id":row.get::<Uuid,_>("id"),"emailId":row.get::<Uuid,_>("email_id"),"threadId":row.get::<Uuid,_>("thread_id"),"identityId":row.get::<Uuid,_>("identity_id"),"envelope":row.get::<Value,_>("envelope"),"sendAt":row.get::<chrono::DateTime<chrono::Utc>,_>("created_at").to_rfc3339_opts(chrono::SecondsFormat::Secs,true),"undoStatus":if status=="queued"{"pending"}else{"final"},"deliveryStatus":null,"dsnBlobIds":[],"mdnBlobIds":[],"kurrierDelivery":super::provider::delivery(row)})
 }
 impl Kernel {
-    pub(super) async fn submission_get(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
+    pub(super) async fn submission_get(&self, actor: &Actor, mut args: Value) -> ApiResult<Value> {
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         struct Get {
@@ -139,7 +139,7 @@ impl Kernel {
             ids: Option<Vec<String>>,
             properties: Option<Vec<String>>,
         }
-        super::get::validate(&args, &[])?;
+        super::get::validate(&mut args, &[])?;
         let args: Get = models::input(&args)?;
         let fields = [
             "id",

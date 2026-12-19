@@ -206,9 +206,9 @@ impl Kernel {
         let rows=sqlx::query("SELECT f.id,f.name,f.role,f.parent_id,count(e.id) AS total,count(e.id) FILTER(WHERE NOT e.keywords ? '$seen') AS unread,count(DISTINCT e.thread_id) AS threads,count(DISTINCT e.thread_id) FILTER(WHERE NOT e.keywords ? '$seen') AS unread_threads FROM engine_folders f LEFT JOIN engine_memberships m ON m.folder_id=f.id LEFT JOIN engine_emails e ON e.id=m.email_id WHERE f.account_id=$1 AND f.id=ANY($2) GROUP BY f.id ORDER BY f.id").bind(account).bind(ids).fetch_all(&mut **tx).await?;
         Ok(rows.into_iter().map(|r|{let role:Option<String>=r.get("role");json!({"id":r.get::<Uuid,_>("id"),"name":r.get::<String,_>("name"),"role":role,"parentId":r.get::<Option<Uuid>,_>("parent_id"),"sortOrder":0,"totalEmails":r.get::<i64,_>("total"),"unreadEmails":r.get::<i64,_>("unread"),"totalThreads":r.get::<i64,_>("threads"),"unreadThreads":r.get::<i64,_>("unread_threads"),"isSubscribed":true,"myRights":{"mayReadItems":true,"mayAddItems":modify,"mayRemoveItems":modify,"maySetSeen":modify,"maySetKeywords":modify,"mayCreateChild":modify,"mayRename":modify && role.is_none(),"mayDelete":modify && role.is_none(),"maySubmit":send}})}).collect())
     }
-    pub async fn mail_get(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
+    pub async fn mail_get(&self, actor: &Actor, kind: &str, mut args: Value) -> ApiResult<Value> {
         super::get::validate(
-            &args,
+            &mut args,
             if kind == "Email" {
                 super::get::EMAIL_ARGUMENTS
             } else {

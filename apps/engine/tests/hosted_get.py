@@ -1,5 +1,6 @@
 """Existing Get contracts in the disposable hosted fixture; no external sends."""
 import uuid
+import json
 
 
 class GetCases:
@@ -129,3 +130,39 @@ class GetCases:
             else:
                 self.get_error(f['tokens'][0], 'EmailSubmission/get', args, 'requestTooLarge')
                 self.assertEqual(self.jmap(f['tokens'][0], 'EmailSubmission/get', {**args, 'ids': [job]})[1]['list'], [{'id': job}])
+
+    def test_107_get_body_limit_accepts_integral_json_number_spellings_only(self):
+        f = self.compose_fixture()
+        token, account = f['tokens'][0], f['sender']['id']
+        message = self.cache_import(f, 'Subject: Number forms\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAéB'.encode())
+        large = self.cache_import(f, b'Subject: Number preview limit\r\n\r\n' + b'B' * 70000)
+        before = self.jmap(token, 'Email/get', {'accountId': account, 'ids': [], 'properties': []})[1]
+        def number(literal, body=False, identity=None):
+            args = {'accountId': account, 'ids': [identity or message['id']] if body else [], 'properties': ['bodyValues'] if body else ['id']}
+            if body:
+                args['fetchTextBodyValues'] = True
+            encoded = json.dumps(args)[:-1] + ',"maxBodyValueBytes":' + literal + '}'
+            raw = ('{"using":["urn:ietf:params:jmap:core","urn:kurriermail:params:jmap:mail-preview"],"methodCalls":[["Email/get",' + encoded + ',"number"]]}').encode()
+            status, result = self.call('POST', '/jmap', raw=raw, token=token)
+            self.assertEqual(status, 200, literal)
+            return result['methodResponses'][0]
+        for literal in ['1', '1.0', '1e0', '100e-2']:
+            result = number(literal)
+            self.assertEqual(result[0], 'Email/get', (literal, result))
+            self.assertEqual(result[1]['list'], [])
+            result = number(literal, True)
+            self.assertEqual(result[0], 'Email/get', (literal, result))
+            self.assertEqual(result[1]['list'][0]['bodyValues']['1']['value'], 'A')
+            self.assertTrue(result[1]['list'][0]['bodyValues']['1']['isTruncated'])
+        for literal in ['0', '0.0', '0e0', '-0.0', '9007199254740991', '9007199254740991.0', '9007199254740991e0']:
+            result = number(literal)
+            self.assertEqual(result[0], 'Email/get', (literal, result))
+            result = number(literal, True, large['id'])
+            self.assertEqual(result[0], 'Email/get', (literal, result))
+            value = result[1]['list'][0]['bodyValues']['1']
+            self.assertEqual(value['value'], 'B' * 65536)
+            self.assertTrue(value['isTruncated'])
+        for literal in ['1.5', '1e-1', '-1', '-1.0', '-1e0', '9007199254740992', '9007199254740992.0', '9007199254740992e0', '"1"', 'true', 'null']:
+            result = number(literal)
+            self.assertEqual(result[:2], ['error', {'type': 'invalidArguments'}], (literal, result))
+        self.assertEqual(self.jmap(token, 'Email/get', {'accountId': account, 'ids': [], 'properties': []})[1], before)

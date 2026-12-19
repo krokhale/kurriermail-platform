@@ -37,7 +37,22 @@ fn strings(value: &Value) -> ApiResult<&[Value]> {
     Ok(items)
 }
 
-pub(super) fn validate(args: &Value, extra: &[&str]) -> ApiResult<()> {
+fn unsigned(value: &Value) -> ApiResult<u64> {
+    const MAX: u64 = 9_007_199_254_740_991;
+    if let Some(number) = value.as_u64() {
+        return (number <= MAX)
+            .then_some(number)
+            .ok_or_else(ApiError::invalid);
+    }
+    // JMAP Int describes a JSON Number's value, not its token spelling.
+    let number = value.as_f64().ok_or_else(ApiError::invalid)?;
+    if !number.is_finite() || number < 0.0 || number > MAX as f64 || number.fract() != 0.0 {
+        return Err(ApiError::invalid());
+    }
+    Ok(number as u64)
+}
+
+pub(super) fn validate(args: &mut Value, extra: &[&str]) -> ApiResult<()> {
     let object = args.as_object().ok_or_else(ApiError::invalid)?;
     if object.keys().any(|key| {
         !["accountId", "ids", "properties"].contains(&key.as_str())
@@ -67,6 +82,7 @@ pub(super) fn validate(args: &Value, extra: &[&str]) -> ApiResult<()> {
     {
         return Err(ApiError::invalid());
     }
+    let mut body_limit = None;
     for key in extra {
         let Some(value) = object.get(*key) else {
             continue;
@@ -78,9 +94,7 @@ pub(super) fn validate(args: &Value, extra: &[&str]) -> ApiResult<()> {
                 }
             }
             "maxBodyValueBytes" => {
-                if value.as_u64().is_none_or(|n| n > 9_007_199_254_740_991) {
-                    return Err(ApiError::invalid());
-                }
+                body_limit = Some(unsigned(value)?);
             }
             _ => {
                 if !value.is_boolean() {
@@ -91,6 +105,11 @@ pub(super) fn validate(args: &Value, extra: &[&str]) -> ApiResult<()> {
     }
     if native(account).is_none() {
         return Err(ApiError::not_found());
+    }
+    // Decode this selected field once, then give GetArgs the canonical integer.
+    // Other Get arguments and Parse/query numeric handling remain unchanged.
+    if let Some(limit) = body_limit {
+        args["maxBodyValueBytes"] = Value::from(limit);
     }
     Ok(())
 }
@@ -133,14 +152,14 @@ mod tests {
         let account = "abcdefff-1234-4567-89ab-123456789abc".to_owned();
         let mut ids = vec![json!("missing"); 101];
         assert_eq!(
-            validate(&json!({"accountId":account,"ids":ids}), &[])
+            validate(&mut json!({"accountId":account,"ids":ids}), &[])
                 .unwrap_err()
                 .code,
             "requestTooLarge"
         );
         ids[100] = json!("bad token");
         assert_eq!(
-            validate(&json!({"accountId":account,"ids":ids}), &[])
+            validate(&mut json!({"accountId":account,"ids":ids}), &[])
                 .unwrap_err()
                 .code,
             "invalidRequest"
@@ -149,7 +168,7 @@ mod tests {
         assert!(native(&account.to_uppercase()).is_none());
         assert!(native(&account.replace('-', "")).is_none());
         assert_eq!(
-            validate(&json!({"accountId":"unknown","ids":[]}), &[])
+            validate(&mut json!({"accountId":"unknown","ids":[]}), &[])
                 .unwrap_err()
                 .code,
             "notFound"
@@ -159,28 +178,38 @@ mod tests {
     fn method_specific_null_defaults_and_body_types_are_distinct() {
         let account = Uuid::new_v4().to_string();
         validate(
-            &json!({"accountId":account,"ids":null,"properties":null}),
+            &mut json!({"accountId":account,"ids":null,"properties":null}),
             &[],
         )
         .unwrap();
         for key in EMAIL_ARGUMENTS {
-            assert!(validate(&json!({"accountId":account, (*key):null}), EMAIL_ARGUMENTS).is_err());
-            assert!(validate(&json!({"accountId":account, (*key):false}), &[]).is_err());
+            assert!(
+                validate(
+                    &mut json!({"accountId":account, (*key):null}),
+                    EMAIL_ARGUMENTS
+                )
+                .is_err()
+            );
+            assert!(validate(&mut json!({"accountId":account, (*key):false}), &[]).is_err());
         }
         validate(
-            &json!({"accountId":account,"maxBodyValueBytes":9_007_199_254_740_991u64}),
+            &mut json!({"accountId":account,"maxBodyValueBytes":9_007_199_254_740_991u64}),
             EMAIL_ARGUMENTS,
         )
         .unwrap();
         assert!(
             validate(
-                &json!({"accountId":account,"maxBodyValueBytes":9_007_199_254_740_992u64}),
+                &mut json!({"accountId":account,"maxBodyValueBytes":9_007_199_254_740_992u64}),
                 EMAIL_ARGUMENTS
             )
             .is_err()
         );
         let ids = vec![json!("missing"); 100];
-        validate(&json!({"accountId":account,"ids":ids,"properties":[]}), &[]).unwrap();
+        validate(
+            &mut json!({"accountId":account,"ids":ids,"properties":[]}),
+            &[],
+        )
+        .unwrap();
     }
     #[test]
     fn results_are_a_first_order_disjoint_partition_of_exact_tokens() {
@@ -191,5 +220,52 @@ mod tests {
             json!([{"id":"b"},{"id":"a"}]).as_array().unwrap().clone()
         );
         assert_eq!(missing, vec![json!("missing")]);
+    }
+
+    #[test]
+    fn integral_number_forms_normalize_before_the_getargs_deserializer() {
+        let account = Uuid::new_v4();
+        for (literal, expected) in [
+            ("1", 1),
+            ("1.0", 1),
+            ("1e0", 1),
+            ("100e-2", 1),
+            ("0.0", 0),
+            ("-0.0", 0),
+            ("65536e0", 65536),
+            ("9007199254740991", 9_007_199_254_740_991),
+        ] {
+            let number: Value = serde_json::from_str(literal).unwrap();
+            let mut args = json!({"accountId":account,"maxBodyValueBytes":number});
+            validate(&mut args, EMAIL_ARGUMENTS).unwrap();
+            assert_eq!(
+                args["maxBodyValueBytes"].as_u64(),
+                Some(expected),
+                "{literal}"
+            );
+            let decoded: super::super::mail::GetArgs = serde_json::from_value(args).unwrap();
+            assert_eq!(decoded.max_body_value_bytes, Some(expected as usize));
+        }
+        // Near2^53 decimal precision is already decided by the existing parser.
+        // The raw HTTP test checks acceptance and the public preview cap instead
+        // of asserting reconstruction of the discarded lexical value here.
+        for literal in [
+            "1.5",
+            "1e-1",
+            "-1.0",
+            "9007199254740992.0",
+            "9007199254740992e0",
+            "\"1\"",
+            "true",
+            "null",
+        ] {
+            let number: Value = serde_json::from_str(literal).unwrap();
+            let mut args = json!({"accountId":account,"maxBodyValueBytes":number});
+            assert_eq!(
+                validate(&mut args, EMAIL_ARGUMENTS).unwrap_err().code,
+                "invalidRequest",
+                "{literal}"
+            );
+        }
     }
 }
