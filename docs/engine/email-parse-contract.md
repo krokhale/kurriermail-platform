@@ -46,6 +46,9 @@ charset handling, LF body values, exact decoded downloads and UTF-8 truncation
 match the MIME preview. The existing64KiB total body-value preview cap applies per
 parsed message. maxBodyValueBytes0 adds no caller limit to that server cap; this
 remains an explicitly bounded preview rather than a full Mail conformance claim.
+maxBodyValueBytes accepts the JMAP UnsignedInt range0..9007199254740991; positive
+values above65536 are valid but cannot increase the server preview cap. Negative,
+fractional, null or out-of-range numbers reject with invalidArguments.
 
 ## Origins and nested part IDs
 
@@ -92,6 +95,8 @@ They resolve the same origin and explicit boundaries, return only the selected
 decoded octets, and preserve existing attachment/no-store/nosniff headers and
 name/type validation. No charset conversion, remote fetch, range or streaming
 support is added.
+Derived-download failures retain the safe download codes notFound, invalidData,
+tooLarge or unavailable (a server-side failure), without parser diagnostics.
 
 ## Authorization, work and failures
 
