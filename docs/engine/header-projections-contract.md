@@ -38,6 +38,8 @@ List-/Resent-/X- prefix as a known field. Raw is valid for every field. Examples
 Date:asText and From:asDate reject; Date:asDate, From:asAddresses,
 From:asGroupedAddresses, References:asMessageIds and List-Unsubscribe:asURLs are
 valid. Custom field names retain the RFC's form flexibility.
+Resent-Reply-To is a defined obsolete RFC5322 field, so it accepts Raw and the
+two address forms, rather than the unrestricted custom-field forms.
 
 Raw preserves bytes following the colon through the value's last nonterminating
 octet, including leading whitespace and folding. Remove the terminating line
@@ -54,7 +56,16 @@ verifying its behavior. Do not implement Unicode normalization or a second MIME
 tree parser. Address/group forms retain UTF-8 names and consecutive ungrouped
 address grouping; message IDs omit CFWS/brackets; Date returns a valid equivalent
 Date value or null; URL forms remove comments/brackets without fetching anything.
+Language-tagged encoded words use the charset portion before the optional
+`*language` suffix, following [RFC2231 section 5](https://www.rfc-editor.org/rfc/rfc2231.html#section-5).
+The language label is metadata and does not become displayed text.
 Concrete edge fixtures will establish helper behavior before claiming support.
+MessageIds also accepts obsolete CFWS around the local-part/domain words, dots
+and `@`, removing that CFWS without joining separate atoms. Quoted-string and
+domain-literal data remain intact. This follows
+[RFC5322 section 4.5.4](https://www.rfc-editor.org/rfc/rfc5322.html#section-4.5.4)
+and [RFC8621 section 4.1.2.5](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.1.2.5);
+the conservative write/threading key parser remains unchanged.
 
 Email/get gains explicit ordered `headers` plus dynamic selectors. Email/parse's
 explicit headers and fixed/default projections retain their current shape, with

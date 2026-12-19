@@ -92,7 +92,6 @@ fn form_allowed(name: &str, form: Form) -> bool {
     ];
     let known = addresses
         .iter()
-        .filter(|&&s| s != "resent-reply-to")
         .chain(ids.iter())
         .chain(date.iter())
         .chain(text.iter())
@@ -265,6 +264,20 @@ fn encoded_word(word: &str) -> Option<String> {
     {
         return None;
     }
+    // RFC2231 extends encoded-word charset with an optional '*language'.
+    // Language metadata does not change decoding or become displayed text.
+    let label = if let Some((charset, language)) = label.split_once('*') {
+        if charset.is_empty()
+            || language.split('-').any(|part| {
+                part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            })
+        {
+            return None;
+        }
+        charset
+    } else {
+        label
+    };
     let bytes = match encoding {
         "b" | "B" => STANDARD.decode(text).ok()?,
         "q" | "Q" => {
@@ -475,8 +488,9 @@ fn addresses(value: &str, grouped: bool) -> Value {
     }
     Value::Array(result)
 }
-/// Remove CFWS comments outside bracketed tokens; URI parentheses are data.
-fn without_comments(value: &str) -> Option<String> {
+/// Obsolete msg-id CFWS may occur inside angle brackets. URI parentheses and
+/// quoted-string/domain-literal parentheses remain data in their own grammars.
+fn without_comments(value: &str, inside_ids: bool) -> Option<String> {
     let mut result = String::new();
     let mut depth = 0;
     let mut escaped = false;
@@ -522,9 +536,9 @@ fn without_comments(value: &str) -> Option<String> {
         } else if !quoted && ch == '>' {
             angle = false;
             result.push(ch);
-        } else if !angle && !quoted && ch == '(' {
+        } else if (!angle || inside_ids) && !quoted && ch == '(' {
             depth = 1;
-        } else if !angle && !quoted && ch == ')' {
+        } else if (!angle || inside_ids) && !quoted && ch == ')' {
             return None;
         } else {
             result.push(ch);
@@ -555,8 +569,8 @@ fn quoted_end(value: &str, end: char) -> Option<usize> {
             escaped = true;
         } else if c == end {
             return Some(at + c.len_utf8());
-        } else if c.is_control()
-            || c.is_ascii_whitespace()
+        } else if (c.is_control() || c.is_ascii_whitespace())
+            && !(end == '"' && matches!(c, ' ' | '\t'))
             || (end == ']' && matches!(c, '[' | ']'))
         {
             return None;
@@ -564,32 +578,52 @@ fn quoted_end(value: &str, end: char) -> Option<usize> {
     }
     None
 }
-fn valid_id(value: &str) -> bool {
-    let at = if value.starts_with('"') {
-        let Some(end) = quoted_end(value, '"') else {
-            return false;
+fn trim_fws(value: &str) -> &str {
+    value.trim_start_matches([' ', '\t', '\r', '\n'])
+}
+/// RFC5322 obs-id-left/right use local-part/domain: CFWS is allowed around
+/// words, dots and '@', but must never join two otherwise separate atoms.
+fn id_words(mut rest: &str, quoted: bool) -> Option<(String, &str)> {
+    let mut result = String::new();
+    loop {
+        rest = trim_fws(rest);
+        let end = if quoted && rest.starts_with('"') {
+            quoted_end(rest, '"')?
+        } else {
+            let end = rest
+                .find(['.', '@', ' ', '\t', '\r', '\n'])
+                .unwrap_or(rest.len());
+            if !id_atom(&rest[..end]) {
+                return None;
+            }
+            end
         };
-        end
-    } else {
-        let Some(at) = value.find('@') else {
-            return false;
-        };
-        if !id_atom(&value[..at]) {
-            return false;
+        result.push_str(&rest[..end]);
+        rest = trim_fws(&rest[end..]);
+        if let Some(next) = rest.strip_prefix('.') {
+            result.push('.');
+            rest = next;
+        } else {
+            return Some((result, rest));
         }
-        at
-    };
-    let Some(right) = value[at..].strip_prefix('@') else {
-        return false;
-    };
-    if right.starts_with('[') {
-        quoted_end(right, ']') == Some(right.len()) && right.len() > 2
-    } else {
-        id_atom(right)
     }
 }
+fn normalized_id(value: &str) -> Option<String> {
+    let (left, rest) = id_words(value, true)?;
+    let rest = trim_fws(rest.strip_prefix('@')?);
+    let (right, rest) = if rest.starts_with('[') {
+        let end = quoted_end(rest, ']')?;
+        if end <= 2 {
+            return None;
+        }
+        (rest[..end].to_string(), &rest[end..])
+    } else {
+        id_words(rest, false)?
+    };
+    trim_fws(rest).is_empty().then(|| format!("{left}@{right}"))
+}
 fn message_ids(value: &str) -> Value {
-    let Some(clean) = without_comments(value) else {
+    let Some(clean) = without_comments(&unfold(value), true) else {
         return Value::Null;
     };
     // mailparse::msgidparse stops at any '>', including valid quoted/literal
@@ -627,11 +661,10 @@ fn message_ids(value: &str) -> Value {
             }
         }
         let Some(end) = end else { return Value::Null };
-        let id = &body[..end];
-        if !valid_id(id) {
+        let Some(id) = normalized_id(&body[..end]) else {
             return Value::Null;
-        }
-        ids.push(Value::String(id.to_string()));
+        };
+        ids.push(Value::String(id));
         rest = body[end + 1..].trim_start();
     }
     if ids.is_empty() {
@@ -641,7 +674,7 @@ fn message_ids(value: &str) -> Value {
     }
 }
 fn urls(value: &str) -> Value {
-    let Some(clean) = without_comments(value) else {
+    let Some(clean) = without_comments(value, false) else {
         return Value::Null;
     };
     let mut rest = clean.trim();
@@ -676,7 +709,7 @@ fn format_value(value: &str, form: Form) -> Value {
         Form::GroupedAddresses => addresses(value, true),
         Form::MessageIds => message_ids(value),
         Form::URLs => urls(value),
-        Form::Date => without_comments(&unfold(value))
+        Form::Date => without_comments(&unfold(value), false)
             .and_then(|s| chrono::DateTime::parse_from_rfc2822(s.trim()).ok())
             .filter(|d| (0..=9999).contains(&d.year()))
             .map(|d| json!(d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
@@ -858,5 +891,65 @@ mod tests {
         assert!(
             charge_embedded(&Value::Object(object), &mut work).is_err_and(|e| e.code == "tooLarge")
         );
+    }
+    #[test]
+    fn obsolete_identification_cfws_and_defined_resent_form_rules() {
+        assert_eq!(
+            message_ids("<(comment)one@example.invalid>"),
+            json!(["one@example.invalid"])
+        );
+        assert_eq!(
+            message_ids("<two (comment) @ example.invalid>"),
+            json!(["two@example.invalid"])
+        );
+        assert_eq!(
+            message_ids("<\"a\r\n b\" (c) @ example.invalid>"),
+            json!(["\"a b\"@example.invalid"])
+        );
+        assert_eq!(
+            message_ids("< (outer(nested)) one (c) . two @ example (c) . invalid >"),
+            json!(["one.two@example.invalid"])
+        );
+        assert_eq!(
+            message_ids("< (c) \"a (literal)>b\" . two @ [x(y)>z] (c) >"),
+            json!(["\"a (literal)>b\".two@[x(y)>z]"])
+        );
+        for value in [
+            "<one (c) two@example.invalid>",
+            "<one@example (c) invalid>",
+            "<one(unclosed@example.invalid>",
+        ] {
+            assert!(message_ids(value).is_null(), "{value}");
+        }
+        for form in ["Text", "Date", "MessageIds", "URLs"] {
+            assert!(Selector::parse(&format!("header:Resent-Reply-To:as{form}")).is_err());
+        }
+        for form in ["Raw", "Addresses", "GroupedAddresses"] {
+            assert!(Selector::parse(&format!("header:Resent-Reply-To:as{form}:all")).is_ok());
+        }
+    }
+    #[test]
+    fn encoded_word_language_is_separate_from_charset() {
+        for language in ["fr", "FR", "en-US", "zh-Hant"] {
+            let word = format!("=?utf-8*{language}?Q?caf=C3=A9?=");
+            assert_eq!(text(&word), "café");
+            assert_eq!(
+                addresses(&format!("{word} <one@example.invalid>"), false)[0]["name"],
+                "café"
+            );
+        }
+        assert_eq!(text("=?utf-8*fr?B?Y2Fmw6k=?="), "café");
+        assert_eq!(text("=?unknown*fr?Q?value?="), "\u{fffd}");
+        assert_eq!(
+            text("\"=?utf-8*fr?Q?literal?=\""),
+            "\"=?utf-8*fr?Q?literal?=\""
+        );
+        for value in [
+            "=?utf-8*?Q?value?=",
+            "=?utf-8*fr*en?Q?value?=",
+            "=?utf-8*fr--CA?Q?value?=",
+        ] {
+            assert_eq!(text(value), value);
+        }
     }
 }
