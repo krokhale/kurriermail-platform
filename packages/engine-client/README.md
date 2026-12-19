@@ -249,6 +249,8 @@ validated value. All-occurrence array forms stay nested; null failures remain in
 place. Exact repeated keys produce one DTO field in first-request order, while
 case variants remain distinct. Duplicate selector inputs still count toward the
 100-property wire limit, including the required id/blobId and optional headers.
+The SDK's existing 4MiB JSON response limit still applies; chunk large projections
+instead of treating the engine's 64MiB work budget as an SDK response allowance.
 
 `{includeRaw:true}` opts into ordered root `headers`. Get results retain account,
 state, id and notFound; parse results retain the complete source-bound partition
