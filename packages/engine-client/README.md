@@ -304,5 +304,8 @@ refreshes a stale guard automatically. After an uncertain response or stateMisma
 reconcile Mailbox/changes or fetch the current tree before deciding the next intent.
 Raw `mail.call` retains general protocol/reference access. Subscription/order/role
 writes, recursive message removal and complete Mailbox conformance are not claimed.
-Unit checks and assigned review precede the separate no-send actual SDK journey;
-that qualification remains pending until the body-cache integration is complete.
+All 55 SDK tests and the assigned independent source review pass. The subsequent
+actual SDK/S3 journey passed in 1.723s after cache integration: hierarchy and
+partial results, stale guards, safe deletion, current permissions, stable message
+IDs and exact bytes. The seven earlier provider proofs remain equal with zero
+sends. See [source-attributed evidence](../../docs/evidence/mailbox-integration.json).

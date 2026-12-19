@@ -115,3 +115,11 @@ SDK/S3 qualification pass; operator compaction touches only the two newly prepar
 synthetic scopes, with all prior provider proofs unchanged and no sends. This is
 a storage policy, not canonical convenience-cache reconstruction or a new Mail
 capability. It adds no product/SDK maintenance endpoint.
+
+The [guarded mailbox SDK](evidence/mailbox-integration.json) adds typed creation,
+rename/reparent and empty-folder deletion over existing Mailbox/set. It preserves
+partial results, requires a frozen state guard and never retries writes. Independent
+source review and the actual shared-account SDK/S3 journey pass, including current
+readonly/revoked access, hierarchy/deletion guards, durable changes and stable raw
+message bytes. Subscription/order/role writes and recursive message deletion remain
+outside this facade; no engine, UI, store or capability was added.
