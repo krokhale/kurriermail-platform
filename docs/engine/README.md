@@ -136,3 +136,8 @@ documents strict arguments and shared budgets; [revisioned evidence](evidence-ma
 records passing author/independent checks, the preserving development restart,
 actual SDK/S3 qualification and unchanged seven-job provider proof. Remaining
 standard capability, external-client, persistence and production gates stay open.
+
+The [mail changes read proposal](mail-changes-contract-proposal.md) audits existing
+Mailbox/Email/Thread journal pagination, cursor validation and SDK delta binding.
+It remains design only pending joint agreement, with no new history/schema/SSE
+scope or service/data change.
