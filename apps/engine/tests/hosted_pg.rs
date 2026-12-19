@@ -650,6 +650,257 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     assert_eq!(kernel.object_slots.available_permits(), 4);
+    // Parse and derived downloads recheck expiry, origin, hash and current grants.
+    for download in [false, true] {
+        for change in ["expiry", "delete", "hash", "grant", "member"] {
+            gate.armed.store(false, Ordering::SeqCst);
+            let item = kernel
+                .upload(
+                    &actor,
+                    account,
+                    b"Subject: Synthetic private parse\r\n\r\nPrivate body".to_vec(),
+                    "message/rfc822",
+                )
+                .await?;
+            let alternative = kernel
+                .upload(
+                    &actor,
+                    account,
+                    b"Subject: Synthetic changed parse\r\n\r\nOther bytes".to_vec(),
+                    "message/rfc822",
+                )
+                .await?;
+            let upload_id =
+                Uuid::parse_str(item["blobId"].as_str().unwrap().strip_prefix("u_").unwrap())?;
+            let alternate_id = Uuid::parse_str(
+                alternative["blobId"]
+                    .as_str()
+                    .unwrap()
+                    .strip_prefix("u_")
+                    .unwrap(),
+            )?;
+            while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+                .await
+                .is_ok()
+            {}
+            *gate.released.lock().unwrap() = false;
+            let release = Release(gate.clone());
+            gate.armed.store(true, Ordering::SeqCst);
+            let (owned, owner, input) = (kernel.clone(), actor.clone(), item["blobId"].clone());
+            let task = tokio::spawn(async move {
+                if download {
+                    owned
+                        .download(&owner, account, &format!("d1_u_{upload_id}_1"))
+                        .await
+                        .map(|_| Value::Null)
+                } else {
+                    owned
+                        .email_parse(
+                            &owner,
+                            json!({"accountId":account,"blobIds":[input],"properties":["subject"]}),
+                        )
+                        .await
+                }
+            });
+            tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified())
+                .await?;
+            match change {
+                "expiry" => {
+                    sqlx::query("UPDATE engine_uploads SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1").bind(upload_id).execute(&kernel.pool).await?;
+                }
+                "delete" => {
+                    sqlx::query("DELETE FROM engine_uploads WHERE id=$1")
+                        .bind(upload_id)
+                        .execute(&kernel.pool)
+                        .await?;
+                }
+                "hash" => {
+                    sqlx::query("UPDATE engine_uploads SET blob_hash=u.blob_hash,size=u.size FROM engine_uploads u WHERE engine_uploads.id=$1 AND u.id=$2").bind(upload_id).bind(alternate_id).execute(&kernel.pool).await?;
+                }
+                "grant" => {
+                    put(
+                        &kernel,
+                        &management,
+                        &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                        json!({"read":false,"modify":false,"sendAsAddressIds":[]}),
+                    )
+                    .await?;
+                }
+                "member" => {
+                    put(
+                        &kernel,
+                        &management,
+                        &format!("/v1/tenants/{tenant}/members/{principal}"),
+                        json!({"active":false}),
+                    )
+                    .await?;
+                }
+                _ => unreachable!(),
+            }
+            drop(release);
+            let result = tokio::time::timeout(std::time::Duration::from_secs(5), task).await??;
+            if download || matches!(change, "grant" | "member") {
+                assert!(
+                    result.is_err_and(|e| e.code == "notFound"),
+                    "{change}/download={download}"
+                );
+            } else {
+                let result = result?;
+                assert!(result["parsed"].is_null());
+                assert_eq!(result["notFound"], json!([item["blobId"]]));
+            }
+            if change == "member" {
+                put(
+                    &kernel,
+                    &management,
+                    &format!("/v1/tenants/{tenant}/members/{principal}"),
+                    json!({"active":true}),
+                )
+                .await?;
+            }
+            if matches!(change, "grant" | "member") {
+                put(
+                    &kernel,
+                    &management,
+                    &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                    json!({"read":true,"modify":true,"sendAsAddressIds":[]}),
+                )
+                .await?;
+            }
+        }
+    }
+    // Identical source bytes share I/O, never uploader lifetime or origin checks.
+    gate.armed.store(false, Ordering::SeqCst);
+    let item = kernel
+        .upload(
+            &actor,
+            account,
+            b"Subject: Synthetic shared parse\r\n\r\nShared body".to_vec(),
+            "message/rfc822",
+        )
+        .await?;
+    let imported=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"parse":{"blobId":item["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await?;
+    let original = imported["created"]["parse"]["blobId"].clone();
+    let state = kernel
+        .mail_get(&actor, "Email", json!({"accountId":account,"ids":[]}))
+        .await?["state"]
+        .clone();
+    let upload_id = Uuid::parse_str(item["blobId"].as_str().unwrap().strip_prefix("u_").unwrap())?;
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let (owned, owner, uploaded, mail) = (
+        kernel.clone(),
+        actor.clone(),
+        item["blobId"].clone(),
+        original.clone(),
+    );
+    let task = tokio::spawn(async move {
+        owned
+            .email_parse(
+                &owner,
+                json!({"accountId":account,"blobIds":[uploaded,mail],"properties":["subject"]}),
+            )
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    sqlx::query(
+        "UPDATE engine_uploads SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    )
+    .bind(upload_id)
+    .execute(&kernel.pool)
+    .await?;
+    drop(release);
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), task).await???;
+    assert_eq!(result["notFound"], json!([item["blobId"]]));
+    assert!(result["parsed"].get(original.as_str().unwrap()).is_some());
+    assert_eq!(
+        kernel
+            .mail_get(&actor, "Email", json!({"accountId":account,"ids":[]}))
+            .await?["state"],
+        state
+    );
+    for download in [false, true] {
+        while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+            .await
+            .is_ok()
+        {}
+        *gate.released.lock().unwrap() = false;
+        let release = Release(gate.clone());
+        let (owned, owner, mail) = (kernel.clone(), actor.clone(), original.clone());
+        let task = tokio::spawn(async move {
+            if download {
+                owned
+                    .download(
+                        &owner,
+                        account,
+                        &format!(
+                            "d1_e_{}_1_m_1",
+                            mail.as_str().unwrap().strip_prefix("e_").unwrap()
+                        ),
+                    )
+                    .await
+                    .map(|_| Value::Null)
+            } else {
+                owned
+                    .email_parse(&owner, json!({"accountId":account,"blobIds":[mail]}))
+                    .await
+            }
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        assert_eq!(kernel.object_slots.available_permits(), 3);
+        drop(release);
+        for _ in 0..100 {
+            if kernel.object_slots.available_permits() == 4 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert_eq!(kernel.object_slots.available_permits(), 4);
+    }
+    // A deleted Email invalidates both raw interpretation and nested handles.
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let release = Release(gate.clone());
+    let (owned, owner, mail) = (kernel.clone(), actor.clone(), original.clone());
+    let parsing = tokio::spawn(async move {
+        owned
+            .email_parse(&owner, json!({"accountId":account,"blobIds":[mail]}))
+            .await
+    });
+    let (owned, owner, mail) = (kernel.clone(), actor.clone(), original.clone());
+    let downloading = tokio::spawn(async move {
+        owned
+            .download(
+                &owner,
+                account,
+                &format!(
+                    "d1_e_{}_1_m_1",
+                    mail.as_str().unwrap().strip_prefix("e_").unwrap()
+                ),
+            )
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    kernel.email_set(&actor,json!({"accountId":account,"destroy":[original.as_str().unwrap().strip_prefix("e_").unwrap()]})).await?;
+    drop(release);
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), parsing).await???;
+    assert!(result["parsed"].is_null());
+    assert_eq!(result["notFound"], json!([original]));
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_secs(5), downloading)
+            .await??
+            .is_err_and(|e| e.code == "notFound")
+    );
     kernel.pool.close().await;
     Ok(())
 }

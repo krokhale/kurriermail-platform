@@ -46,7 +46,7 @@ fn invalid_email() -> ApiError {
     }
 }
 fn header_addresses(raw: &[u8], sender: &str) -> ApiResult<Vec<String>> {
-    let mail = crate::mime::parse(raw).map_err(|_| invalid_email())?;
+    let mail = crate::mime::parse_multipart_tree(raw).map_err(|_| invalid_email())?;
     if mail.headers.get_all_values("From").len() != 1
         || mail.headers.get_all_values("Date").len() != 1
         || mail.headers.get_all_values("Message-ID").len() != 1

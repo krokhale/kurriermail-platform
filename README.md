@@ -28,7 +28,9 @@ The mail API is explicitly a capability-discovered preview. The
 sending/receiving and private S3 storage qualified with synthetic development
 addresses. MIME/attachment reads and the server SDK's cross-account copy have
 separate [MIME](docs/evidence/mime-integration.json) and
-[copy](docs/evidence/copy-integration.json) evidence. General domain onboarding,
+[copy](docs/evidence/copy-integration.json) evidence. Read-only nested-message
+[parsing](docs/evidence/parse-integration.json) retains private source access without
+creating mailbox records. General domain onboarding,
 production billing, full standard JMAP and hosted native-client PostgreSQL parity
 remain unfinished; the bounded dev integration does not qualify production hosting.
 Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit

@@ -71,6 +71,12 @@ and threading are account-local, and current engine grants apply on replay. The
 [isolated copy evidence](evidence/copy-integration.json) includes actual S3 reads,
 partial outcomes, replay and cleanup denials. There is no copy/move UI in this slice.
 
+Read-only `Email/parse` interprets raw message blobs, uploader-private temporary
+blobs and explicit nested attachments. Its SDK type has null mailbox identity and
+never creates an Email to display one. Derived downloads retain the original
+source's current Read/ownership/expiry checks. The [parsing evidence](evidence/parse-integration.json)
+qualifies nested bytes and state preservation without a new payload store or UI.
+
 Mailbox lists and conversation navigation request explicit metadata summaries,
 keeping object reads out of those batches. Selected MIME structure and leaf
 attachments are derived from canonical bytes on demand, including older messages;

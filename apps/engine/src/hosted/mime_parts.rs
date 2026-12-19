@@ -1,8 +1,22 @@
 //! Bounded, derived MIME views. Canonical bytes and permissions remain in Kernel.
+use super::blob_route::Route;
 use super::error::{ApiError, ApiResult};
 use mailparse::{MailHeaderMap, ParsedMail};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
+pub(super) fn parse_error(error: anyhow::Error) -> ApiError {
+    if error.is::<crate::mime::WorkLimit>() {
+        ApiError {
+            status: 413,
+            code: "tooLarge",
+        }
+    } else {
+        invalid()
+    }
+}
+fn charge(budget: &mut crate::mime::WorkBudget, bytes: usize) -> ApiResult<()> {
+    budget.charge(bytes).map_err(parse_error)
+}
 pub(super) const DEFAULT_FIELDS: &[&str] = &[
     "partId",
     "blobId",
@@ -185,8 +199,7 @@ fn decoded(part: &ParsedMail<'_>) -> ApiResult<Vec<u8>> {
     }
     Ok(bytes)
 }
-fn text_value(part: &ParsedMail<'_>) -> ApiResult<(String, bool)> {
-    let bytes = decoded(part)?;
+fn text_decoded(part: &ParsedMail<'_>, bytes: &[u8]) -> (String, bool) {
     let (_, known_cte) = transfer(part);
     let label = part
         .ctype
@@ -200,18 +213,40 @@ fn text_value(part: &ParsedMail<'_>) -> ApiResult<(String, bool)> {
     );
     match charset::Charset::for_label(label.as_bytes()) {
         Some(charset) => {
-            let (value, _, malformed) = charset.decode(&bytes);
-            Ok((
+            let (value, _, malformed) = charset.decode(bytes);
+            (
                 value.replace("\r\n", "\n"),
                 !known_cte || malformed || (ascii && !bytes.is_ascii()),
-            ))
+            )
         }
-        None => Ok((String::from_utf8_lossy(&bytes).replace("\r\n", "\n"), true)),
+        None => (String::from_utf8_lossy(bytes).replace("\r\n", "\n"), true),
     }
 }
+pub(super) fn preview_budgeted(
+    mail: &ParsedMail<'_>,
+    work: &mut crate::mime::WorkBudget,
+) -> ApiResult<String> {
+    let mut pending = vec![mail];
+    while let Some(part) = pending.pop() {
+        if essence(part).starts_with("multipart/") {
+            pending.extend(part.subparts.iter().rev());
+        } else if matches!(essence(part).as_str(), "text/plain" | "text/html")
+            && part.get_content_disposition().disposition != mailparse::DispositionType::Attachment
+        {
+            charge(work, crate::mime::split(part.raw_bytes).1.len())?;
+            let bytes = decoded(part)?;
+            charge(work, bytes.len())?;
+            let (value, _) = text_decoded(part, &bytes);
+            charge(work, value.len())?;
+            return Ok(value.chars().take(256).collect());
+        }
+    }
+    Ok(String::new())
+}
 
-struct Build {
-    email: Uuid,
+struct Build<'a> {
+    source: &'a Route,
+    work: Option<&'a mut crate::mime::WorkBudget>,
     fetch: Fetch,
     remaining: usize,
     text: Vec<Value>,
@@ -219,7 +254,17 @@ struct Build {
     attachments: Vec<Value>,
     values: Map<String, Value>,
 }
-impl Build {
+impl Build<'_> {
+    fn decode(&mut self, part: &ParsedMail<'_>) -> ApiResult<Vec<u8>> {
+        if let Some(work) = self.work.as_mut() {
+            charge(work, crate::mime::split(part.raw_bytes).1.len())?;
+        }
+        let bytes = decoded(part)?;
+        if let Some(work) = self.work.as_mut() {
+            charge(work, bytes.len())?;
+        }
+        Ok(bytes)
+    }
     fn node(&mut self, part: &ParsedMail<'_>, path: String) -> ApiResult<Value> {
         let kind = essence(part);
         let multipart = kind.starts_with("multipart/");
@@ -256,8 +301,13 @@ impl Build {
                 .collect::<Vec<_>>()
         });
         let headers=part.headers.iter().map(|h|json!({"name":h.get_key_ref(),"value":String::from_utf8_lossy(h.get_value_raw())})).collect::<Vec<_>>();
-        let size = if multipart { 0 } else { decoded(part)?.len() };
-        let mut node = json!({"partId":if multipart{None}else{Some(&path)},"blobId":if multipart{None}else{Some(blob_id(self.email,&path))},"size":size,"headers":headers,"name":name,"type":kind,"charset":charset,"disposition":disposition,"cid":cid(part),"language":language,"location":part.headers.get_first_value("Content-Location"),"subParts":null});
+        let bytes = if multipart {
+            Vec::new()
+        } else {
+            self.decode(part)?
+        };
+        let size = bytes.len();
+        let mut node = json!({"partId":if multipart{None}else{Some(&path)},"blobId":if multipart{None}else{Some(self.source.descendant(&path)?)},"size":size,"headers":headers,"name":name,"type":kind,"charset":charset,"disposition":disposition,"cid":cid(part),"language":language,"location":part.headers.get_first_value("Content-Location"),"subParts":null});
         if multipart {
             let mut children = Vec::new();
             for (n, child) in part.subparts.iter().enumerate() {
@@ -279,7 +329,10 @@ impl Build {
                     && ((kind == "text/plain" && self.fetch.text)
                         || (kind == "text/html" && self.fetch.html));
             if selected {
-                let (mut value, bad) = text_value(part)?;
+                let (mut value, bad) = text_decoded(part, &bytes);
+                if let Some(work) = self.work.as_mut() {
+                    charge(work, value.len())?;
+                }
                 let per_part = if self.fetch.max == 0 {
                     65536
                 } else {
@@ -302,9 +355,18 @@ impl Build {
     }
 }
 pub(super) fn inspect(raw: &[u8], email: Uuid, fetch: Fetch) -> ApiResult<View> {
-    let parsed = crate::mime::parse(raw).map_err(|_| invalid())?;
+    let parsed = crate::mime::parse_multipart_tree(raw).map_err(|_| invalid())?;
+    inspect_parsed(&parsed, &Route::email(email), fetch, None)
+}
+pub(super) fn inspect_parsed(
+    parsed: &ParsedMail<'_>,
+    source: &Route,
+    fetch: Fetch,
+    work: Option<&mut crate::mime::WorkBudget>,
+) -> ApiResult<View> {
     let mut build = Build {
-        email,
+        source,
+        work,
         fetch,
         remaining: 65536,
         text: Vec::new(),
@@ -312,7 +374,7 @@ pub(super) fn inspect(raw: &[u8], email: Uuid, fetch: Fetch) -> ApiResult<View> 
         attachments: Vec::new(),
         values: Map::new(),
     };
-    let structure = build.node(&parsed, "1".into())?;
+    let structure = build.node(parsed, "1".into())?;
     Ok(View {
         structure,
         text: build.text,
@@ -322,8 +384,23 @@ pub(super) fn inspect(raw: &[u8], email: Uuid, fetch: Fetch) -> ApiResult<View> 
     })
 }
 pub(super) fn extract(raw: &[u8], path: &str) -> ApiResult<(Vec<u8>, String)> {
-    let parsed = crate::mime::parse(raw).map_err(|_| invalid())?;
-    let mut target = &parsed;
+    let parsed = crate::mime::parse_multipart_tree(raw).map_err(|_| invalid())?;
+    extract_parsed(&parsed, path, None)
+}
+pub(super) fn extract_budgeted(
+    raw: &[u8],
+    path: &str,
+    work: &mut crate::mime::WorkBudget,
+) -> ApiResult<(Vec<u8>, String)> {
+    let parsed = crate::mime::parse_budgeted(raw, work).map_err(parse_error)?;
+    extract_parsed(&parsed, path, Some(work))
+}
+fn extract_parsed(
+    parsed: &ParsedMail<'_>,
+    path: &str,
+    mut work: Option<&mut crate::mime::WorkBudget>,
+) -> ApiResult<(Vec<u8>, String)> {
+    let mut target = parsed;
     let mut segments = path.split('.');
     if segments.next() != Some("1") {
         return Err(ApiError::not_found());
@@ -343,7 +420,14 @@ pub(super) fn extract(raw: &[u8], path: &str) -> ApiResult<(Vec<u8>, String)> {
     if essence(target).starts_with("multipart/") {
         return Err(ApiError::not_found());
     }
-    Ok((decoded(target)?, essence(target)))
+    if let Some(work) = work.as_mut() {
+        charge(work, crate::mime::split(target.raw_bytes).1.len())?;
+    }
+    let bytes = decoded(target)?;
+    if let Some(work) = work.as_mut() {
+        charge(work, bytes.len())?;
+    }
+    Ok((bytes, essence(target)))
 }
 #[cfg(test)]
 mod tests {

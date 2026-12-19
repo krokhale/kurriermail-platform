@@ -1,5 +1,6 @@
 //! Hosted PostgreSQL foundation. Imported SQLite protocols remain a migration baseline.
 pub mod auth;
+mod blob_route;
 pub mod client_auth;
 mod compose;
 pub mod content;
@@ -30,4 +31,5 @@ mod provider_tests;
 
 mod provider_threads;
 
+mod email_parse;
 mod mime_parts;
