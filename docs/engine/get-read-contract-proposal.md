@@ -96,6 +96,16 @@ Email-only body arguments:
 - `fetchTextBodyValues`, `fetchHTMLBodyValues`, `fetchAllBodyValues` are non-null
   booleans, default false. `maxBodyValueBytes` is a non-null UnsignedInt, default0;
   accept the full integer range0..9007199254740991, reject fractions/negative/null.
+- For this Get field only, integer-token values retain the exact existing u64
+  path. Decimal/exponent spellings such as1.0/1e0 use the **existing parsed JSON
+  Number value**: require finite/nonnegative/integral/safe-range, then normalize
+  once before GetArgs deserialization. No string coercion; negative zero is0.
+  The existing decoder may already discard precision near2^53. Acceptance and
+  the64KiB preview policy are checked against that represented value, not recovered
+  raw-token precision. This is an explicit remaining preview limitation, not full
+  standard numeric conformance. Raw-token exactness/global numeric-decoder audit
+  stays separate; no float_roundtrip/arbitrary_precision feature, raw-token capture
+  or Parse/query/serialization/idempotency expansion is selected.
 - Those flags never force raw I/O when only metadata is requested. Body arguments
   are still validated if their projected body property is absent.
 - Existing preview behavior remains: even0/large requested sizes retain the64KiB

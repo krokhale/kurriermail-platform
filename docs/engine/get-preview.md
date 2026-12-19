@@ -22,6 +22,14 @@ Identity total-authorized100 cap before explicit filtering, with finite
 tooManyIdentities; that preview exception is not silently removed. Submission
 overflow now returns requestTooLarge; legacy tooManyObjects remains safely routed.
 
+The selected maxBodyValueBytes numeric correction preserves exact integer-token
+values and accepts decimal/exponent integer values after the existing JSON
+decoder. It normalizes that field once before typed Get decoding; no strings are
+coerced. Existing decoder precision loss near2^53 is retained as a preview limit.
+The fix does not recover raw-token precision or change global parsing, Parse,
+queries, serialization or mutation digests. Near-boundary checks establish public
+Get acceptance and the same64KiB preview cap, not lexical exactness.
+
 Email defaults contain24 properties, excluding headers, bodyStructure and vendor
 reply context. Current body decomposition, strict decoding and64KiB preview cap
 remain. MIME/header reads share the existing budgeted projector,16MiB aggregate
