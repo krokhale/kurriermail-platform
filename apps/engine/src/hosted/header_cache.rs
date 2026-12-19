@@ -33,27 +33,67 @@ pub(super) struct Write {
 }
 impl Write {
     pub fn raw(raw: &[u8]) -> ApiResult<Self> {
-        // This parser remains the unchanged operational source. Canonical read
-        // projection is a separate root task; accepted submission validation
-        // still calls content::parsed_metadata directly.
-        let mut legacy = super::content::parsed_metadata(raw)?;
+        let legacy = super::content::parsed_metadata(raw)?;
+        Self::project(raw, legacy, &mut crate::mime::WorkBudget::new(), false)
+            .map(|(value, _)| value)
+    }
+    pub(super) fn import(
+        raw: &[u8],
+        work: &mut crate::mime::WorkBudget,
+    ) -> ApiResult<(Self, Option<chrono::DateTime<chrono::Utc>>)> {
+        let legacy = super::content::import_metadata(raw, work)?;
+        let (value, block) = Self::project(raw, legacy, work, true)?;
+        Ok((value, block.received_date(work)?))
+    }
+    fn project(
+        raw: &[u8],
+        mut legacy: Value,
+        work: &mut crate::mime::WorkBudget,
+        metered: bool,
+    ) -> ApiResult<(Self, Block)> {
         super::body_cache::omit(&mut legacy);
-        let mut work = crate::mime::WorkBudget::new();
-        let projection = Block::parse(raw, &mut work)?.conveniences(&mut work)?;
+        if metered {
+            work.ensure(crate::mime::split(raw).0.len() * 64 + 1024)
+                .map_err(super::mime_parts::parse_error)?;
+        }
+        let block = Block::parse(raw, work)?;
+        let projection = block.conveniences(work)?;
+        if metered {
+            super::header_projection::charge_serialized(&legacy, work)?;
+        }
         let mut parsed = legacy.clone();
         parsed
             .as_object_mut()
             .ok_or_else(ApiError::unavailable)?
             .extend(projection.fields);
-        Ok(Self {
-            parsed,
-            format: 2,
-            facts: None,
-            legacy: Some(legacy),
-            seconds: projection.date.map(|v| v.0),
-            nanos: projection.date.map(|v| v.1),
-            context: None,
-        })
+        Ok((
+            Self {
+                parsed,
+                format: 2,
+                facts: None,
+                legacy: Some(legacy),
+                seconds: projection.date.map(|v| v.0),
+                nanos: projection.date.map(|v| v.1),
+                context: None,
+            },
+            block,
+        ))
+    }
+    pub(super) fn import_clone(&self, work: &mut crate::mime::WorkBudget) -> ApiResult<Self> {
+        for value in std::iter::once(&self.parsed)
+            .chain(self.facts.iter())
+            .chain(self.legacy.iter())
+            .chain(self.context.iter())
+        {
+            // Prepared clone, then eventual SQLx JSON transfer, both admitted
+            // before either allocation. The existing bytes are not reloaded.
+            super::header_projection::charge_serialized(value, work)?;
+            super::header_projection::charge_serialized(value, work)?;
+        }
+        // Two SQL transfers of at most300 hashes/one998-byte Message-ID plus
+        // bounded keywords/result fields fit this conservative fixed allowance.
+        work.charge(65536).map_err(super::mime_parts::parse_error)?;
+        Ok(self.clone())
     }
     pub fn copied(row: &sqlx::postgres::PgRow) -> Self {
         let format: i16 = row.get("header_cache_format");

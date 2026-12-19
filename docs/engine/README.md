@@ -153,3 +153,9 @@ date defaults and SDK outcome binding. Standalone [date-design evidence](evidenc
 settles SQLx range and original-string precision; it is not method qualification.
 The exact issue record must precede runtime changes. The contract commit itself
 changes no service, schema, runtime source or existing data.
+
+The [Email/import preview](mail-import-preview.md) implements that bounded
+request/item boundary, source fencing, timestamp policy and same-journal commit
+semantics. Independent source review and actual SDK qualification remain pending
+at its implementation checkpoint; no new storage/schema or running-service
+change is implied.

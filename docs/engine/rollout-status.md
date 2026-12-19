@@ -1,5 +1,10 @@
 # Hosted engine rollout status
 
+The [Email/import boundary preview](mail-import-preview.md) implements the frozen
+request/item/source/date/commit contract with no migration or storage retarget.
+Its checked-source handoff, independent review and actual no-send SDK/S3
+qualification are still pending; the existing runtime remains at 1560.
+
 The [changes boundary preview](mail-changes-preview.md) implements the frozen
 Mailbox/Email/Thread argument, cursor and atomic-page contract over the existing
 journal. Author/independent checks, the preserving development restart and actual

@@ -11,6 +11,12 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [Email/import boundary preview](mail-import-preview.md) is a later bounded
+delta: individually validatable items, private upload/source fences, shared
+admission/work budgets, lossless selected dates and complete outcomes over the
+existing writer. Independent engine review and actual SDK qualification remain
+pending; other source origins, quotas, import replay and full Mail stay separate.
+
 The [changes boundary preview](mail-changes-preview.md) refines the existing
 Mailbox/Email/Thread journal reader: strict arguments, current Read before cursor
 validation, producer-compatible canonical checkpoints and bounded atomic pages,
