@@ -121,7 +121,7 @@
     "Preview journal interval10000, native distinct-touched page1000; no30-day retention/history scale guarantee",
     "Existing represented-Number precision policy; no original token recovery or global parser change",
     "No standard Mail advertisement, Identity/Submission changes, external-client auth, native PostgreSQL protocol, UI or production qualification",
-    "No new journal/table/index/store/schema/provider/grants/old-tenant maintenance;21994 and both frontends untouched",
+    "No new journal/table/index/store/schema/provider change or existing-tenant grant/maintenance edits; grant setup/revocation/restoration only in the new synthetic tenant;21994 and both frontends untouched",
     "Final engine documentation/source-equivalence review and normal main integration are recorded in later provenance, not claimed here"
   ]
 }
