@@ -78,3 +78,49 @@ class CopyCases:
         self.assertEqual(self.jmap(tokens[0],'Email/copy',bare)[0],'Email/copy');self.assertEqual(self.jmap(tokens[0],'Email/copy',bare)[1]['type'],'stateMismatch')
         foreign=dict(args,fromAccountId=str(uuid.uuid4()),kurrierClientMutationId=str(uuid.uuid4()));self.assertEqual(self.jmap(tokens[0],'Email/copy',foreign)[1]['type'],'fromAccountNotFound')
         empty=dict(args,create={},onSuccessDestroyOriginal=True,kurrierClientMutationId=str(uuid.uuid4()));result=self.copy_batch(tokens[0],empty)['methodResponses'];self.assertEqual(len(result),1);self.assertIsNone(result[0][1]['created']);self.assertIsNone(result[0][1]['notCreated']);self.assertEqual(result[0][1]['oldState'],result[0][1]['newState'])
+    def test_123_copy_original_fraction_precision_preserves_partial_results_and_replay(self):
+        _,_,source,tokens,email,target,folder,args=self.copy_fixture()
+        valid={
+            'whole':('2020-01-02T03:04:05Z','2020-01-02T03:04:05Z'),
+            'micros':('2020-01-02T03:04:05.123456Z','2020-01-02T03:04:05.123456Z'),
+            'zeroTail':('2020-01-02T03:04:05.1234560000Z','2020-01-02T03:04:05.123456Z'),
+            'fortyBytes':('2020-01-02T03:04:05.1234560000000000000Z','2020-01-02T03:04:05.123456Z'),
+            'negativeEpoch':('1969-12-31T23:59:59.000001Z','1969-12-31T23:59:59.000001Z'),
+            'yearZero':('0000-01-02T03:04:05.000001Z','0000-01-02T03:04:05.000001Z'),
+        }
+        invalid={
+            'lostTenth':'2020-01-02T03:04:05.1234560001Z',
+            'tinyTenth':'2020-01-02T03:04:05.0000010001Z',
+            'seventh':'2020-01-02T03:04:05.1234561Z',
+            'ninth':'2020-01-02T03:04:05.123456001Z',
+            'nineteenth':'2020-01-02T03:04:05.1234560000000000001Z',
+            'tooLong':'2020-01-02T03:04:05.12345600000000000000Z',
+            'zeroFraction':'2020-01-02T03:04:05.000Z',
+            'longZeroFraction':'2020-01-02T03:04:05.0000000000000000000Z',
+            'lowerZ':'2020-01-02T03:04:05.123456z',
+            'lowerT':'2020-01-02t03:04:05.123456Z',
+            'offset':'2020-01-02T03:04:05.123456+00:00',
+            'leap':'2016-12-31T23:59:60Z',
+            'malformed':'2020-01-32T03:04:05.123456Z',
+            'null':None,
+        }
+        self.assertEqual(len(valid['fortyBytes'][0].encode()),40)
+        self.assertEqual(len(invalid['tooLong'].encode()),41)
+        before=self.jmap(tokens[0],'Email/get',{'accountId':source['id'],'ids':[email['id']],'properties':['id','receivedAt']})[1]
+        make=lambda value:{'id':email['id'],'mailboxIds':{folder:True},'receivedAt':value}
+        args['create']={**{key:make(value[0]) for key,value in valid.items()},**{key:make(value) for key,value in invalid.items()}}
+        response=self.copy_batch(tokens[0],args);result=response['methodResponses'][0][1]
+        self.assertEqual(len(response['methodResponses']),1)
+        self.assertEqual(set(result['created']),set(valid));self.assertEqual(set(result['notCreated']),set(invalid))
+        self.assertEqual(len({v['id'] for v in result['created'].values()}),len(valid))
+        for error in result['notCreated'].values():self.assertEqual(error,{'type':'invalidProperties','properties':['receivedAt']})
+        for key,created in result['created'].items():
+            row=self.jmap(tokens[0],'Email/get',{'accountId':target['id'],'ids':[created['id']],'properties':['receivedAt']})[1]['list'][0]
+            self.assertEqual(row['receivedAt'],valid[key][1]);self.assertEqual(self.raw_download(tokens[0],target['id'],created['blobId']),(200,BAD))
+        self.assertEqual(self.copy_batch(tokens[0],args),response)
+        changed=copy.deepcopy(args);changed['create']['micros']['receivedAt']=valid['zeroTail'][0]
+        self.assertEqual(self.jmap(tokens[0],'Email/copy',changed)[1]['type'],'idempotencyConflict')
+        self.assertEqual(self.jmap(tokens[0],'Email/query',{'accountId':target['id'],'calculateTotal':True})[1]['total'],len(valid))
+        failed=copy.deepcopy(args);failed['kurrierClientMutationId']=str(uuid.uuid4());failed['create']={'bad':make(invalid['lostTenth'])};failed['onSuccessDestroyOriginal']=True
+        failed=self.copy_batch(tokens[0],failed)['methodResponses'];self.assertEqual(len(failed),1);self.assertIsNone(failed[0][1]['created']);self.assertEqual(failed[0][1]['oldState'],failed[0][1]['newState'])
+        self.assertEqual(self.jmap(tokens[0],'Email/get',{'accountId':source['id'],'ids':[email['id']],'properties':['id','receivedAt']})[1],before)

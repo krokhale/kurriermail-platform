@@ -24,6 +24,11 @@ PostgreSQL microsecond granularity. Unsupported finer precision/leap seconds and
 zero fractional forms reject as invalidProperties. Reads preserve nonzero stored
 fractional precision instead of rounding it down to seconds. Missing
 keywords/date preserve source values, while an empty keywords map clears flags.
+The [original-fraction correction](copy-date-precision-proposal.md) inspects every
+original digit before Chrono parsing: digits after six must all be zero, including
+those beyond nanosecond precision. Nonzero exact fractions with extra zero tails
+remain valid within the existing 40-byte bound. Import's different offset and
+zero-fraction policy is unchanged.
 Source-folder IDs are never inferred as target folders. Record/account IDs use
 the returned canonical UUID spelling; noncanonical aliases do not identify records.
 
@@ -167,3 +172,35 @@ cases,50 ordinary Rust tests and four explicitly executed copy PostgreSQL probes
 The subsequent denied-replay amendment has five explicit PG probes, focused
 HTTP/TLS checks, independent recheck and a final actual SDK/S3 journey. Seven
 prior SES job hashes/outcomes remain preserved with zero new sends.
+
+## Original-fraction correction checkpoint
+
+The narrow follow-up was [recorded before code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990)
+at frozen a8e9dd3, after the import pair merged. Only a local ten-line Copy guard
+changes runtime behavior; one hosted regression covers it. No shared Date abstraction,
+Import/global decoder, request digest, replay order or persistence changes.
+
+Author checks pass: 85 ordinary Rust tests in 2.21 s (12 ignored), all-target
+Clippy with warnings denied, formatting/build, seven affected HTTP cases in
+5.382 s and the same seven over verified TLS in 5.573 s. Five existing explicit
+copy PostgreSQL probes pass in 1.48 s. These are affected-case checks, not a new
+full 123-case suite claim; the unchanged paths retain the prior 89f evidence.
+
+The retained pre-fix probe now passes its unchanged assertions against the
+candidate in 1.051 s. New case 123 covers six exact values, 14 invalid values,
+the 40/41-byte boundary, positions 7/9/10/19, partial and all-failed outcomes,
+exact raw bytes/microseconds, same-key replay and a changed-string digest conflict.
+
+A separate disposable old-to-new process probe passes in 1.461 s. It actually
+writes completed and crash-pending receipts with a formerly accepted lossy string
+using the old binary, then restarts its test process on the candidate. Completed
+replay remains identical; pending cleanup resumes without re-copying, fresh UUIDs
+reject the bad date, changed input conflicts, and old stored timestamps/raw bytes
+remain unchanged. This does not rewrite historical data or authorize shared
+fixture cleanup. The earlier unsupported-OpenSSL setup ran zero tests and remains
+separate from the confirmed pre-fix failure and passing candidate checks.
+
+Independent exact-source engine acceptance, actual reviewed SDK/S3 qualification
+and a separately coordinated preserving development handoff remain pending at
+this checkpoint. The shared runtime stays at 89f; no new send, maintenance or
+existing-tenant grant change occurred.

@@ -164,6 +164,8 @@ production rollout and full standard Mail remain separate.
 
 The selected [copy timestamp precision contract](copy-date-precision-proposal.md)
 records a disposable reproduction of original fractional digits lost before the
-existing Copy microsecond check. Its exact agreed revision must be recorded in
-issue #5 before code; Import/global Date policies and the running service remain
-unchanged at this documentation checkpoint.
+existing Copy microsecond check. [Agreement preceded code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990);
+the [implementation checkpoint](copy-contract.md#original-fraction-correction-checkpoint)
+records affected HTTP/TLS, existing PostgreSQL and actual old-receipt replay
+checks. Independent source review and live SDK qualification remain pending;
+Import/global Date policies and the running 89f service remain unchanged.
