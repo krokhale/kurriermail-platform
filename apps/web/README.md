@@ -186,4 +186,6 @@ The [phased SDK qualification](../../docs/body-cache-qualification.md) freezes
 synthetic message reads and byte hashes before an engine storage-policy upgrade,
 then compares them after operator-scoped metadata compaction. It adds no product
 or SDK maintenance endpoint and never submits mail. Matching engine implementation,
-independent review and the actual after-compaction phase remain pending.
+independent review and the actual after-compaction phase have passed against the
+reviewed development candidate. [Evidence](../../docs/evidence/body-cache-integration.json)
+records unchanged API/state/byte output and seven prior provider jobs with no sends.

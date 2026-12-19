@@ -59,8 +59,8 @@ Run the same committed test with `KURRIER_CACHE_TEST_PHASE=verify` and the same
 private receipt path. It validates the finite operator receipts and compares the
 entire SDK snapshot, including IDs/states and byte hashes, against the original.
 It also verifies cached mutation replay, creates and reads a replacement draft,
-imports and copies fresh mail under the new policy, checks current access denial and deactivates only the new
-synthetic tenant on success. A failed verification leaves its fixture/receipts
+imports and copies fresh mail under the new policy, checks current access denial
+and deactivates only the new synthetic tenant on success. A failed verification leaves its fixture/receipts
 available for diagnosis; it does not silently repeat compaction or sending.
 
 No new provider sends are needed. The existing seven-job canonical-hash/thread/
@@ -69,3 +69,20 @@ behavior preservation does not establish physical disk savings, streaming, full
 standard JMAP, native PostgreSQL protocol parity or production readiness. Publish
 only sanitized revision/count/hash/outcome evidence; private receipts stay outside
 Git. Actual run results and source revisions belong in the owning PR report.
+
+## Qualified development result
+
+The actual SDK prepare phase passed in 13.204s on the prior runtime. After the
+reviewed `db5a6cf` engine upgrade and only the two selected applies (five source,
+two target rows), the unchanged reviewed `27d438d` verify phase passed in 11.986s.
+All frozen outputs, states, byte hashes and saved-intent results matched. Fresh
+replacement/import/copy reads and current access denial passed. The separate
+seven-job provider readback matched every prior record with zero new sends.
+
+The selected rows' logical JSONB-value payload changed from 75,070 to 2,931 bytes;
+one large body dominates this seven-row sample. This is not physical disk savings,
+an HTTP payload change or a production ratio. The separate controlled engine
+benchmark includes compression, heap/TOAST, plans and remaining-count overhead.
+See [source-attributed evidence](evidence/body-cache-integration.json). Independent
+engine review passed; final post-write preview and merge outcome are recorded on
+the owning PRs. Existing accounts have not been compacted automatically.

@@ -1,0 +1,110 @@
+{
+  "scope": "Four-key hosted body-cache storage policy; actual server SDK compatibility; new synthetic accounts only; no product maintenance API, UI, provider send or production deployment",
+  "revisions": {
+    "base": "3d81248ea97d6056690a589a2ef4f74dcae5c8da",
+    "sdkRuntime": "83c96a555ed30da6d3c62cfc178d3656cd57ff8d",
+    "qualificationTest": "27d438d5e3cf8687365f7e90dbd080301e4b49c9",
+    "engine": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "contract": "b74b930b705d99b33d24a2ae6b2b7fd9bb922ad1"
+  },
+  "pullRequests": {
+    "sdk": "https://github.com/krokhale/kurriermail-platform/pull/21",
+    "engine": "https://github.com/krokhale/kurriermail-platform/pull/22"
+  },
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7860867733",
+  "reviews": {
+    "sdk": [
+      "https://github.com/krokhale/kurriermail-platform/pull/21#pullrequestreview-6421587149",
+      "https://github.com/krokhale/kurriermail-platform/pull/21#pullrequestreview-6421632991"
+    ],
+    "engine": "https://github.com/krokhale/kurriermail-platform/pull/22#pullrequestreview-6421710059"
+  },
+  "policy": "omit-body-cache-v1",
+  "removedTopLevelKeys": [
+    "bodyValues",
+    "textBody",
+    "htmlBody",
+    "attachments"
+  ],
+  "checks": [
+    {
+      "owner": "application lead",
+      "check": "Actual old-runtime SDK prepare",
+      "result": "Passed13.204350833s; five source and two target legacy Emails; frozen snapshots/scopes; later early repeat guard rejected before API writes with receipt unchanged"
+    },
+    {
+      "owner": "application lead",
+      "check": "Actual reviewed candidate SDK verify after only the two scoped applies",
+      "result": "Passed11.985782542s; process12.351571334s; complete snapshots/intents/bytes equal; fresh draft replacement/import/copy and current grant denial pass; only synthetic tenant deactivated"
+    },
+    {
+      "owner": "independent engine reviewer/application lead",
+      "check": "Rust/build/format/Clippy",
+      "result": "65 passed2.17s;10 explicitly ignored library cases; build/format/all-target warnings-denied Clippy pass"
+    },
+    {
+      "owner": "independent engine reviewer/application lead",
+      "check": "Actual PostgreSQL/HTTP",
+      "result": "96 HTTP passed84.904s; explicit cache PG journey1passed8.29s; additional2CLI/schema7/row-lock/fence/retained JSON probes passed3.752s"
+    },
+    {
+      "owner": "independent engine reviewer/application lead",
+      "check": "Controlled capacity benchmark",
+      "result": "768-row6cohort fixture passed1.74s; logical transfer reduction/physical reference sizes/remaining scan plans/batch WAL inspected; not production ratios/scale"
+    },
+    {
+      "owner": "engine author",
+      "check": "VerifiedTLS/regression/newpolicy evidence",
+      "result": "96verifiedTLS92.667s; authorPG/concurrency/capacity and final lock-refinement reuse recorded in owning evidence; not claimed as independent TLS run"
+    },
+    {
+      "owner": "application lead",
+      "check": "TypeScript/Biome/docs/whitespace",
+      "result": "Passed for test/runbook addition; SDK runtime unchanged; prior48SDK unit evidence reused on identical source"
+    }
+  ],
+  "preservation": [
+    "Exact default/full/summary/header/parse/reply/query/thread/mailbox results and durable Email/Thread/Mailbox states",
+    "Canonical raw and decoded binary/nested-derived-part hashes; large-body truncation and malformed MIME/raw recovery unchanged",
+    "Stable saved-draft/copy mutation replay; new policy writers read correctly; current grants remain authoritative",
+    "Engine author verified all preexisting table rows and migration1..7 checksums unchanged at startup; only migration8 added"
+  ],
+  "scopedCompaction": {
+    "accounts": 2,
+    "rows": [
+      5,
+      2
+    ],
+    "jsonbValueBytesBefore": 75070,
+    "jsonbValueBytesAfter": 2931,
+    "reductionPercent": 96.096,
+    "allRemainingZero": true,
+    "interpretation": "Only the selected seven synthetic rows; logical database value payload, dominated by one large body. Not physical disk savings, HTTP transfer reduction or a production ratio."
+  },
+  "priorProviderProof": {
+    "records": 7,
+    "allRecordsEqualPreviousHeaderQualification": true,
+    "canonicalHashesAndThreadsAndOutcomesPreserved": true,
+    "newSends": 0
+  },
+  "privateReceiptSha256": {
+    "baseline": "be2df88ff29257501cc020a989e3cf98ae8334c76757f8735fcef4cb697f3a3c",
+    "sourceApply": "d2b4aca81c5f05250c6f2e5a768dbc8a2a5e9662aa5f4ba5fe8c54437128f20d",
+    "targetApply": "d3a59d7ed56787b77687fb8b5f4f4a94c251c5217371291befc8470e69c3575e",
+    "sevenJobReadback": "3326e8889e873bd0caddf285d7bc615e677950572ddb2b404b4bc5840fb844bc"
+  },
+  "privateLogSha256": {
+    "cache-prepare-first.log": "75970e346f0411d47b17872a8d7c1a9a6a2d39735ff55d46605c64d9b1f90f9f",
+    "cache-prepare-repeat-refused.log": "0a930bb0deec34f35eabc3fb5974e1640448f0c7554ba3fad212d849ede9b715",
+    "cache-types-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cache-types-new-writes.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cache-verify-db5.log": "4238ea74f40545a4510676852e155ec004f6add8ef8e5bf560ceaff9a8316b07"
+  },
+  "limits": [
+    "No compaction of preexisting accounts or production; no storage retarget/new provider resource",
+    "No canonical convenience-field rewrite, rethreading or state invalidation",
+    "No full standard JMAP/native PostgreSQL protocol/streaming/production-capacity qualification",
+    "Operator remaining-count scans still need representative large-account measurement; no index selected",
+    "Post-write readonly eligibility preview and final documentation/merge readback tracked on owning PRs"
+  ]
+}
