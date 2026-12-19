@@ -198,3 +198,33 @@ current access. The backend has separate independent HTTP/PostgreSQL and phase
 recovery evidence. `pnpm test:copy` uses the configured private test environment
 and creates only new synthetic resources; it never submits mail. No copy UI or
 external JMAP client qualification is claimed.
+
+## Attached-message parsing SDK
+
+`mail.parseMessages` follows the [Email/parse contract](../../docs/engine/email-parse-contract.md).
+It requests an explicit complete projection into `ParsedEmail`, with null id,
+threadId, mailboxIds, keywords and receivedAt. It never imports an Email or invents
+a mailbox identity. The result retains the complete unique-input partition across
+parsed, notParsable and notFound; account/blob bindings and descendant origins are
+validated. The raw `mail.call` remains available for the protocol's default
+17-property projection or explicit empty property lists.
+
+Body structure includes full recursive subParts, while nested message attachments
+remain opaque until explicitly parsed. `includeHeaders` opts into ordered raw
+headers. The typed options forward body-value requests and valid RFC UnsignedInt
+limits; a larger requested limit cannot enlarge the engine's 64KiB preview cap.
+Normal metadata-only mailbox reads remain unchanged.
+
+Existing p_ part IDs retain their meaning. Derived d1_e_ and d1_u_ IDs retain the
+original Email or uploader-private source, including explicit message boundaries.
+The SDK validates canonical paths, at most eight boundaries, 31 total numeric
+segments and 255 bytes. It uses only returned IDs for downloads, requires discovered
+support and never derives a new downloadable token. Uploader privacy, expiry and
+current Read enforcement remain engine responsibilities across I/O and decoding.
+Parsing/downloads do not renew temporary upload lifetimes.
+
+41 SDK fixtures and package/application types pass, including mixed results,
+nullable identities, ordered headers, origin binding, path limits and capability
+gating. The engine implementation and real SDK/S3 parsing journey are pending
+separate review and qualification; no active fixture upgrade or new UI is included
+in this SDK checkpoint.

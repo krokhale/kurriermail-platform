@@ -7,6 +7,7 @@ import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
 import { createMailClient } from "./mail";
 import { downloadMetadata, partBlobId } from "./mime";
+import { createParseClient } from "./parse";
 import { createSubmissionClient } from "./submission";
 import {
   type Actor,
@@ -35,6 +36,7 @@ export type {
   PreparedReply,
   Thread,
 } from "./mail";
+export type { ParsedEmail, ParsedMessages, ParseOptions } from "./parse";
 export type { DraftInput, Identity, ReplyHeaders, Submission } from "./submission";
 export * from "./types";
 
@@ -551,6 +553,7 @@ export function createEngineClient(config: EngineConfig) {
     feature(current, "attachmentDownload");
     uuid.parse(accountId);
     const part = partBlobId.parse(blobId);
+    if (part.startsWith("d1_")) feature(current, "emailParse");
     const fields = downloadMetadata.parse(metadata);
     return raw(actor, template(current.downloadUrl, { accountId, blobId: part, ...fields }));
   }
@@ -613,6 +616,7 @@ export function createEngineClient(config: EngineConfig) {
       subscribe,
       ...createMailClient(call, (code, status) => new EngineError(code, status)),
       ...createCopyClient(call, (code, status) => new EngineError(code, status)),
+      ...createParseClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
     },
     dav: createDavClient(request),

@@ -29,16 +29,35 @@ export const mimeType = z
   .string()
   .max(255)
   .regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+\/[!#$%&'*+.^_`|~0-9A-Za-z-]+$/);
+const reference =
+  /^(p|d1_e|d1_u)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_(.+)$/;
 export const partBlobId = z
   .string()
   .max(255)
-  .regex(/^p_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_1(?:_[1-9][0-9]*){0,30}$/)
-  .refine((value) =>
-    value
-      .split("_")
-      .slice(2)
-      .every((segment) => Number(segment) <= 512),
-  );
+  .refine((value) => {
+    const match = reference.exec(value);
+    if (!match) return false;
+    const groups = match[3]?.split("_m_");
+    if (
+      !groups ||
+      groups.length > 9 ||
+      (match[1] === "p" && groups.length !== 1) ||
+      (match[1] === "d1_e" && groups.length < 2)
+    )
+      return false;
+    let nodes = 0;
+    for (const group of groups) {
+      const segments = group.split("_");
+      nodes += segments.length;
+      if (
+        nodes > 31 ||
+        segments[0] !== "1" ||
+        segments.some((segment) => !/^[1-9][0-9]*$/.test(segment) || Number(segment) > 512)
+      )
+        return false;
+    }
+    return true;
+  });
 export const downloadMetadata = z
   .object({
     name: z
@@ -58,7 +77,7 @@ export const downloadMetadata = z
   })
   .strict();
 
-const header = z.object({ name: z.string(), value: z.string() });
+export const headerSchema = z.object({ name: z.string(), value: z.string() });
 const structure = z.object({
   partId: z.string().nullable(),
   blobId: partBlobId.nullable(),
@@ -70,12 +89,17 @@ const structure = z.object({
   cid: z.string().nullable(),
   language: z.array(z.string()).nullable(),
   location: z.string().nullable(),
-  headers: z.array(header).optional(),
+  headers: z.array(headerSchema).optional(),
   get subParts(): z.ZodNullable<z.ZodArray<typeof structure>> {
     return z.array(structure).nullable();
   },
 });
 export const bodyStructure = treeBound.pipe(structure);
+export const leafPartSchema = structure.extend({
+  partId: z.string(),
+  blobId: partBlobId,
+  subParts: z.null(),
+});
 export type EmailBodyPart = z.infer<typeof structure>;
 export const structureProperties = [
   "partId",

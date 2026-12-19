@@ -37,7 +37,7 @@ const mailbox = z.object({
   isSubscribed: z.boolean(),
   myRights: z.record(z.string(), z.boolean()),
 });
-const email = z.object({
+export const emailSchema = z.object({
   id,
   blobId: z.string(),
   threadId: id,
@@ -70,7 +70,12 @@ const email = z.object({
     }),
   ),
 });
-const summary = email.omit({ textBody: true, htmlBody: true, attachments: true, bodyValues: true });
+const summary = emailSchema.omit({
+  textBody: true,
+  htmlBody: true,
+  attachments: true,
+  bodyValues: true,
+});
 const summaryProperties = Object.keys(summary.shape);
 export type EmailSummary = z.infer<typeof summary>;
 const changes = z.object({
@@ -203,7 +208,7 @@ const setResult = z.object({
   notDestroyed: z.record(z.string(), itemError).nullable().optional(),
 });
 export type Mailbox = z.infer<typeof mailbox>;
-export type Email = z.infer<typeof email>;
+export type Email = z.infer<typeof emailSchema>;
 export type MailChanges = z.infer<typeof changes>;
 export type MessageQuery = z.output<typeof queryInput>;
 export type MessageFilter = z.output<typeof filter>;
@@ -492,7 +497,12 @@ export function createMailClient(call: Call, failure: Failure) {
         .parse(options);
       return resultAccount(
         parse(
-          z.object({ accountId: id, state, list: z.array(email), notFound: z.array(z.string()) }),
+          z.object({
+            accountId: id,
+            state,
+            list: z.array(emailSchema),
+            notFound: z.array(z.string()),
+          }),
           await method(actor, session, "Email/get", {
             accountId: account(accountId),
             ids: z.array(id).max(100).parse(ids),
