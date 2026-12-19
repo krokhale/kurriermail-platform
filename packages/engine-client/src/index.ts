@@ -11,6 +11,7 @@ import { createMailboxClient } from "./mailboxes";
 import { createMessageMutationClient } from "./messages";
 import { downloadMetadata, partBlobId } from "./mime";
 import { createParseClient } from "./parse";
+import { createReplyContextClient } from "./reply-context";
 import { createSubmissionClient } from "./submission";
 import {
   type Actor,
@@ -51,6 +52,7 @@ export type {
 export type { MailboxSetInput, MailboxSetResult } from "./mailboxes";
 export type { MessageSetInput, MessageSetResult } from "./messages";
 export type { ParsedEmail, ParsedMessages, ParseOptions } from "./parse";
+export type { DraftReplyContextResult, ReplyContext } from "./reply-context";
 export type {
   DraftInput,
   Identity,
@@ -642,6 +644,7 @@ export function createEngineClient(config: EngineConfig) {
       ...createCopyClient(call, (code, status) => new EngineError(code, status)),
       ...createParseClient(call, (code, status) => new EngineError(code, status)),
       ...createHeaderClient(call, (code, status) => new EngineError(code, status)),
+      ...createReplyContextClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
     },
     dav: createDavClient(request),

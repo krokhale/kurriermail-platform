@@ -1,0 +1,189 @@
+{
+  "status": "passed scoped development engine/SDK qualification; reviewed engine main normally integrated",
+  "scope": "SDK local reply-context extension and API-only phased canonical-cache qualification; no UI or production changes",
+  "revisions": {
+    "baseMain": "1c3df699c117574fd1977cf45f23699beeb2d614",
+    "sdkRuntime": "bf5a21182d6578df82f2e5440b9b33e1ca55c369",
+    "qualifierSource": "b72481b360c06fbb486bc94de6bdf9d30a5f2e16",
+    "frozenEngineContract": "1c70c04e28a5964a4ee6d85dff11ca69f03661d2",
+    "engineRuntimeBeforeUpgrade": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "engineRuntime": "e017e7fdfc3759f8bc0436db3937129964095720",
+    "engineInitialCheckpoint": "911f68a875382c7502a5611a1e06f76ba8e1534c",
+    "engineFinalDocs": "d70455ff4344133ebe66f3d8af75c24966a9b761",
+    "engineMainMerge": "96119f56e2e6df5162b1e0fd3f4860b7b0118fdb"
+  },
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219",
+  "effectiveSortClarification": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862753551",
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/26",
+  "reviews": [
+    "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422137500",
+    "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422188074",
+    "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422205500",
+    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422297575",
+    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422348886",
+    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422460226",
+    "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422427828"
+  ],
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning SDK contract fixtures and types",
+      "result": "77 passed758.109416ms; SDK/web type checks and scoped format/whitespace passed, two inherited non-null warnings retained"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Exact bf5 source review",
+      "result": "77 passed682.883834ms and SDK types/diff; no confirmed finding; qualifier source20df and read-onlyb724 reviewed separately; no reviewer live calls"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Repeat-prepare negative guard on b724",
+      "result": "Expected refusal with0 network requests, prior receipt unchanged and0 new files using only a temporary loopback counter"
+    },
+    {
+      "owner": "SDK author",
+      "check": "PREPARE on pinned schema8",
+      "result": "Passed18.143058458s/process18.388520917s; new source11/target2 with protected baselines/intents/scopes; no sends/apply/upgrade"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate prior-provider readback after prepare",
+      "result": "All7 previous accepted jobs in2 read-only batches and single-status/raw checks equal prior records/hashes/threadIDs/statuses;0sends"
+    },
+    {
+      "owner": "SDK lead as independent engine reviewer",
+      "check": "Exact911 baseline and e017 focused correction",
+      "result": "66 ordinary Rust/11 ignored,101 HTTP89.861s,build/fmt/Clippy,operatorPG3.44s and SQL/Rust fact parity0.36s passed; final e017 build/fmt/Clippy/operatorPG4.28s passed including opaque concurrent-enlargement traffic regression"
+    },
+    {
+      "owner": "engine author",
+      "check": "Preserved schema8 to schema9 upgrade",
+      "result": "All preexisting public-table columns/rows and migration1..8 checksums equal; only migration9 and six default0/null columns; no startup reconstruction;21994 and frontends untouched"
+    },
+    {
+      "owner": "SDK author",
+      "check": "MIXED on reviewed e017/schema9",
+      "result": "Passed8.763700125s/process9.023079709s; legacy reads, canonical Parse, prior replay, format1 copy and new format2 context writes; eligible11/3 frozen before applies"
+    },
+    {
+      "owner": "engine author, receipts validated by SDK qualifier",
+      "check": "Only selected source/target reconstruction",
+      "result": "Source11 commits/10 updates/11 calls;target3 commits/3 updates/2 calls;remaining0,no errors/uncertainty;equal-view source stamp event-free"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Final VERIFY on e017/S3",
+      "result": "Passed25.811661625s/process26.045512916s;eleven field oracles,Get/Parse,raw/part/body bytes,IDs,Thread/Mailbox state,Email deltas,Date order,frozen draft Message-ID,reply context and current-grant denials;only synthetic tenant disabled"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate final prior-provider readback",
+      "result": "All7 earlier jobs in2 read-only batches plus single-status/raw checks equal priorrecords/hashes/threadIDs/outcomes;five delivered,two deliveryIssue;0 new sends"
+    }
+  ],
+  "phases": {
+    "prepare": {
+      "result": "passed",
+      "sourceRows": 11,
+      "targetRows": 2,
+      "baselineSha256": "3e39afe5331bad48ff0bc19c4e384d334929f33c1e53cb64fd51a43c0e908313",
+      "scopeSha256": {
+        "source": "86aef8cb34c4924a3288b066ca31a29f86ded5ac30e54e3bf4b6d855a085ee3a",
+        "target": "124d3f00bfc1bb33ea3d32e23af926b20cde730851ba5c3f13a8860e6f060f72"
+      }
+    },
+    "mixed": {
+      "result": "passed",
+      "seconds": 8.763700125,
+      "receiptSha256": "36ab37d0f2d1756754525140ad3005cfdd0eb8656392ee52eff369a226cd3abf",
+      "sourceRows": 15,
+      "targetRows": 4,
+      "eligibleBeforeApply": {
+        "source": 11,
+        "target": 3
+      }
+    },
+    "verify": {
+      "result": "passed",
+      "seconds": 25.811661625,
+      "syntheticTenantDisabled": true,
+      "newSends": 0
+    },
+    "apply": {
+      "source": {
+        "calls": 11,
+        "committedRows": 11,
+        "viewChangedRows": 10,
+        "remainingRows": 0,
+        "receiptSha256": "caf15f1e8e8fd1b7b72bab7f5b0c1d7274f193b80ac0e8693cfbe742bf30ee49"
+      },
+      "target": {
+        "calls": 2,
+        "committedRows": 3,
+        "viewChangedRows": 3,
+        "remainingRows": 0,
+        "receiptSha256": "f4a1a24eb84fa5d19f8bf0de3009bd3636973860eb18b506a23d679c707f28a3"
+      }
+    },
+    "postVerifyReadonly": {
+      "result": "passed",
+      "tenantInactive": true,
+      "sourceCanonical2": 16,
+      "targetCanonical2": 4,
+      "legacy0": 0,
+      "legacy1": 0,
+      "remainingRows": 0,
+      "writeFenceActive": true,
+      "additionalApplies": 0,
+      "receiptSha256": "190891e6642d2009aac966fad855ec30bf7bc6e46e0457af15b462bc9b42e330"
+    }
+  },
+  "sourceSha256": {
+    "packages/engine-client/src/reply-context.ts": "a146734a7bd785762605763c4a0bba862869640099e89f22cff79e31b1d33f9c",
+    "packages/engine-client/src/capabilities.ts": "80cc6eacbb98791f1bab0843745a875c2cb152cab85897a24e5a45991a4d01ae",
+    "packages/engine-client/src/submission.ts": "45d779a102f539b2e95b86051e0ffb93fbcc44c72b7654a92f622ef0ba9ba77b",
+    "packages/engine-client/src/mail.ts": "9808c11b5f9f5889cb0a75961374c7be729f5fa13e43948363586bce481da0ab",
+    "packages/engine-client/src/method.ts": "1e77d4ac44d58f0166f94e15cf6bdb698b25a00a3bb310908774fce2bdc1d9b5",
+    "packages/engine-client/src/index.ts": "59473926138b856c686397e3a91f917ae48e73e49ba058abe9e6b9cf152ce065",
+    "packages/engine-client/tests/reply-context.test.ts": "5da6d3885f054a6ab08b8eeb78f64358822d284f5d544e58128d81d7e5f793d9",
+    "apps/web/tests/canonical-cache.test.ts": "9aedab7ef7f4e8c26b5bd6385b06c27039b10b4eac63499033fe5142d8c1b7bc",
+    "package.json": "286dac805c691f37993e3b7fcb24a83f1c17bf7102ebf4570c0c401e7154da64"
+  },
+  "privateLogSha256": {
+    "reply-context-unit-final.log": "2aa4e5eec8e45a150736a25b91ee4b62007957072ad3214c4aa63f5c7b200492",
+    "reply-context-types-final.log": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "reply-context-web-types.log": "99d7c2179cdd316467c51f37901025a0753453664d741214ba56fc631fa6c0bc",
+    "canonical-qualifier-types-query.log": "99d7c2179cdd316467c51f37901025a0753453664d741214ba56fc631fa6c0bc",
+    "canonical-qualifier-format-query.log": "ccba8bd5f2c0214ee8acd7e72b9f8e84e9a24ef99662a92942be49a12ddc9a46",
+    "canonical-prepare-guard-query.log": "e056021c33485f9d1278c89d8fed6b989097309b218e8e7917b263a5bcad7d21",
+    "canonical-prepare.log": "33420b38228583c6ab8c59383bfde65779d6240834842548b2b5ca7a6f29c7ff",
+    "canonical-mixed.log": "7df1c8d217d46dcee8e695a00fdf87f444558e29d666b30d7c6b29cfc87211ca",
+    "canonical-verify.log": "1d26578dc3a48c032f0f7e86c47d43cc750d4b5364aa868886d925337b1a0784",
+    "provider-final-canonical-final-readback.log": "e0bdd201768d26200472a2cdf1084f56b0a9257fb7162d56ec6191b3122a41a9"
+  },
+  "privateProviderReceiptSha256": "bf8fef1d2eb28824500f5ae36cfcc2d6e59cb8cc455302a995f22d3d9ad4fb98",
+  "limits": [
+    "Only two new synthetic accounts reconstructed; existing-tenant/production reconstruction unselected",
+    "Local parent context does not bridge historical or future remote canonical/v1 namespace differences",
+    "No new external JMAP authentication,full standard Mail,native PostgreSQL client,full-body/search/MIME creation or UI transport qualification",
+    "Final operator JSON transfer finding was fixed and focused rechecked; initial sandbox-denied HTTP launch ran0 tests; author before-regression and discarded build-cache collision remain separately attributed",
+    "No physical disk shrink or hosted-scale claim;frozen fact metadata has measured incremental overhead"
+  ],
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/27",
+  "upgradeReceiptSha256": "7b3256801e4c71a76dca53247edd1340600e5b10d8ed23c3214f7e5b787d9225",
+  "finalPrivateProviderReceiptSha256": "abedbe36d4e2de7603b94440da741f0ebc25601041c554996921047efcd6a121",
+  "integration": {
+    "enginePr": 27,
+    "engineMerged": true,
+    "engineMainParents": [
+      "1c3df699c117574fd1977cf45f23699beeb2d614",
+      "d70455ff4344133ebe66f3d8af75c24966a9b761"
+    ],
+    "engineMainTree": "0c9987ca10b9614ee5c3b43ce08085595fee6068",
+    "method": "normal main merge preserving original owner lineage",
+    "engineSourceEquals": "d70455ff4344133ebe66f3d8af75c24966a9b761",
+    "sdkRuntimeEquals": "bf5a21182d6578df82f2e5440b9b33e1ca55c369",
+    "qualifierEquals": "b72481b360c06fbb486bc94de6bdf9d30a5f2e16",
+    "noRuntimeDependencyOrFixtureChange": true
+  }
+}

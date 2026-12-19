@@ -137,3 +137,13 @@ state and missing-ID results, validating complete explicit-ID bindings while the
 existing convenience methods keep their return shapes. Current Identity Modify
 and Submission Read permissions/count limits remain explicit. No new submission,
 pagination, changes or push support is inferred from these reads.
+
+The [canonical cache and local reply-context slice](reply-context-sdk.md) adds
+versioned canonical convenience fields without changing frozen thread/provider
+facts. Independent review and phased SDK/S3 qualification cover default-only
+upgrade, mixed provenance, explicit two-account reconstruction, Email-only change
+records, semantic Date sorting and preserved raw/part bytes. The SDK maps the
+optional parent-ID context through prepare/save/reload with capability gates and
+frozen retry inputs. All seven prior SES proofs remain unchanged with zero sends.
+UI wiring, broader reconstruction, remote normalization and complete Mail
+conformance remain open.

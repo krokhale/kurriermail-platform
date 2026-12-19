@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supportsReplyContext, usesReplyContext } from "./reply-context";
 import {
   JMAP_CORE,
   JMAP_MAIL,
@@ -57,6 +58,8 @@ export function requestCapabilities(
     if (name === "Core/echo") continue;
     const copyReplay =
       name === "Email/copy" && Object.hasOwn(arguments_, "kurrierClientMutationId");
+    const parentContext = usesReplyContext(name, arguments_);
+    if (parentContext && !supportsReplyContext(session)) throw unsupported();
     if (
       copyReplay &&
       !z
@@ -75,7 +78,7 @@ export function requestCapabilities(
     else if (preview.success && preview.data.supportedMethods.includes(name))
       using.add(JMAP_PREVIEW);
     else throw unsupported();
-    if (copyReplay) using.add(JMAP_PREVIEW);
+    if (copyReplay || parentContext) using.add(JMAP_PREVIEW);
   }
   return [...using];
 }

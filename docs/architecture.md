@@ -27,8 +27,8 @@ retain older caches until explicitly scoped operator compaction; only two synthe
 qualification accounts have been compacted. See the [body-cache qualification](body-cache-qualification.md).
 Logical JSONB reductions do not establish physical disk shrink or hosted-scale
 capacity. Blob transfers still use bounded buffers rather than streaming;
-canonical convenience-header reconstruction, indexes, permanent-store migration
-and byte cleanup remain separate work.
+broader account reconstruction, indexes, permanent-store migration and byte
+cleanup remain separate work.
 
 ## Identity and access
 
@@ -85,9 +85,15 @@ SDK helpers for ordered raw fields and seven parsed forms. The
 [header evidence](evidence/header-integration.json) covers real SDK/S3 behavior,
 source permissions, unchanged summaries/bytes/state and prior SES preservation.
 Header-only Get can recover fields without decoding a malformed body; Parse
-retains its strict interpretation policy. The legacy derived convenience cache
-is deliberately separate from canonical last-occurrence/NFC forms; versioned
-rebuild, query/state reconciliation and body-cache capacity policy remain open.
+retains its strict interpretation policy. New raw writes now cache eleven canonical
+last-occurrence/NFC header fields, independently of frozen operational facts used
+for grouping and accepted intents. Existing rows retain honest legacy provenance
+until explicit scoped reconstruction. The selected schema9 upgrade and two-account
+reconstruction pass [SDK/S3 qualification](evidence/canonical-cache-integration.json),
+including Email-only changes and semantic Date ordering without relabeling threads.
+Metadata lists stay PostgreSQL reads. Local reply context exposes only a parent
+Email ID; it does not normalize remote namespaces or add permissions. Broader
+reconstruction and storage-capacity qualification remain open.
 
 Mailbox lists and conversation navigation request explicit metadata summaries,
 keeping object reads out of those batches. Selected MIME structure and leaf

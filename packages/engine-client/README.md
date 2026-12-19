@@ -117,6 +117,16 @@ recipients, subject and ancestry, without quoting/sending or Bcc copying. Pass i
 The engine validates and builds MIME headers. Thread IDs and logical Email IDs
 remain immutable; existing singleton conversations are not destructively regrouped.
 
+The selected canonical-cache extension adds optional `PreparedReply.replyContext`
+and `DraftInput.replyContext`, mapping the bounded public parent ID to the engine's
+per-created-Email `kurrierReplyContext`. Explicit null clears context; omission on
+replacement allows server inheritance. `mail.getDraftReplyContext` reloads only the
+ID-bound context/state/notFound metadata without a MIME request. Explicit reads or
+writes require `preview.features.replyParentContext` and preview negotiation even
+beside standard Mail. Keep the entire original intent frozen across uncertain
+retries. This is a local bridge with explicit remote namespace limits, not a
+thread merge or authorization token. See [the qualified SDK contract](../../docs/reply-context-sdk.md).
+
 `mail.call` accepts optional `{createdIds}` as its fourth argument, including an
 empty map to request the updated bindings. It forwards result-reference arguments
 unchanged and retains all response tuples, including implicit responses. Creation
@@ -297,8 +307,11 @@ without automatic retry or private parser diagnostics.
 
 Use `mail.call` for dynamic selectors in MIME `bodyProperties` or native protocol
 projections. The ordinary summary and convenience-field DTOs remain unchanged;
-their derived cache is not claimed equivalent to canonical last-occurrence header
-projections. No new UI, send, cache backfill or full standard Mail claim is included.
+on schema9, format2 convenience fields use the canonical last-occurrence projector.
+Legacy0/1 rows retain their earlier values until explicit scoped reconstruction.
+The [canonical-cache qualification](../../docs/reply-context-sdk.md) covers that
+transition separately; a header-projection read does not perform a backfill.
+No new UI, send or full standard Mail claim is included.
 
 `pnpm test:headers` uses the configured private test environment and a fresh
 synthetic tenant. It imports/reads/deletes only test messages and never submits
