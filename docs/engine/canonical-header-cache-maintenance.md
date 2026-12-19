@@ -55,6 +55,10 @@ every source/size/cache/fact association is checked independently. A second hash
 stops before that unattempted row with sourceBudget. A work-budget item likewise
 does not advance the cursor. SQL stages have finite statement timeouts; final row
 transactions also use a1s lock timeout.
+The initial charged cache is decoded once. Final row locking compares transient
+whole-cache/fact digests in PostgreSQL and returns only a Boolean match; it cannot
+transfer a concurrently enlarged JSON value back to the operator. The update
+sends only the eleven-field canonical patch and preserves other JSON server-side.
 
 The bounded task reads **root headers only**. Malformed body CTE does not prevent
 repairing valid headers, and existing strict full-MIME/Parse errors remain. Raw

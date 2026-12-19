@@ -13,8 +13,51 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 use std::sync::{
     Condvar, Mutex,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicU64, Ordering},
 };
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+struct WireProxy {
+    bytes: Arc<AtomicU64>,
+    task: tokio::task::JoinHandle<()>,
+}
+impl Drop for WireProxy {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+impl WireProxy {
+    async fn connect(original: &url::Url) -> Result<(Self, PgPool), Box<dyn std::error::Error>> {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let port = listener.local_addr()?.port();
+        let bytes = Arc::new(AtomicU64::new(0));
+        let observed = bytes.clone();
+        let host = original.host_str().unwrap().to_owned();
+        let upstream = original.port().unwrap_or(5432);
+        let task = tokio::spawn(async move {
+            let mut connections = tokio::task::JoinSet::new();
+            loop {
+                tokio::select! {
+                    accepted=listener.accept()=>{
+                        let Ok((client,_))=accepted else{break};let host=host.clone();let bytes=observed.clone();
+                        connections.spawn(async move{
+                            let server=tokio::net::TcpStream::connect((host.as_str(),upstream)).await?;
+                            let (mut cr,mut cw)=client.into_split();let (mut sr,mut sw)=server.into_split();
+                            let upload=async{tokio::io::copy(&mut cr,&mut sw).await?;sw.shutdown().await};
+                            let download=async{let mut buffer=[0u8;16384];loop{let n=sr.read(&mut buffer).await?;if n==0{break}bytes.fetch_add(n as u64,Ordering::SeqCst);cw.write_all(&buffer[..n]).await?;}cw.shutdown().await};
+                            tokio::try_join!(upload,download)?;Ok::<_,std::io::Error>(())
+                        });
+                    }
+                    _=connections.join_next(),if !connections.is_empty()=>{}
+                }
+            }
+        });
+        let mut proxied = original.clone();
+        proxied.set_host(Some("127.0.0.1"))?;
+        proxied.set_port(Some(port)).map_err(|_| "proxy port")?;
+        let pool = PgPool::connect(proxied.as_str()).await?;
+        Ok((Self { bytes, task }, pool))
+    }
+}
 use std::{
     borrow::Cow,
     env, fs,
@@ -449,6 +492,51 @@ async fn migration_projection_fences_hot_flags_and_bounded_reconstruction()
     assert_eq!(budgeted["remainingRows"], 1);
     sqlx::query("DELETE FROM engine_emails WHERE id=$1")
         .bind(oversized)
+        .execute(&pool)
+        .await?;
+    // A concurrent enlargement after the charged snapshot must stay in PG.
+    // Count opaque downstream bytes through a test-only loopback relay: this
+    // catches an uncharged second full-JSON read, without inspecting/logging it.
+    let enlarged = Uuid::from_u128(199);
+    sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,parsed,header_cache_format,header_operational_facts,header_cache_fingerprint) SELECT $1,account_id,blob_hash,size,received_at,$1,$3,1,$4,engine_header_cache_fingerprint_v2($1,account_id,blob_hash,size,$1,1::smallint,$3,$4,NULL,NULL,NULL) FROM engine_emails WHERE id=$2").bind(enlarged).bind(ids[0]).bind(&legacy).bind(&facts).execute(&pool).await?;
+    let (wire, proxied) = WireProxy::connect(&address).await?;
+    let gate = Gate::new();
+    let release = Release(gate.clone());
+    let store = Arc::new(GateObjects {
+        inner: blobs.clone(),
+        gate: gate.clone(),
+        on_put: false,
+    });
+    let scoped = scope.clone();
+    let db = proxied.clone();
+    let task = tokio::spawn(async move { cache::apply(&db, &scoped, store, 10, None).await });
+    gate.entered().await;
+    let before_wire = wire.bytes.load(Ordering::SeqCst);
+    sqlx::query("UPDATE engine_emails SET parsed=parsed||jsonb_build_object('concurrentUnknown',repeat('x',67108865)) WHERE id=$1").bind(enlarged).execute(&pool).await?;
+    drop(release);
+    let result = task.await?.unwrap();
+    let transferred = wire.bytes.load(Ordering::SeqCst) - before_wire;
+    assert!(
+        transferred < 1024 * 1024,
+        "final CAS must not transfer the enlarged JSON: {transferred} bytes"
+    );
+    assert_eq!(result["skipped"]["changed"], 1);
+    assert_eq!(result["committedRows"], 0);
+    assert_eq!(result["remainingRows"], 1);
+    assert!(result["workBytes"].as_u64().unwrap() < 1024 * 1024);
+    assert!(
+        sqlx::query_scalar::<_, i32>(
+            "SELECT octet_length(jsonb_send(parsed)) FROM engine_emails WHERE id=$1"
+        )
+        .bind(enlarged)
+        .fetch_one(&pool)
+        .await?
+            > 67108864
+    );
+    proxied.close().await;
+    drop(wire);
+    sqlx::query("DELETE FROM engine_emails WHERE id=$1")
+        .bind(enlarged)
         .execute(&pool)
         .await?;
     // Resume after a source deletion without resurrecting it, and retain a

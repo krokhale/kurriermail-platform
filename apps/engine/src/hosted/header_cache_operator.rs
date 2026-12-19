@@ -185,16 +185,14 @@ impl Progress {
         json!({"policy":POLICY,"mode":"apply","scope":scope,"attemptedRows":self.attempted,"committedRows":self.committed,"viewChangedRows":self.visible,"skipped":{"changed":self.changed,"busy":self.busy},"unresolved":{"missingSource":self.missing,"invalidSource":self.invalid,"invalidHeaders":self.headers,"headerTooLarge":self.large},"rawLoadsAttempted":self.loads,"validatedSourceBytes":self.bytes,"workBytes":self.work,"lastAttempted":self.last,"nextAfter":self.next,"remainingRows":self.remaining,"commitUncertain":self.uncertain,"stopReason":stop,"outcome":if error.is_some(){"error"}else if stop=="complete"{"complete"}else{"more"},"errorCode":error})
     }
 }
-fn visible(parsed: &Value) -> Value {
-    let mut object = Map::new();
-    for field in FIELDS {
-        if let Some(value) = parsed.get(field) {
-            object.insert(field.to_owned(), value.clone());
-        } else if ["subject", "messageId", "inReplyTo", "references", "sentAt"].contains(&field) {
-            object.insert(field.to_owned(), Value::Null);
+fn visible_equal(parsed: &Value, canonical: &Map<String, Value>) -> bool {
+    FIELDS.into_iter().all(|field| match parsed.get(field) {
+        Some(value) => canonical.get(field) == Some(value),
+        None => {
+            ["subject", "messageId", "inReplyTo", "references", "sentAt"].contains(&field)
+                && canonical.get(field).is_some_and(Value::is_null)
         }
-    }
-    Value::Object(object)
+    })
 }
 struct Prepared {
     fields: Map<String, Value>,
@@ -261,10 +259,10 @@ pub async fn apply(
             sqlx::query("SET LOCAL statement_timeout='5s'").execute(&mut *snapshot).await?;
             scope_exists(&mut snapshot,scope,false).await?;
             let remaining=(67108864-work.spent()) as i64;
-            let row=sqlx::query("WITH source AS MATERIALIZED(SELECT *,octet_length(jsonb_send(parsed))::bigint+COALESCE(octet_length(jsonb_send(header_operational_facts)),0)::bigint AS cache_bytes FROM engine_emails WHERE id=$1 AND account_id=$2 AND blob_hash=$3 AND size=$4 AND thread_id=$6 AND header_cache_format<2) SELECT id,blob_hash,size,thread_id,header_cache_format,header_operational_facts,header_cache_fingerprint,cache_bytes,CASE WHEN cache_bytes<=$5 THEN parsed END AS parsed,CASE WHEN cache_bytes<=$5 THEN engine_legacy_sent_at_seconds_v1(parsed->'sentAt') END AS effective_seconds FROM source").bind(id).bind(scope.account_id).bind(&hash).bind(size).bind(remaining).bind(candidate.get::<Uuid,_>("thread_id")).fetch_optional(&mut *snapshot).await?;
+            let row=sqlx::query("WITH source AS MATERIALIZED(SELECT *,octet_length(jsonb_send(parsed))::bigint+COALESCE(octet_length(jsonb_send(header_operational_facts)),0)::bigint AS cache_bytes FROM engine_emails WHERE id=$1 AND account_id=$2 AND blob_hash=$3 AND size=$4 AND thread_id=$6 AND header_cache_format<2) SELECT id,blob_hash,size,thread_id,header_cache_format,sha256(jsonb_send(parsed)) AS parsed_digest,sha256(jsonb_send(header_operational_facts)) AS facts_digest,header_cache_fingerprint,cache_bytes,CASE WHEN cache_bytes<=$5 THEN parsed END AS parsed,CASE WHEN cache_bytes<=$5 THEN engine_legacy_sent_at_seconds_v1(parsed->'sentAt') END AS effective_seconds FROM source").bind(id).bind(scope.account_id).bind(&hash).bind(size).bind(remaining).bind(candidate.get::<Uuid,_>("thread_id")).fetch_optional(&mut *snapshot).await?;
             snapshot.commit().await?;
             let Some(row)=row else {p.last=Some(id);p.attempted+=1;p.changed+=1;p.next=Some(id);continue;};
-            if row.get::<Option<Value>,_>("parsed").is_none(){stop="workBudget";break;}
+            let Some(old)=row.get::<Option<Value>,_>("parsed") else {stop="workBudget";break;};
             work.charge(row.get::<i64,_>("cache_bytes") as usize).map_err(|_|ApiError::unavailable())?;
             p.last=Some(id);p.attempted+=1;
             if cache.is_none(){
@@ -296,7 +294,6 @@ pub async fn apply(
                 // The immutable hash can be reused, but every origin size and
                 // prior association is separately checked before committing.
                 if size!=p.bytes {p.invalid+=1;p.next=Some(id);continue;}
-                let old:Value=row.get("parsed");
                 let charged=serde_json::to_vec(&prepared.fields).map_err(|_|ApiError::unavailable())?.len();
                 if work.charge(charged).is_err(){p.attempted-=1;p.last=p.next;stop="workBudget";break;}
                 let mut tx=pool.begin().await?;
@@ -305,18 +302,20 @@ pub async fn apply(
                 scope_exists(&mut tx,scope,true).await?;
                 sqlx::query("LOCK TABLE engine_emails IN ROW EXCLUSIVE MODE").execute(&mut *tx).await?;
                 if !fence(&mut tx).await?{return Err(rejected("unsupportedPolicy"));}
-                let live=sqlx::query("SELECT parsed,header_cache_format,header_operational_facts,header_cache_fingerprint,blob_hash,size,thread_id FROM engine_emails WHERE id=$1 AND account_id=$2 FOR UPDATE SKIP LOCKED").bind(id).bind(scope.account_id).fetch_optional(&mut *tx).await?;
+                // Only a Boolean crosses the final locking boundary. Whole-
+                // cache/fact equality stays in PostgreSQL, so a concurrent
+                // unknown-field enlargement cannot trigger another JSON transfer.
+                let live=sqlx::query("SELECT header_cache_format=$3 AND blob_hash=$4 AND size=$5 AND thread_id=$6 AND sha256(jsonb_send(parsed))=$7 AND sha256(jsonb_send(header_operational_facts)) IS NOT DISTINCT FROM $8 AND header_cache_fingerprint IS NOT DISTINCT FROM $9 AS matches FROM engine_emails WHERE id=$1 AND account_id=$2 FOR UPDATE SKIP LOCKED").bind(id).bind(scope.account_id).bind(row.get::<i16,_>("header_cache_format")).bind(&hash).bind(size).bind(row.get::<Uuid,_>("thread_id")).bind(row.get::<Vec<u8>,_>("parsed_digest")).bind(row.get::<Option<Vec<u8>>,_>("facts_digest")).bind(row.get::<Option<Vec<u8>>,_>("header_cache_fingerprint")).fetch_optional(&mut *tx).await?;
                 let Some(live)=live else {
                     let exists:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM engine_emails WHERE id=$1 AND account_id=$2)").bind(id).bind(scope.account_id).fetch_one(&mut *tx).await?;
                     if exists{p.busy+=1;}else{p.changed+=1;}
                     tx.commit().await?;p.next=Some(id);continue;
                 };
-                if live.get::<Value,_>("parsed")!=old || live.get::<i16,_>("header_cache_format")!=row.get::<i16,_>("header_cache_format") || live.get::<Option<Value>,_>("header_operational_facts")!=row.get::<Option<Value>,_>("header_operational_facts") || live.get::<Option<Vec<u8>>,_>("header_cache_fingerprint")!=row.get::<Option<Vec<u8>>,_>("header_cache_fingerprint") || live.get::<String,_>("blob_hash")!=hash || live.get::<i64,_>("size")!=size || live.get::<Uuid,_>("thread_id")!=row.get::<Uuid,_>("thread_id") {p.changed+=1;tx.commit().await?;p.next=Some(id);continue;}
-                let before=visible(&old);let mut new=old;new.as_object_mut().ok_or_else(ApiError::unavailable)?.extend(prepared.fields.clone());
+                if !live.get::<bool,_>("matches") {p.changed+=1;tx.commit().await?;p.next=Some(id);continue;}
                 let old_tuple=row.get::<Option<i64>,_>("effective_seconds").map(|s|(s,0));
-                let view_changed=before!=visible(&new) || old_tuple!=prepared.tuple;
+                let view_changed=!visible_equal(&old,&prepared.fields) || old_tuple!=prepared.tuple;
                 let seconds=prepared.tuple.map(|v|v.0);let nanos=prepared.tuple.map(|v|v.1);
-                sqlx::query("UPDATE engine_emails SET parsed=$3,header_cache_format=2,header_operational_facts=COALESCE(header_operational_facts,engine_header_operational_facts_v1(parsed)),sent_at_sort_seconds=$4,sent_at_sort_nanos=$5,header_cache_fingerprint=engine_header_cache_fingerprint_v2(id,account_id,blob_hash,size,thread_id,2::smallint,$3,COALESCE(header_operational_facts,engine_header_operational_facts_v1(parsed)),$4,$5,reply_parent_context) WHERE id=$1 AND account_id=$2").bind(id).bind(scope.account_id).bind(new).bind(seconds).bind(nanos).execute(&mut *tx).await?;
+                sqlx::query("UPDATE engine_emails SET parsed=parsed||$3::jsonb,header_cache_format=2,header_operational_facts=COALESCE(header_operational_facts,engine_header_operational_facts_v1(parsed)),sent_at_sort_seconds=$4,sent_at_sort_nanos=$5,header_cache_fingerprint=engine_header_cache_fingerprint_v2(id,account_id,blob_hash,size,thread_id,2::smallint,parsed||$3::jsonb,COALESCE(header_operational_facts,engine_header_operational_facts_v1(parsed)),$4,$5,reply_parent_context) WHERE id=$1 AND account_id=$2").bind(id).bind(scope.account_id).bind(Value::Object(prepared.fields.clone())).bind(seconds).bind(nanos).execute(&mut *tx).await?;
                 if view_changed {super::store::Kernel::changes(&mut tx,scope.account_id,&[("Email",id,"updated")]).await?;}
                 if tx.commit().await.is_err(){p.uncertain=true;return Err(ApiError::unavailable());}
                 p.committed+=1;if view_changed{p.visible+=1;}
