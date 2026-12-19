@@ -64,3 +64,11 @@ helpers. Owning SDK fixtures cover frozen inputs, capability gates, recursive
 filter bounds, large ID windows, one-batch wiring, missing/shuffled results,
 malformed-success bindings and finite failures without retries. Real-engine,
 S3/provider-preservation and assigned peer gates remain recorded on the draft PR.
+
+`pnpm test:mailbox-query` is the committed API-only journey for the isolated dev
+engine. It checks discovery before creating folders or uploading mail, then uses
+only a fresh synthetic tenant: two accounts, two principals, 100 custom folders
+and one imported message. It covers pages past the Get-all bound, filter/tree/
+window oracles, unchanged mail bytes/states, guarded rename/reparent/delete and
+current read-only/revoked grants. It finally disables only that tenant. Its source
+and web types are checked; execution waits for the reviewed engine handoff.
