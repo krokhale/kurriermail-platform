@@ -55,3 +55,11 @@ transport limits are not redesigned by these binding guards.
 Actual SDK/S3 qualification will use a fresh synthetic tenant and a separate
 read-only check of the seven earlier SES proofs. No submissions, production
 resources, UI changes, reconstruction or new storage are selected.
+
+`pnpm test:mail-reads` is the committed API-only journey. It requires the matching
+getAll capability before uploading mail, uses existing writes only to prepare
+three synthetic messages and a101-folder count boundary, then checks explicit,
+empty, missing/foreign and raw null/all reads. It compares message/part hashes and
+Email/Thread/Mailbox views, exercises finite count errors and current read-only/
+revoked grants, and finally disables only its new tenant. The source/types are
+checked; execution waits for the independently reviewed engine handoff.
