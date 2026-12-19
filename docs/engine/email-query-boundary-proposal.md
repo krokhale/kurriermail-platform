@@ -1,12 +1,13 @@
-# Email/query boundary proposal
+# Frozen Email/query boundary contract
 
-Design only, from reconciled main
+Agreed selected contract, from reconciled main
 `f0675aae292664a02718cfc1f6716e5f138ab330`. Email/query and
-Email/queryChanges already dispatch. This proposes strict bounded inputs,
+Email/queryChanges already dispatch. This selects strict bounded inputs,
 represented-number handling, truthful capacity/resync errors and one SDK query
 result authority over the existing PostgreSQL predicates. It adds no search
-index, store, schema, history, raw-object I/O or new method dispatch. No runtime
-edit starts before exact joint agreement is frozen and recorded in issue #5.
+index, store, schema, history, raw-object I/O or new method dispatch. This
+documentation checkpoint changes no runtime. Its exact frozen revision must be
+recorded in issue #5 before the first runtime edit; the PR report links that record.
 
 ## Current source and observed boundary
 
@@ -46,13 +47,13 @@ false. Preserve outer Request forward-compatibility behavior; this is method-onl
 
 | Argument | Proposed type/default |
 | --- | --- |
-| accountId | required protocol Id; canonical native-account choice below |
+| accountId | required protocol Id; canonical native account UUID; valid aliases return accountNotFound |
 | filter | object or null; omitted/null means existing empty condition |
 | sort | comparator array or null, at most four; omitted/null keeps receivedAt descending; explicit [] keeps UUID order |
 | position | non-null Int, omitted 0 |
 | anchor | protocol Id or null, omitted null |
 | anchorOffset | non-null Int, omitted 0 |
-| limit | UnsignedInt or null; retain existing omission/null policy unless explicitly amended below |
+| limit | UnsignedInt or null; omitted/null means 1000; explicit values clamp at 1000 |
 | calculateTotal | non-null Boolean, omitted false |
 | collapseThreads | non-null Boolean, omitted false |
 
@@ -114,7 +115,7 @@ Unknown/nonmatching anchor means anchorNotFound. Negative effective positions
 clamp to zero, including positions relative to the total; positions beyond the
 end return an empty list. Keep limit zero and the maximum enforced limit 1000.
 
-Use checked safe-range arithmetic for the response position. Proposed preview
+Use checked safe-range arithmetic for the response position. Selected preview
 edge: an anchor plus a valid safe offset yielding a positive position above the
 safe range is invalidArguments rather than emitting an unsafe JSON integer.
 This matches the qualified Mailbox boundary without inventing a clamp.
@@ -154,7 +155,7 @@ old/new states. Unknown, old and currently issued bounded tokens all resync.
 Invalid syntax/unsupported filters/sorts and revoked access are not disguised as
 a generic resync. Durable object /changes remains separately usable.
 
-## Discovery and SDK proposal
+## Discovery and SDK agreement
 
 Keep existing method/advancedQuery negotiation; no new Boolean gate is needed for
 the unchanged supported query semantics. Add numeric maxEmailQueryCandidates=10000
@@ -167,45 +168,52 @@ result binder to the existing seven-call getMailboxPage. Preserve public names,
 signatures/types/reexports, one transport and no retry/split. Do not add a typed
 queryChanges helper whose only result is failure.
 
-Proposed native typed guard: canonical lowercase account/folder/anchor UUID
+Agreed native typed guard: canonical lowercase account/folder/anchor UUID
 inputs, safe numeric fields, exact account binding, nonempty UTF-8 state <= 2048,
 safe position/counts, canonical unique ids in wire order, ids length <= known
-effective request bound and <= returned limit if present. Retain optional limit
-and total; require total when requested, reject a nonempty window extending past
-a supplied total, but allow empty positions beyond total. Do not demand state
-advancement across pure reads or equal states across different method calls.
+effective request bound and <= returned limit if present. Retain optional returned limit, allowing a lower server limit, but never above
+the known effective request bound; ids must fit both. total is present if and only
+if calculateTotal=true. Reject a nonempty window extending past total, but allow
+empty positions beyond total. Without an anchor, a nonnegative input position
+must echo; a negative position is checked against total when available. Do not
+demand state advancement across pure reads or equal states across method calls.
 
-The page applies that same binder to every query alias, then the existing complete
-Get-partition guard to selected Email IDs and derived first-order unique Thread
-IDs. Preserve separate query/Email/Thread states, order and missing selections.
-Full Thread membership is not restricted to selected Email IDs. No invented
-empty MIME fields, raw/body fetch, silent drop or atomic-snapshot claim.
+The page applies that same binder to all three query aliases, then the existing
+complete Get-partition guard to ALL three Email/get selections and first-order
+unique derived Thread IDs. Summary threadIds must be canonical as well. Preserve
+separate query/Email/Thread states, order and missing selections. Full Thread
+membership is not restricted to selected Email IDs. No invented empty MIME fields,
+raw/body fetch, silent drop or atomic-snapshot claim.
 
-## Compatibility choices to agree before freeze
+## Agreed compatibility amendments
 
-1. **Limit default recommendation: retain omitted 50 / null 1000 in this narrow slice.**
-   This preserves the frozen preview and caller results. It is an explicit
-   RFC-default compatibility exception: RFC8620 treats omission as null for this
-   nullable argument. Alternative requires an explicit amendment: both become 1000,
-   with typed queryMessages sending explicit 50 for its historical default. No
-   silent default change is proposed. The SDK binder must use the agreed choice
-   and document any stricter native subset on future standard servers.
-2. **Account recommendation: canonical native account IDs**, matching the newer
-   Get/Mailbox query boundaries; syntactically valid aliases return accountNotFound.
-   This intentionally tightens the observed compact-account alias behavior. Keep
-   filter-leaf UUID aliases unchanged to preserve predicate semantics.
-3. **Selected validity/error amendments:** non-null numeric/Boolean arguments,
+1. **Raw omitted/null limit both mean 1000.** This is an intentional amendment of
+   the prior preview's omitted 50 / null 1000 split, matching RFC nullable semantics
+   and the qualified Mailbox behavior. The baseline probe above honestly records
+   the old result, not the candidate policy. Update affected native default tests
+   explicitly against this selected before/after behavior.
+2. **Typed queryMessages keeps its existing caller result default.** When limit
+   is omitted or undefined, send explicit 50. Forward explicit null and explicit
+   numeric values under the frozen policy. Keep the public optional MessageQuery
+   type: do not use a schema output default that makes limit required. The seven-
+   call page already sends explicit limits and keeps them unchanged.
+3. **Canonical native account IDs** match the newer Get/Mailbox query boundaries;
+   syntactically valid aliases return accountNotFound. This intentionally tightens
+   the observed compact-account behavior. Preserve filter-leaf UUID alias and
+   existing Date predicate decoding to retain matching semantics.
+4. **Selected validity/error amendments** are non-null numeric/Boolean arguments,
    represented-number acceptance, safe response positions, strict resync args and
-   tooManyObjects for the existing candidate cap. Existing valid filters, sort,
-   cache values, state policy and returned ordering remain unchanged.
+   tooManyObjects at the existing candidate cap. Existing valid filter/sort/cache
+   values, query-v3 state production and full ordered result semantics stay.
 
-Freeze these choices jointly and record the exact revision before code. Tests
-must cover raw numeric spellings/unsafe bounds, omitted/null/empty cases, unknown
-keys and native aliases, truth/order/collapse/window equivalence,10000 / 10001 cap,
-current Read/resync, query→deleted-selection Get and typed malformed envelopes.
-Use only disposable/new synthetic scopes and a later separately reviewed
-preserving handoff. Runtime217 and seven provider records remain untouched at
-this proposal; no sends, maintenance, UI or production work.
+Record the exact frozen revision before code. Tests must cover raw numeric
+spellings/unsafe bounds, new raw defaults and retained explicit typed 50, null/empty
+cases, unknown keys/native aliases, truth/order/collapse/window equivalence,
+10000/10001 cap, current Read/resync, all page Get selections including deletion
+between calls, canonical summary threadIds and malformed SDK envelopes. Use only
+disposable/new synthetic scopes and a later independently reviewed preserving
+handoff. Runtime 217 and seven provider records remain untouched at this frozen
+documentation checkpoint; no sends, maintenance, UI or production work.
 
 References: [RFC8620 query](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.5),
 [queryChanges](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.6),

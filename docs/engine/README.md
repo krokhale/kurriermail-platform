@@ -173,7 +173,8 @@ records the preserving restart to 2170534, scoped versus reused checks and exact
 source/receipt hashes. Import/global Date policies and historical data remain
 unchanged; no production rollout follows.
 
-The next [Email/query boundary proposal](email-query-boundary-proposal.md) audits
+The selected [Email/query boundary contract](email-query-boundary-proposal.md) audits
 the already-dispatched query/resync paths and matching SDK result binding. It is
-design only, with explicit default/alias compatibility choices still to agree;
-no query policy, cache, schema or runtime changes are implied by the proposal.
+agreed and frozen, including the intentional raw omitted/null limit amendment
+and explicit SDK 50 preservation. Its exact revision must be recorded in issue #5
+before code; this documentation checkpoint changes no query/cache/schema/runtime.

@@ -32,5 +32,11 @@
   },
   "runtimeEditsAtCheckpoint": 0,
   "newSends": 0,
-  "sharedRuntimeRestart": false
+  "sharedRuntimeRestart": false,
+  "selectedAmendments": {
+    "rawOmittedAndNullLimit": 1000,
+    "typedOmittedOrUndefinedLimitSentExplicitly": 50,
+    "canonicalNativeAccountIds": true,
+    "runtimeImplementedAtThisEvidence": false
+  }
 }
