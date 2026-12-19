@@ -184,6 +184,8 @@ equal; no new search/history/schema or production rollout is implied.
 
 The [Email update/destroy boundary contract](email-mutation-boundary-proposal.md)
 is jointly frozen, with [disposable pre-implementation evidence](evidence-email-mutation-design-2026-12-19.json).
-Its exact revision must be recorded in the issue before runtime work; vendor draft
+Its exact revision was recorded in the issue before runtime work; vendor draft
 creation, shared cleanup/submission helpers and raw slash compatibility remain
-explicitly separate. This documentation checkpoint implements no behavior.
+explicitly separate. The [implementation checkpoint](email-mutation-preview.md)
+passes author Rust/HTTP/TLS checks and old vendor replay compatibility; independent
+acceptance, actual SDK/S3 and a coordinated preserving handoff remain gates.

@@ -23,7 +23,7 @@ struct SetArgs {
 fn object_error(error: &ApiError) -> Value {
     json!({"type":match error.code {"notFound"=>"notFound","forbidden"=>"forbidden","alreadyExists"=>"alreadyExists","mailboxHasEmail"=>"mailboxHasEmail","mailboxHasChild"=>"mailboxHasChild",_=>"invalidProperties"}})
 }
-fn patch_component(value: &str) -> ApiResult<String> {
+pub(super) fn patch_component(value: &str) -> ApiResult<String> {
     let mut output = String::new();
     let mut chars = value.chars();
     while let Some(c) = chars.next() {
@@ -49,83 +49,6 @@ impl Kernel {
     ) -> ApiResult<()> {
         sqlx::query("INSERT INTO engine_audit(id,application,tenant_id,actor_subject,actor_principal_id,action,resource_id) VALUES($1,$2,$3,$4,$5,$6,$7)").bind(Uuid::new_v4()).bind(&self.application).bind(actor.tenant).bind(&actor.subject).bind(actor.principal).bind(action).bind(resource).execute(&mut **tx).await?;
         Ok(())
-    }
-    pub async fn email_set(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
-        if args
-            .get("create")
-            .and_then(Value::as_object)
-            .is_some_and(|m| !m.is_empty())
-        {
-            return self.draft_set(actor, args).await;
-        }
-        let args: SetArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        if args.create.len() + args.update.len() + args.destroy.len() > 100
-            || args.destroy.iter().any(|id| args.update.contains_key(id))
-        {
-            return Err(ApiError::invalid());
-        }
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, args.account_id, true)
-            .await?;
-        let old = current(&mut tx, args.account_id, "Email").await?;
-        if args
-            .if_in_state
-            .as_ref()
-            .is_some_and(|s| decode_state(s, args.account_id, "Email").ok() != Some(old))
-        {
-            return Err(ApiError {
-                status: 409,
-                code: "stateMismatch",
-            });
-        }
-        let mut updated = Map::new();
-        let mut not_updated = Map::new();
-        let mut destroyed = Vec::new();
-        let mut not_destroyed = Map::new();
-        for (key, patch) in args.update {
-            let result = match Uuid::parse_str(&key) {
-                Ok(id) => {
-                    self.patch_email(&mut tx, actor, args.account_id, id, patch)
-                        .await
-                }
-                Err(_) => Err(ApiError::not_found()),
-            };
-            match result {
-                Ok(()) => {
-                    updated.insert(key, Value::Null);
-                }
-                Err(e) if e.status < 500 => {
-                    not_updated.insert(key, object_error(&e));
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        for key in args.destroy {
-            let result = match Uuid::parse_str(&key) {
-                Ok(id) => {
-                    self.destroy_email(&mut tx, actor, args.account_id, id)
-                        .await
-                }
-                Err(_) => Err(ApiError::not_found()),
-            };
-            match result {
-                Ok(()) => destroyed.push(key),
-                Err(e) if e.status < 500 => {
-                    not_destroyed.insert(key, object_error(&e));
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        let after = current(&mut tx, args.account_id, "Email").await?;
-        tx.commit().await?;
-        let not_created: Map<_, _> = args
-            .create
-            .into_keys()
-            .map(|id| (id, json!({"type":"invalidProperties"})))
-            .collect();
-        Ok(
-            json!({"accountId":args.account_id,"oldState":state(args.account_id,"Email",old),"newState":state(args.account_id,"Email",after),"created":{},"notCreated":not_created,"updated":updated,"notUpdated":not_updated,"destroyed":destroyed,"notDestroyed":not_destroyed}),
-        )
     }
     pub(super) async fn patch_email(
         &self,

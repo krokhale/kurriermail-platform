@@ -1,5 +1,10 @@
 # Hosted engine rollout status
 
+The [noncreate Email mutation candidate](email-mutation-preview.md) passes author
+Rust/HTTP/TLS, rollback and old vendor replay checks. Independent engine acceptance,
+actual SDK/S3 and preservation handoff remain pending; shared development runtime
+is still ff4. No schema/store/send or production change is selected.
+
 The [Email/query boundary preview](email-query-preview.md) passes author checks
 for strict arguments/numerics/capacity/windows and explicit resync over the same
 query policy. Independent review, the preserving restart from 217 to ff4aa8f and
