@@ -1,6 +1,9 @@
-# Existing Email update/destroy boundary proposal
+# Existing Email update/destroy boundary contract
 
-Status: design for joint review, **not frozen or approved for runtime edits**.
+Status: **agreed and frozen before runtime edits**. The engine and SDK owners
+accepted this selected contract under standing maintainer authorization. The
+historical proposal filename preserves links; implementation and live development
+qualification remain separate work with independent exact-source review.
 Base main: `3f140eda865c6f4faee98691555d99fb9a4a1548`. The query pair is merged;
 development continues on its reviewed ff4 runtime. No shared-service operation,
 migration, object-store access or existing-account mutation belongs to this design.
@@ -65,7 +68,7 @@ guard spelling. All-failed and successful no-op calls retain state.
 
 ## IDs, creation references and collision policy
 
-**Recommended explicit validity amendment for agreement:** existing record targets
+The selected explicit validity amendment: existing record targets
 use canonical native UUID lookup. A syntax-valid compact/uppercase/unknown target
 returns per-item notFound after current Modify; never mutate through an alias.
 The probe documents that this tightens previous raw write alias acceptance. The
@@ -85,7 +88,7 @@ import ownership pattern. Direct kernel email_set callers use an empty map throu
 the same route. Vendor creates and Mailbox/Copy/Submission resolution are unchanged.
 Current Modify and state guard precede any source-dependent item work.
 
-Recommended collision distinction, to freeze explicitly:
+The selected collision distinction:
 
 - Two update target keys resolving to the same ID are a structural map collision:
   invalidArguments for the method, detected before any mutation. Preserve this
@@ -100,7 +103,7 @@ Recommended collision distinction, to freeze explicitly:
   collisions are invalidProperties/mailboxIds; duplicate resolved child paths are
   invalidPatch. Unrelated valid items survive. No silent overwrite.
 
-This target-collision exception and canonical-target amendment are joint design
+This target-collision exception and canonical-target amendment are agreed design
 choices, not claims that the prior resolver already has these semantics.
 
 ## Writable patch subset and errors
@@ -185,8 +188,9 @@ setResult/itemError binder when unused. No new transport/registry/DTO ownership.
 Use existing canonicalUuid and opaqueState primitives locally: nonempty well-formed
 UTF-8 states at most 2048 bytes, preserving aliases as opaque input. Do not compare
 oldState to the guard or require newState advancement for a successful no-op.
-Retain finite errors and null/empty result compatibility for older native engines.
-SDK optional properties must be finite known roots, not arbitrary error payloads.
+Retain finite errors and null/empty result compatibility for older native engines,
+including nullable oldState. SDK optional properties is a unique array of at most
+two known roots, keywords/mailboxIds, not arbitrary error payloads.
 
 Preflight the existing combined operation/root-map counts before nested Zod
 parsing/cloning, retaining current limits rather than inventing a global parser or
@@ -201,9 +205,11 @@ complete nullable/partial/willDestroy error fixtures; no oldState echo invariant
 
 ## Acceptance and limits
 
-Before freezing, jointly confirm the canonical-target amendment, target-collision
-method exception and SDK null/subset choices above. Record exact frozen commit
-and selected implementation scope in issue #5 **before runtime edits**.
+The canonical-target amendment, target-collision method exception and SDK null/
+subset choices above are jointly agreed. Record this exact frozen commit and the
+selected implementation scope in issue #5 **before runtime edits**; no additional
+human approval is needed for the agreed development work. Preserve the design
+probe as historical evidence rather than claiming it tests the implementation.
 
 Author checks: Rust/fmt/all-target denied Clippy; affected mutation/creation/
 submission/copy/draft cases plus full hosted HTTP and verified TLS as justified.

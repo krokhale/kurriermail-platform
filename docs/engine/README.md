@@ -182,8 +182,8 @@ records the preserving restart to ff4aa8f and separate seven-provider-record pro
 All existing rows/history/configuration and provider hashes/threads/statuses remain
 equal; no new search/history/schema or production rollout is implied.
 
-The next [Email update/destroy boundary proposal](email-mutation-boundary-proposal.md)
-is design-only, with [disposable current-behavior evidence](evidence-email-mutation-design-2026-12-19.json).
-Its compatibility choices require joint freeze and issue recording before runtime
-work; vendor draft creation, shared cleanup/submission helpers and raw slash
-compatibility are explicitly separate.
+The [Email update/destroy boundary contract](email-mutation-boundary-proposal.md)
+is jointly frozen, with [disposable pre-implementation evidence](evidence-email-mutation-design-2026-12-19.json).
+Its exact revision must be recorded in the issue before runtime work; vendor draft
+creation, shared cleanup/submission helpers and raw slash compatibility remain
+explicitly separate. This documentation checkpoint implements no behavior.
