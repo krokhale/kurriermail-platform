@@ -172,3 +172,12 @@ separate seven-provider-record readback pass. [Final evidence](evidence-copy-dat
 records the preserving restart to 2170534, scoped versus reused checks and exact
 source/receipt hashes. Import/global Date policies and historical data remain
 unchanged; no production rollout follows.
+
+The [Email/query boundary contract](email-query-boundary-proposal.md) was frozen
+and recorded before code, including raw omitted/null limit 1000 and explicit SDK
+50 preservation. The [implementation checkpoint](email-query-preview.md) retains
+the existing evaluator. Author HTTP/TLS, independent engine review, old-to-new
+policy probe and actual no-send SDK/S3 qualification pass. [Final evidence](evidence-email-query-2026-12-19.json)
+records the preserving restart to ff4aa8f and separate seven-provider-record proof.
+All existing rows/history/configuration and provider hashes/threads/statuses remain
+equal; no new search/history/schema or production rollout is implied.

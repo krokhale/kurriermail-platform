@@ -1,14 +1,17 @@
 //! Bounded query predicates; only fixed SQL fragments and owned bound values.
 use super::{
     error::{ApiError, ApiResult},
+    get,
     mail::{current, state},
     store::{Actor, Kernel},
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::{Postgres, QueryBuilder, Row};
 use std::collections::BTreeSet;
 use uuid::Uuid;
+
+const MAX: i64 = 9_007_199_254_740_991;
 
 fn unsupported_filter() -> ApiError {
     ApiError {
@@ -69,6 +72,70 @@ struct Condition {
     cc: Option<String>,
     bcc: Option<String>,
 }
+fn number(args: &mut Value, key: &str, signed: bool, nullable: bool) -> ApiResult<()> {
+    match args.get(key) {
+        None => Ok(()),
+        Some(v) if nullable && v.is_null() => Ok(()),
+        Some(v) => {
+            let n = get::integer(v, signed)?;
+            args[key] = json!(n);
+            Ok(())
+        }
+    }
+}
+fn arguments(mut value: Value) -> ApiResult<Query> {
+    let object = value.as_object().ok_or_else(ApiError::invalid)?;
+    if object.keys().any(|key| {
+        ![
+            "accountId",
+            "filter",
+            "sort",
+            "position",
+            "anchor",
+            "anchorOffset",
+            "limit",
+            "calculateTotal",
+            "collapseThreads",
+        ]
+        .contains(&key.as_str())
+    }) {
+        return Err(ApiError::invalid());
+    }
+    for key in ["position", "anchorOffset"] {
+        number(&mut value, key, true, false)?;
+    }
+    number(&mut value, "limit", false, true)?;
+    for key in ["calculateTotal", "collapseThreads"] {
+        if value.get(key).is_some_and(|v| !v.is_boolean()) {
+            return Err(ApiError::invalid());
+        }
+    }
+    let account = value["accountId"]
+        .as_str()
+        .filter(|s| super::creation_ids::valid_id(s))
+        .ok_or_else(ApiError::invalid)?;
+    get::native(account).ok_or_else(ApiError::not_found)?;
+    let args: Query = serde_json::from_value(value).map_err(|_| ApiError::invalid())?;
+    if args.sort.as_ref().is_some_and(|v| v.len() > 4)
+        || args
+            .anchor
+            .as_ref()
+            .is_some_and(|s| !super::creation_ids::valid_id(s))
+    {
+        return Err(ApiError::invalid());
+    }
+    Ok(args)
+}
+fn comparators(value: Option<Vec<Comparator>>) -> Vec<Comparator> {
+    value.unwrap_or_else(|| {
+        vec![Comparator {
+            property: "receivedAt".into(),
+            is_ascending: false,
+            keyword: None,
+            _collation: None,
+        }]
+    })
+}
 fn text(value: String) -> ApiResult<String> {
     if value.len() > 1024 || value.contains('\0') {
         Err(ApiError::invalid())
@@ -90,7 +157,7 @@ fn thread_keyword(q: &mut QueryBuilder<Postgres>, keyword: String, all: bool) {
 }
 fn predicate(
     q: &mut QueryBuilder<Postgres>,
-    value: Value,
+    mut value: Value,
     depth: usize,
     budget: &mut usize,
 ) -> ApiResult<()> {
@@ -151,6 +218,9 @@ fn predicate(
         return Err(ApiError::invalid());
     }
     *budget -= object.len();
+    for key in ["minSize", "maxSize"] {
+        number(&mut value, key, false, false)?;
+    }
     let c: Condition = serde_json::from_value(value).map_err(|_| ApiError::invalid())?;
     q.push("(TRUE");
     if let Some(folder) = c.in_mailbox {
@@ -223,6 +293,64 @@ fn predicate(
     Ok(())
 }
 
+fn ordered_query(
+    account: Uuid,
+    filter: Value,
+    sorts: &[Comparator],
+) -> ApiResult<QueryBuilder<Postgres>> {
+    let mut q = QueryBuilder::<Postgres>::new(
+        "SELECT e.id,e.thread_id FROM engine_emails e WHERE e.account_id=",
+    );
+    q.push_bind(account);
+    q.push(" AND ");
+    predicate(&mut q, filter, 1, &mut 64)?;
+    q.push(" ORDER BY ");
+    for (i, sort) in sorts.iter().enumerate() {
+        if i > 0 {
+            q.push(",");
+        }
+        match sort.property.as_str() {
+            "receivedAt" => {
+                q.push("e.received_at");
+            }
+            "size" => {
+                q.push("e.size");
+            }
+            "sentAt" => {
+                q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_seconds ELSE engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') END)");
+                q.push(if sort.is_ascending {
+                    " ASC NULLS FIRST,"
+                } else {
+                    " DESC NULLS LAST,"
+                });
+                q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_nanos ELSE CASE WHEN engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') IS NOT NULL THEN 0 END END)");
+            }
+            "hasKeyword" => {
+                q.push("(e.keywords ? ")
+                    .push_bind(text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?)
+                    .push(")");
+            }
+            "allInThreadHaveKeyword" | "someInThreadHaveKeyword" => thread_keyword(
+                &mut q,
+                text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?,
+                sort.property == "allInThreadHaveKeyword",
+            ),
+            _ => return Err(unsupported_sort()),
+        }
+        q.push(if sort.is_ascending {
+            " ASC NULLS FIRST"
+        } else {
+            " DESC NULLS LAST"
+        });
+    }
+    if !sorts.is_empty() {
+        q.push(",");
+    }
+    q.push("e.id ASC");
+    q.push(" LIMIT 10001");
+    Ok(q)
+}
+
 impl Kernel {
     pub async fn mail_query(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
         if kind == "Mailbox" {
@@ -231,81 +359,19 @@ impl Kernel {
         if kind != "Email" {
             return Err(ApiError::invalid());
         }
-        let unlimited = args.get("limit").is_some_and(Value::is_null);
-        let args: Query = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        let sorts = args.sort.unwrap_or_else(|| {
-            vec![Comparator {
-                property: "receivedAt".into(),
-                is_ascending: false,
-                keyword: None,
-                _collation: None,
-            }]
-        });
-        if sorts.len() > 4
-            || args
-                .anchor
-                .as_ref()
-                .is_some_and(|s| !super::creation_ids::valid_id(s))
-        {
-            return Err(ApiError::invalid());
-        }
+        let args = arguments(args)?;
+        let sorts = comparators(args.sort);
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
         let at = current(&mut tx, args.account_id, "Email").await?;
-        let mut q = QueryBuilder::<Postgres>::new(
-            "SELECT e.id,e.thread_id FROM engine_emails e WHERE e.account_id=",
-        );
-        q.push_bind(args.account_id);
-        q.push(" AND ");
-        predicate(&mut q, args.filter.unwrap_or(json!({})), 1, &mut 64)?;
-        q.push(" ORDER BY ");
-        for (i, sort) in sorts.iter().enumerate() {
-            if i > 0 {
-                q.push(",");
-            }
-            match sort.property.as_str() {
-                "receivedAt" => {
-                    q.push("e.received_at");
-                }
-                "size" => {
-                    q.push("e.size");
-                }
-                "sentAt" => {
-                    q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_seconds ELSE engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') END)");
-                    q.push(if sort.is_ascending {
-                        " ASC NULLS FIRST,"
-                    } else {
-                        " DESC NULLS LAST,"
-                    });
-                    q.push("(CASE WHEN e.header_cache_format=2 THEN e.sent_at_sort_nanos ELSE CASE WHEN engine_legacy_sent_at_seconds_v1(e.parsed->'sentAt') IS NOT NULL THEN 0 END END)");
-                }
-                "hasKeyword" => {
-                    q.push("(e.keywords ? ")
-                        .push_bind(text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?)
-                        .push(")");
-                }
-                "allInThreadHaveKeyword" | "someInThreadHaveKeyword" => thread_keyword(
-                    &mut q,
-                    text(sort.keyword.clone().ok_or_else(ApiError::invalid)?)?,
-                    sort.property == "allInThreadHaveKeyword",
-                ),
-                _ => return Err(unsupported_sort()),
-            }
-            q.push(if sort.is_ascending {
-                " ASC NULLS FIRST"
-            } else {
-                " DESC NULLS LAST"
-            });
-        }
-        if !sorts.is_empty() {
-            q.push(",");
-        }
-        q.push("e.id ASC");
-        q.push(" LIMIT 10001");
+        let mut q = ordered_query(args.account_id, args.filter.unwrap_or(json!({})), &sorts)?;
         let rows = q.build().fetch_all(&mut *tx).await?;
         if rows.len() > 10000 {
-            return Err(unsupported_filter());
+            return Err(ApiError {
+                status: 400,
+                code: "tooManyObjects",
+            });
         }
         let mut seen = BTreeSet::new();
         let rows = rows
@@ -324,7 +390,9 @@ impl Kernel {
                     code: "anchorNotFound",
                 })?;
             (index as i64)
-                .saturating_add(args.anchor_offset.unwrap_or(0))
+                .checked_add(args.anchor_offset.unwrap_or(0))
+                .filter(|v| *v <= MAX)
+                .ok_or_else(ApiError::invalid)?
                 .max(0) as u64
         } else {
             let position = args.position.unwrap_or(0);
@@ -334,13 +402,10 @@ impl Kernel {
                 position as u64
             }
         };
-        let limit = args
-            .limit
-            .unwrap_or(if unlimited { 1000 } else { 50 })
-            .min(1000);
+        let limit = args.limit.unwrap_or(1000).min(1000);
         let ids = rows
             .into_iter()
-            .skip(position as usize)
+            .skip(usize::try_from(position).map_err(|_| ApiError::invalid())?)
             .take(limit as usize)
             .map(|r| r.get::<Uuid, _>("id"))
             .collect::<Vec<_>>();
@@ -352,18 +417,56 @@ impl Kernel {
         Ok(result)
     }
 
-    pub(super) async fn query_changes(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
-        let account = args["accountId"]
-            .as_str()
-            .and_then(|s| Uuid::parse_str(s).ok())
-            .ok_or_else(ApiError::invalid)?;
-        let since = args["sinceQueryState"]
+    pub(super) async fn query_changes(&self, actor: &Actor, mut value: Value) -> ApiResult<Value> {
+        let object = value.as_object().ok_or_else(ApiError::invalid)?;
+        if object.keys().any(|key| {
+            ![
+                "accountId",
+                "filter",
+                "sort",
+                "sinceQueryState",
+                "maxChanges",
+                "upToId",
+                "calculateTotal",
+                "collapseThreads",
+            ]
+            .contains(&key.as_str())
+        }) {
+            return Err(ApiError::invalid());
+        }
+        value["sinceQueryState"]
             .as_str()
             .filter(|s| s.len() <= 2048)
             .ok_or_else(ApiError::invalid)?;
-        let _ = since;
+        number(&mut value, "maxChanges", false, true)?;
+        if value
+            .get("upToId")
+            .filter(|v| !v.is_null())
+            .is_some_and(|v| v.as_str().is_none_or(|s| !super::creation_ids::valid_id(s)))
+        {
+            return Err(ApiError::invalid());
+        }
+        let mut common = Map::new();
+        let object = value.as_object_mut().expect("validated object");
+        for key in [
+            "accountId",
+            "filter",
+            "sort",
+            "calculateTotal",
+            "collapseThreads",
+        ] {
+            if let Some(value) = object.remove(key) {
+                common.insert(key.into(), value);
+            }
+        }
+        let args = arguments(Value::Object(common))?;
+        let sorts = comparators(args.sort);
         let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, account, false).await?;
+        self.lock_account(&mut tx, actor, args.account_id, false)
+            .await?;
+        // Validate through the same predicate/order builder without executing a
+        // query, looking up history or inventing an empty change result.
+        let _ = ordered_query(args.account_id, args.filter.unwrap_or(json!({})), &sorts)?;
         tx.commit().await?;
         Err(ApiError {
             status: 400,
