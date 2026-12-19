@@ -36,3 +36,12 @@ other runtime path changed.
 Matching checked engine review, independent SDK review and a fresh no-send SDK/S3
 journey remain qualification gates. No dev service restart, stored-date rewrite,
 schema/provider/UI/production change or standard Mail claim is included here.
+
+The existing `pnpm test:copy` journey is extended and type-checked, but remains
+unexecuted until the reviewed handoff. After its original five-copy/move/replay
+oracles, new raw intents test two finer-precision failures beside an exact-zero-tail
+success, partial replay/conflict, all-failed state stability and a typed40-character
+boundary. Source summaries and exact S3 bytes must stay unchanged. It asserts the
+dev endpoint and keeps the existing fresh-tenant-only finally cleanup; no sends.
+An initial fixture type check widened a true membership to Boolean; preserving
+its true literal corrected the type without weakening an assertion.

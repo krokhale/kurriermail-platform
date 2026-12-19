@@ -2,7 +2,19 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { type CopyInput, EngineError } from "@kurrier/engine";
+import { z } from "zod";
 import { engineClient } from "../lib/helpers/engine/client";
+
+const rawCopy = z.object({
+  fromAccountId: z.uuid(),
+  accountId: z.uuid(),
+  oldState: z.string().nullable(),
+  newState: z.string(),
+  created: z.record(z.string(), z.object({ id: z.uuid(), blobId: z.string() })).nullable(),
+  notCreated: z
+    .record(z.string(), z.object({ type: z.string(), properties: z.array(z.string()) }))
+    .nullable(),
+});
 
 // Canonical import/copy only. No submission, provider event or existing grant is changed.
 test("real SDK copy preserves S3 bytes, replay and independent cleanup outcomes", async () => {
@@ -10,6 +22,7 @@ test("real SDK copy preserves S3 bytes, replay and independent cleanup outcomes"
     new URL(process.env.KURRIER_PRODUCT_DATABASE_URL ?? "").pathname,
     "/kurriermail_product_test",
   );
+  assert.equal(process.env.KURRIER_ENGINE_URL, "http://127.0.0.1:21995");
   const engine = await engineClient(),
     suffix = randomUUID();
   const tenant = (
@@ -263,6 +276,105 @@ test("real SDK copy preserves S3 bytes, replay and independent cleanup outcomes"
     assert.equal(noOp.cleanup, null);
     assert.equal(noOp.copy.notCreated?.absent?.type, "notFound");
     assert.equal(await count(), 5);
+
+    // New intents validate original digits; cached partial results keep their
+    // exact guard/payload. No historical shared receipt or source is modified.
+    const sourceBeforeDates = await summary(source, [original.id]);
+    const targetBeforeDates = await summary(target, []);
+    const dateItem = { id: original.id, mailboxIds: { [targetFolder]: true as const } };
+    const dateIntent = {
+      fromAccountId: source,
+      accountId: target,
+      kurrierClientMutationId: randomUUID(),
+      ifFromInState: sourceBeforeDates.state,
+      ifInState: targetBeforeDates.state,
+      create: {
+        valid: { ...dateItem, receivedAt: "2000-01-01T00:00:00.1234560000Z" },
+        lost: { ...dateItem, receivedAt: "2000-01-01T00:00:00.1234560001Z" },
+        tiny: { ...dateItem, receivedAt: "2000-01-01T00:00:00.0000010001Z" },
+      },
+    };
+    const rawDates = await engine.mail.call(actor, session, [["Email/copy", dateIntent, "dates"]]);
+    assert.equal(rawDates.methodResponses.length, 1);
+    assert.equal(rawDates.methodResponses[0]?.[0], "Email/copy");
+    const dates = rawCopy.parse(rawDates.methodResponses[0]?.[1]);
+    assert.equal(dates.fromAccountId, source);
+    assert.equal(dates.accountId, target);
+    assert.equal(dates.oldState, targetBeforeDates.state);
+    assert.notEqual(dates.newState, dates.oldState);
+    assert.deepEqual(Object.keys(dates.created ?? {}), ["valid"]);
+    assert.deepEqual(Object.keys(dates.notCreated ?? {}).sort(), ["lost", "tiny"]);
+    for (const error of Object.values(dates.notCreated ?? {}))
+      assert.deepEqual(error, { type: "invalidProperties", properties: ["receivedAt"] });
+    const validDate = dates.created?.valid;
+    assert(validDate);
+    assert.equal(
+      (await summary(target, [validDate.id])).list[0]?.receivedAt,
+      "2000-01-01T00:00:00.123456Z",
+    );
+    assert.deepEqual(await bytes(target, validDate.blobId), raw);
+    assert.deepEqual(await summary(source, [original.id]), sourceBeforeDates);
+    assert.deepEqual(
+      (await engine.mail.call(actor, session, [["Email/copy", dateIntent, "dates"]]))
+        .methodResponses,
+      rawDates.methodResponses,
+    );
+    const conflict = await engine.mail.call(actor, session, [
+      [
+        "Email/copy",
+        {
+          ...dateIntent,
+          create: {
+            ...dateIntent.create,
+            lost: { ...dateItem, receivedAt: "2000-01-01T00:00:00.1234560002Z" },
+          },
+        },
+        "conflict",
+      ],
+    ]);
+    assert.equal(conflict.methodResponses[0]?.[0], "error");
+    assert.equal(conflict.methodResponses[0]?.[1].type, "idempotencyConflict");
+    assert.equal(await count(), 6);
+    const failed = await engine.mail.call(actor, session, [
+      [
+        "Email/copy",
+        {
+          ...dateIntent,
+          kurrierClientMutationId: randomUUID(),
+          ifInState: dates.newState,
+          create: { lost: dateIntent.create.lost, tiny: dateIntent.create.tiny },
+        },
+        "failed",
+      ],
+    ]);
+    assert.equal(failed.methodResponses[0]?.[0], "Email/copy");
+    const allFailed = rawCopy.parse(failed.methodResponses[0]?.[1]);
+    assert.equal(allFailed.created, null);
+    assert.deepEqual(allFailed.notCreated, dates.notCreated);
+    assert.equal(allFailed.oldState, dates.newState);
+    assert.equal(allFailed.newState, dates.newState);
+    const boundary: CopyInput = {
+      fromAccountId: source,
+      accountId: target,
+      mutationId: randomUUID(),
+      ifFromInState: sourceBeforeDates.state,
+      ifInState: allFailed.newState,
+      create: {
+        exact: { ...dateItem, receivedAt: `2000-01-01T00:00:00.123456${"0".repeat(13)}Z` },
+      },
+    };
+    assert.equal(boundary.create.exact?.receivedAt?.length, 40);
+    const exact = await engine.mail.copyMessages(actor, session, boundary);
+    const exactDate = exact.copy.created?.exact;
+    assert(exactDate);
+    assert.equal(
+      (await summary(target, [exactDate.id])).list[0]?.receivedAt,
+      "2000-01-01T00:00:00.123456Z",
+    );
+    assert.deepEqual(await bytes(target, exactDate.blobId), raw);
+    assert.deepEqual(await engine.mail.copyMessages(actor, session, boundary), exact);
+    assert.equal(await count(), 7);
+    assert.deepEqual(await summary(source, [original.id]), sourceBeforeDates);
   } finally {
     await engine.management.tenants.upsert(
       suffix,
