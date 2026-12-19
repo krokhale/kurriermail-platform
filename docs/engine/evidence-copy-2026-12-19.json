@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-19",
+  "base": "a0cdabb917f4d86dd49b5871f103949260eb8a7c",
+  "contractCommit": "89a7cae",
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7857200166",
+  "scope": "Metadata-only cross-account copy, separate durable cleanup and optional stable-UUID replay; no schema or provider change.",
+  "validation": {
+    "rustPassed": 50,
+    "rustSeconds": 2.37,
+    "ordinaryIgnored": {
+      "provider": 4,
+      "copyPostgres": 4,
+      "awsStorage": 1,
+      "hostedPostgres": 2
+    },
+    "httpPassed": 78,
+    "httpSeconds": 63.615,
+    "verifiedTlsPassed": 78,
+    "verifiedTlsSeconds": 67.66,
+    "explicitCopyPostgresPassed": 4,
+    "explicitCopyPostgresSeconds": 1.14,
+    "clippyWarningsDenied": true,
+    "formatAndDiffPassed": true
+  },
+  "scenarios": [
+    "Exact malformed/headerless/raw bytes with no decoding or object slots",
+    "Source keywords/date preservation and overrides; microsecond timestamp roundtrip",
+    "Fresh target logical Email/blob/UID and ordinary target thread grouping",
+    "Mixed per-item errors, both phase1 guards, zero-success no-op",
+    "Copy versus implicit deletion tuples; source IDs not creation keys; duplicate originals deduplicated",
+    "Creation/result references and complete result partitions",
+    "Source readonly copy; terminal cleanup failure after restored rights",
+    "Revoked source/target/membership closes pending cleanup privately without deleting",
+    "Vanished destination preserves original; changed source state retains original",
+    "Committed phase1 survives kernel reopen; explicit retry never recopies",
+    "Injected phase2 audit failure rolls back deletion and journal update together",
+    "UID exhaustion rolls back all phase1 rows/states/UIDs/journal",
+    "Concurrent same-key requests, actor scope, changed-intent conflict, replay after delete/restart",
+    "Raw standard guarded copy; canonical UUID and UTC/microsecond validation"
+  ],
+  "sourceSha256": {
+    "apps/engine/src/hosted/copy.rs": "91e22e89a7af763c5460fe3e7af438ef9a44ac2087f9cedc69b13d787f4a9c18",
+    "apps/engine/src/hosted/copy_tests.rs": "909e7463a651e09a5a028f5658c894f4793a6096bd99bc0f73c977ce367c94c1",
+    "apps/engine/src/hosted/creation_ids.rs": "1ffce08f578036253be571f659124ab383a49acc59ee0bce6939c2ed2bd6d093",
+    "apps/engine/src/hosted/jmap.rs": "8e062ff203d107d4a7a48c53c66e4fb3669a46c97dc17b7419f81315c14230b7",
+    "apps/engine/src/hosted/mail.rs": "f3c01d335bb7f3f77b5321329caf8045059af5ab9c80ad3485548b6daddbb5b9",
+    "apps/engine/src/hosted/mod.rs": "5e394093cbf2577127ba65390066fbc44eea898e5288916e17bbe4c46184770e",
+    "apps/engine/tests/hosted_copy.py": "13a432a2785435a0aabb9653ce9be7fd0f162fc91b74ac519128e1fa72545f3a",
+    "apps/engine/tests/hosted.py": "653a825295415507ad83928b2c45cc18fdb23f699bf994de026ee560ed6caf83"
+  },
+  "logSha256": {
+    "copy-http-final.log": "f71ce9101257c5814209c5c944308f55144f139966e99a2efaa8d4393dc22986",
+    "copy-tls-final.log": "88898d4d138aff08876c03c67b37290823dbd65ee419d4a4be27c03666671ae5",
+    "copy-rust-final.log": "0c0386ba7bb2abe706090278a5c0a935ed692f5306fc5b97f6db572b045d280a",
+    "copy-clippy-final.log": "9d4a0fbb7cb3a14bdbbca94923373e15678fa18f6ca149cea35093dc34e986b8",
+    "copy-postgres-final.log": "c1cdb004ac3720f57994b1dd79a1d3cd5ca9bd09cb6f0c21ef7ca09b65fd8589",
+    "copy-build-final.log": "2a47e80c3c030b2446b7da327eff17bf3651b4d97f18a73513295cdc547d13bc",
+    "copy-http-focused-first.log": "3899c192ca0a27a6538d8b9b5d5015c2e20b6e4bb33c4efb913a02396bd2e300",
+    "copy-tls-focused-first.log": "88396ab146e1ca0670fdd6b830d4d9633dc5909b267ad74fe87a1978fd7d4c0d",
+    "copy-test-build.log": "683817e60ff5c1b6e42db626077c9d71f5369af7f189328d90d877bd006c60dd"
+  },
+  "failuresAndCorrections": [
+    "Initial test compile needed explicit UUID annotation and audited test-only DDL wrappers for SQLx0.9.",
+    "Initial HTTP/TLS expectations omitted mandatory id and used an object wildcard where the result-reference implementation/RFC supports array traversal; corrected to a valid scalar copied-ID reference.",
+    "A copy runner initially reused the earlier private MIME PG logfile name. Copy output was moved to its own file and runner corrected. The original MIME private logfile is unavailable; its historical published digest/results and tool receipts remain, without pretending the file was restored. No product data affected."
+  ],
+  "limits": [
+    "Independent engine review pending",
+    "Actual SDK/S3 copy journey pending; fixture remains reviewed MIME source",
+    "No new UI mutation control or browser copy claim",
+    "External JMAP client authentication/scope and native PG protocols remain unqualified",
+    "No new SES sends, AWS/grant/store changes, schema migration, merge or production deployment"
+  ]
+}

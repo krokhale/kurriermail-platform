@@ -65,11 +65,19 @@ pub(super) fn arguments(
     if method == "Mailbox/set" {
         return Ok(());
     }
-    if matches!(method, "Email/set" | "Email/import" | "EmailSubmission/set") {
+    if matches!(
+        method,
+        "Email/set" | "Email/import" | "Email/copy" | "EmailSubmission/set"
+    ) {
         for field in ["create", "emails"] {
             if let Some(items) = args.get_mut(field).and_then(Value::as_object_mut) {
                 for value in items.values_mut() {
                     record(value, ids)?;
+                    if method == "Email/copy"
+                        && let Some(Value::String(value)) = value.get_mut("id")
+                    {
+                        *value = resolve(value, ids);
+                    }
                 }
             }
         }

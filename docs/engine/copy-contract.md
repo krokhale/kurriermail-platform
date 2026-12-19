@@ -1,8 +1,9 @@
 # Cross-account Email/copy preview
 
 Selected next slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
-stacked after the reviewed MIME checkpoint. This document specifies the contract
-before implementation; `Email/copy` is not yet advertised.
+stacked after the reviewed MIME checkpoint. The bounded implementation candidate follows the design recorded before code;
+active fixtures remain on the reviewed MIME checkpoint until independent review
+and actual SDK/S3 qualification.
 
 ## API and results
 
@@ -18,9 +19,13 @@ creation entries use the existing creation-key syntax/limits. Each entry contain
 source `id`, explicit target `mailboxIds`, and optional `keywords`/`receivedAt`.
 No MIME/header/body overrides are accepted. Target memberships must be nonempty,
 all true, and refer to existing target folders. Keywords retain the existing
-64-key/128-byte IMAP-atom bounds; receivedAt is a valid UTC timestamp. Missing
+64-key/128-byte IMAP-atom bounds; receivedAt uses uppercase UTC Z and existing
+PostgreSQL microsecond granularity. Unsupported finer precision/leap seconds and
+zero fractional forms reject as invalidProperties. Reads preserve nonzero stored
+fractional precision instead of rounding it down to seconds. Missing
 keywords/date preserve source values, while an empty keywords map clears flags.
-Source-folder IDs are never inferred as target folders.
+Source-folder IDs are never inferred as target folders. Record/account IDs use
+the returned canonical UUID spelling; noncanonical aliases do not identify records.
 
 `created` contains new id/blobId/threadId/size records; `notCreated` contains
 per-item `notFound` or `invalidProperties` (with field names). Empty outcome maps
@@ -149,3 +154,7 @@ until a separately checked candidate is qualified. No sending or AWS change.
 This adds a bounded preview operation, not standard Mail capability completion.
 References: [RFC8620 copy](https://www.rfc-editor.org/rfc/rfc8620.html#section-5.4),
 [RFC8621 Email/copy](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.7).
+
+[Author evidence](evidence-copy-2026-12-19.json) records78 HTTP/78 verified-TLS
+cases,50 ordinary Rust tests and four explicitly executed copy PostgreSQL probes.
+Independent review and actual SDK/S3 qualification remain pending.

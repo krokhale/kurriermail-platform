@@ -25,6 +25,7 @@ pub const METHODS: &[&str] = &[
     "Thread/changes",
     "Email/prepareReply",
     "Email/import",
+    "Email/copy",
     "Email/set",
     "Mailbox/set",
     "Identity/get",
@@ -41,6 +42,7 @@ struct Request {
 fn method_error(code: &str) -> &'static str {
     match code {
         "notFound" => "accountNotFound",
+        "fromAccountNotFound" => "fromAccountNotFound",
         "forbidden" => "forbidden",
         "cannotCalculateChanges" => "cannotCalculateChanges",
         "unsupportedFilter" => "unsupportedFilter",
@@ -65,7 +67,21 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
     let duration_ms = started.elapsed().as_millis() as u64;
     match result {
         Ok(value) => {
-            let value = if method == "EmailSubmission/set" {
+            let cleanup_outcome = if method == "Email/copy" {
+                match value["implicit"]["arguments"]["type"].as_str() {
+                    Some("accountNotFound") => "accountNotFound",
+                    Some("forbidden") => "forbidden",
+                    Some("stateMismatch") => "stateMismatch",
+                    Some(_) => "serverFail",
+                    None if value["implicit"].is_null() => "notRequested",
+                    None => "processed",
+                }
+            } else {
+                "notApplicable"
+            };
+            let value = if method == "Email/copy" {
+                &value["copy"]
+            } else if method == "EmailSubmission/set" {
                 &value["submission"]
             } else {
                 value
@@ -87,7 +103,7 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
             } else {
                 "succeeded"
             };
-            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome,code="processed",accepted_count=accepted,rejected_count=rejected,duration_ms,diagnostic=%diagnostic);
+            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome,code="processed",accepted_count=accepted,rejected_count=rejected,cleanup_outcome,duration_ms,diagnostic=%diagnostic);
         }
         Err(error) if error.status < 500 => {
             tracing::info!(event="engine.jmap.method.completed",operation=method,outcome="rejected",code=method_error(error.code),duration_ms,diagnostic=%diagnostic)
@@ -115,7 +131,7 @@ impl Kernel {
             .provider
             .as_ref()
             .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
-        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
@@ -171,7 +187,7 @@ impl Kernel {
             };
             if matches!(
                 method.as_str(),
-                "Mailbox/set" | "Email/set" | "Email/import" | "EmailSubmission/set"
+                "Mailbox/set" | "Email/set" | "Email/import" | "Email/copy" | "EmailSubmission/set"
             ) && ["create", "emails"].iter().any(|field| {
                 args.get(*field)
                     .and_then(Value::as_object)
@@ -196,6 +212,27 @@ impl Kernel {
             }
             let actor = self.actor(verified).await?;
             let started = Instant::now();
+            if method == "Email/copy" {
+                let result = self.email_copy(&actor, args).await;
+                observe_method(&method, started, &result);
+                match result {
+                    Ok(value) => {
+                        super::creation_ids::collect(&value["copy"], &mut created);
+                        responses.push(json!([method, value["copy"], id]));
+                        if !value["implicit"].is_null() {
+                            responses.push(json!([
+                                value["implicit"]["name"],
+                                value["implicit"]["arguments"],
+                                id
+                            ]));
+                        }
+                    }
+                    Err(error) => {
+                        responses.push(json!(["error",{"type":method_error(error.code)},id]))
+                    }
+                }
+                continue;
+            }
             if method == "EmailSubmission/set" {
                 let result = self.submission_set(&actor, args).await;
                 observe_method(&method, started, &result);

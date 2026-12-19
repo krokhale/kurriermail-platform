@@ -63,3 +63,11 @@ fixture upgrade preserved every preexisting metadata and migration row. Final
 readback preserved all seven prior SES job statuses and canonical hashes, with
 zero new sends. This checkpoint changes no migrations, stored bytes,
 existing Email/thread IDs or live provider job outcomes.
+
+## Cross-account copy candidate
+
+[Email/copy](copy-contract.md) now has metadata-only copy, independent cleanup
+outcomes, current-grant checks and a two-phase metadata journal. It changes no
+raw bytes, schema, credentials or provider jobs. Author HTTP/TLS and isolated
+phase/revocation/restart/rollback probes pass; independent review and actual SDK/S3
+qualification remain pending. It is not an atomic-move or external-client claim.
