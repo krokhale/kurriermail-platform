@@ -40,8 +40,9 @@ revoked grants, partial missing-ID results, stale-state refusal and deletion his
 It checks raw S3-backed bytes and unchanged peer views around rejected calls, then
 disables only its new tenant. The actual journey passed in 2.838s. A separate
 read-only verifier confirmed all seven prior SES delivery records, conversation
-IDs and canonical byte hashes remain equal, with zero sends. Source-attributed
-evidence and assigned review are recorded on the owning PR.
+IDs and canonical byte hashes remain equal, with zero sends. See the
+[source-attributed evidence](evidence/message-mutations-integration.json) and the
+[owning PR](https://github.com/krokhale/kurriermail-platform/pull/24) for assigned review.
 
 UI work is deferred. This SDK slice does not establish full standard JMAP Mail,
 external JMAP credential interoperability or PostgreSQL native-client parity.
