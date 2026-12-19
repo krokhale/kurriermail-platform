@@ -37,7 +37,7 @@
     "Shared-hash I/O retains independent origin checks; Email deletion invalidates raw/nested results",
     "Cancelled parse and derived download retain the actual blocking capacity lease",
     "Large encoded EML upload/import/parse(e_)/canonical p_ download/parse(p_)/inner d1_ bytes",
-    "No schema, store, grant, provider, existing fixture or accepted-job change"
+    "No schema, store, grant, provider, existing fixture-data or accepted-job change"
   ],
   "sourceSha256": {
     "apps/engine/src/hosted/blob_route.rs": "d3c714c6d637f8dec12226c0022f2a9bb964fb1258f72c38727dc6bf8a61d0c6",
@@ -70,9 +70,10 @@
     "Review during implementation identified legacy preflight treating a large encoded RFC822 attachment as inner headers; corrected the hosted intake/cache/submission/get/p_ seam and added the full canonical large-message journey. Native recursive guards remain unchanged."
   ],
   "qualification": {
-    "independentEngineReview": "pending",
-    "actualSdkS3": "pending",
-    "activeFixtureChanged": false,
+    "independentEngineReview": "passed at5f03767",
+    "actualSdkS3": "passed7.392s at5f03767",
+    "activeFixtureChanged": true,
+    "sevenPriorJobReadback": "passed; all7 canonical hashes/statuses and original browser thread preserved",
     "newSesSends": 0,
     "uiChanged": false
   },
@@ -82,5 +83,44 @@
     "No remote content, inline execution, range/streaming, part table or derived payload copies",
     "Existing metadata body cache and production capacity/recovery work remain tracked separately",
     "No merge, production deployment, AWS resource changes or live grant changes"
-  ]
+  ],
+  "independentReview": {
+    "sourceCommit": "5f037673e91a2b5f9b1bbf7c4a6eac59fecac40b",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/17#pullrequestreview-6420786043",
+    "rustPassed": 54,
+    "httpPassed": 85,
+    "httpSeconds": 82.746,
+    "explicitHostedPostgresPassed": 2,
+    "explicitHostedPostgresSeconds": 4.07,
+    "noConfirmedFinding": true,
+    "attribution": "Application-lead independent checkout/build/source and disposable PostgreSQL observations."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "5f037673e91a2b5f9b1bbf7c4a6eac59fecac40b",
+    "sdkRuntimeSource": "0535d368285b5dc614d3b956f7f99b56c8fca1f8",
+    "sdkTestSource": "e0caf43dd619399e805c56fe5f81c0f1f372ed42",
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 7.392,
+    "nodeVersion": "24.22.2",
+    "upgradePreexistingMetadataAndMigrationRowsEqual": true,
+    "liveEmailParseCapabilityVerified": true,
+    "newSesSends": 0,
+    "uiChanged": false,
+    "attribution": "Application lead ran the real SDK/S3 journey; engine lead verified exact review and its complete-table/migration upgrade receipts. No self-independent review or browser claim.",
+    "sevenPriorJobHashesPreserved": true,
+    "originalBrowserThreadPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "applicationEvidenceHead": "3bce9a1eafd1957bd58f2dd353f35e1084fb2a5e",
+    "applicationEvidenceSha256": "1e7ecaee983b5e72ce5dbc2999d1b88e512ce834fa9d000ca3ee7d311ddd2f64",
+    "sdkIndependentReview": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420732396",
+    "sdkAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420844673"
+  }
 }
