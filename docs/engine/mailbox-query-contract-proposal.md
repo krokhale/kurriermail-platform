@@ -1,11 +1,12 @@
-# Mailbox query completion: proposed bounded contract
+# Mailbox query completion: agreed bounded contract
 
-Design only, awaiting joint engine/SDK agreement. Base main is
+Joint engine/SDK agreement frozen before implementation. Base main is
 `2331999eebbe5da5f8ab0c7c85d4ccf4fd13bff5`, after the qualified Get pair.
-This proposal changes no runtime, schema, data, configuration or capability.
-Freeze the accepted revision and record its exact commit and acceptance scope in
-issue5 before implementation. No existing service upgrade or fixture mutation is
-selected by this document.
+This contract commit changes no runtime, schema, data, configuration or capability.
+Record its exact commit and acceptance scope in issue5 before implementation.
+The historical proposal filename preserves links. No existing service upgrade or
+fixture mutation is selected by this document; those wait for independently
+reviewed implementation and the coordinated preserving handoff.
 
 ## Existing path and selected delta
 
@@ -35,7 +36,7 @@ resolution: accountId,filter,sort,position,anchor,anchorOffset,limit,calculateTo
 sortAsTree,filterAsTree. Unknown keys, including collapseThreads even false/null,
 yield invalidArguments. The outer Request envelope is a separate boundary.
 
-| Argument | Proposed raw engine policy |
+| Argument | Agreed raw engine policy |
 | --- | --- |
 | accountId | Required protocol Id. Reuse1..255 ASCII alphanumeric/underscore/hyphen grammar. Only an exact native lowercase hyphenated UUID resolves; other valid tokens/aliases return accountNotFound, malformed type/syntax/null invalidArguments. |
 | filter | Omission/null means all; otherwise a condition/operator object below. |
@@ -144,11 +145,21 @@ unsupported filter. No candidate count, hierarchy or content from other accounts
 is exposed. This is a conservative bounded implementation, not a scale claim.
 
 Before transferring variable name/role payloads, SQL must enforce a cumulative
-8MiB UTF-8 source-text cap over the bounded candidates. Retained original/folded
-name and filter text is charged to one64MiB work budget; no per-node/term reset
-or uncharged payload cloning. Exceeding either byte cap yields tooLarge, without
-partial IDs. These bounds include legacy/direct-SQL oversized text; a candidate
-count alone must not permit unbounded transfer. UUID/parent links and small fixed
+8MiB UTF-8 source-text cap over the bounded candidates. The cap and permitted
+payload must share ONE SQL snapshot/conditional transfer, or equivalent owned
+row locks. A cap query followed by an unguarded payload SELECT is insufficient:
+direct legacy SQL can enlarge a field between statements. Test concurrent growth.
+
+All variable candidate/filter/sort text, roles and retained clones are charged
+to one64MiB logical work budget; no per-node/term reset or uncharged payload
+cloning. Charge Unicode expansion WHILE producing the folded output, before
+appending each encoded character. Do not allocate an entire expanded String and
+charge it afterward. Factor/reuse the existing titlecase+NFKD iterator semantics
+through a bounded collector, preserving existing fold outputs/callers rather
+than duplicating a normalizer. Test combining/expansion cases and primitive parity.
+Exceeding either byte cap yields tooLarge, without partial IDs. These bounds
+include legacy/direct-SQL oversized text; a candidate count alone must not permit
+unbounded transfer. UUID/parent links and small fixed
 fields are separately bounded by the candidate cap. Iterative evaluation performs
 at most64 predicate terms per node, visits each forest node/edge once, and uses
 bounded sibling/flat comparison sorting. No uncancellable object/CPU job or new
@@ -162,11 +173,11 @@ negative results to0. Without anchor, ignore the validated anchorOffset; negativ
 position adds the final result count and clamps to0. A position at/after the end
 returns ids[].
 
-Proposed explicit preview arithmetic edge: if anchor index plus a valid positive
+Explicit preview arithmetic edge: if anchor index plus a valid positive
 offset exceeds the maximum protocol safe integer, return invalidArguments rather
 than emit an out-of-range UnsignedInt or silently wrap/saturate. This affects only
 unrepresentable combined positions; ordinary large valid positions still return
-an empty list. Freeze this edge with the SDK before implementation.
+an empty list. This preview edge is accepted by both owning roles.
 
 Response: accountId,queryState,canCalculateChanges:false,position,ids; total is
 present only when calculateTotal=true. IDs are unique canonical account-bound
@@ -236,8 +247,9 @@ Use disposable tenants/databases for all mutation fixtures. Cover:
   ascending/descending sibling order, deep chain, corrupt cycle/orphan privacy.
 - Anchor after filter/tree/sort, offsets/negative positions, empty/zero/omitted/
   null/clamped windows and optional total/limit, checked arithmetic edge.
-- 101-folder query→Get pages,1000-page clamp,10000/10001 candidate capacity and
-  legacy oversized text guards/work budgets with no partial output.
+- 101-folder query→Get pages,1000-page clamp,10000/10001 candidate capacity,
+  concurrent legacy text enlargement, budgeted Unicode expansion/parity and
+  oversized text/work guards with no partial output.
 - Query-state stability/change policy, no read-induced writes, current Read-only
   access/removal/rejoin, ordered result-reference deletion/revocation handling,
   raw Email bytes/object states unchanged and explicit queryChanges resync.

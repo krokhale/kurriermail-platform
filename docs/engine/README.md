@@ -128,7 +128,8 @@ records the bounded preview; [revisioned evidence](evidence-get-2026-12-19.json)
 records passing author/independent checks, actual SDK/S3 qualification and preserved
 provider proofs. Production and remaining standard capability gates stay open.
 
-The [Mailbox/query completion proposal](mailbox-query-contract-proposal.md)
-inventories the existing partial read path and proposes bounded filters, tree
-ordering, paging and explicit resync over the current folders. It remains design
-only pending joint agreement; no runtime/schema/service change follows yet.
+The [agreed Mailbox/query contract](mailbox-query-contract-proposal.md)
+inventories the existing partial read path and freezes bounded filters, tree
+ordering, paging and explicit resync over the current folders. Its historical
+proposal filename preserves links. Implementation and qualification remain
+pending; the contract changes no runtime/schema/service.
