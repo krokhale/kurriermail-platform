@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { EngineError } from "../src/index";
 import { createMailClient } from "../src/mail";
-import { createMessageMutationClient, type MessageSetInput } from "../src/messages";
+import {
+  createMessageMutationClient,
+  type MessageSetInput,
+  messageKeywords,
+  messageMailboxes,
+} from "../src/messages";
 import type { Call } from "../src/method";
 import type { JmapSession, Json } from "../src/types";
 
@@ -230,4 +235,181 @@ test("single-message writes reuse the supported patch validation before transpor
     mail.updateMessage(actor, session, accountId, first, { keywords: true }, "before"),
   );
   assert.equal(attempts, 0);
+});
+
+test("message states retain opaque guards, nullable old states and successful no-op states", async () => {
+  const guard = "é".repeat(1024);
+  const values = Object.freeze({
+    ifInState: guard,
+    update: Object.freeze({ [first]: Object.freeze({}) }),
+  });
+  for (const oldState of [null, "canonical-state-different-from-guard", guard]) {
+    const wire = result({ oldState, newState: guard, updated: { [first]: null } });
+    const actual = await client(wire, (calls) => {
+      assert.equal(calls[0]?.[1].ifInState, guard);
+    }).setMessages(actor, session, accountId, values);
+    assert.deepEqual(actual, wire);
+    assert.equal(values.ifInState, guard);
+  }
+});
+
+test("message input and result states reject oversized UTF8 and ill-formed strings", async () => {
+  let attempts = 0;
+  const mutations = client(result(), () => attempts++);
+  for (const guard of ["", "é".repeat(1025), "x".repeat(2049), "\ud800", "x\udc00"]) {
+    await assert.rejects(mutations.setMessages(actor, session, accountId, { ifInState: guard }));
+    for (const field of ["oldState", "newState"])
+      await assert.rejects(
+        client(result({ [field]: guard })).setMessages(actor, session, accountId, {
+          ifInState: "before",
+        }),
+        (error) => error instanceof EngineError && error.code === "invalidResponse",
+      );
+  }
+  assert.equal(attempts, 0);
+});
+
+test("typed destination IDs are canonical while shared import map primitives retain their contract", async () => {
+  let attempts = 0;
+  const mutations = client(result(), () => attempts++);
+  const upper = folder.toUpperCase();
+  for (const patch of [
+    { mailboxIds: { [upper]: true } },
+    { [`mailboxIds/${upper}`]: true },
+  ] as const)
+    await assert.rejects(
+      mutations.setMessages(actor, session, accountId, {
+        ifInState: "before",
+        update: { [first]: patch },
+      }),
+    );
+  await assert.rejects(
+    mutations.setMessages(actor, session, accountId.toUpperCase(), { ifInState: "before" }),
+  );
+  assert.equal(attempts, 0);
+  assert(messageMailboxes.safeParse({ [upper]: true }).success);
+  assert(messageKeywords.safeParse({ "foo/bar~baz": true }).success);
+});
+
+test("operation and whole-map limits reject before walking nested patch values", async () => {
+  let attempts = 0;
+  const mutations = client(result(), () => attempts++);
+  const unreadable = () => {
+    throw Error("Nested values must not be read after the count rejects the input");
+  };
+  const patch = Object.defineProperty({}, "keywords", { enumerable: true, get: unreadable });
+  const tooMany = Object.fromEntries(Array.from({ length: 101 }, () => [randomUUID(), patch]));
+  const nested = (count: number, key: (n: number) => string) =>
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        Array.from({ length: count }, (_, n) => [key(n), { enumerable: true, get: unreadable }]),
+      ),
+    );
+  for (const values of [
+    { ifInState: "before", update: tooMany },
+    {
+      ifInState: "before",
+      update: { [first]: patch },
+      destroy: Array.from({ length: 100 }, () => randomUUID()),
+    },
+    { ifInState: "before", update: { [first]: { keywords: nested(65, (n) => `k${n}`) } } },
+    {
+      ifInState: "before",
+      update: { [first]: { mailboxIds: nested(101, () => randomUUID()) } },
+    },
+  ])
+    await assert.rejects(
+      mutations.setMessages(actor, session, accountId, values),
+      (error) => error instanceof Error && error.name === "ZodError",
+    );
+  assert.equal(attempts, 0);
+});
+
+test("item errors retain finite unique roots and strip private diagnostics", async () => {
+  const values = { ifInState: "before", update: { [first]: {} } };
+  for (const type of ["invalidPatch", "willDestroy", "invalidProperties"]) {
+    const wire = result({
+      notUpdated: {
+        [first]: { type, properties: ["keywords", "mailboxIds"], description: "PRIVATE" },
+      },
+    });
+    const actual = await client(wire).setMessages(actor, session, accountId, values);
+    assert.deepEqual(actual.notUpdated?.[first], { type, properties: ["keywords", "mailboxIds"] });
+  }
+  for (const properties of [["subject"], ["keywords/foo"], ["keywords", "keywords"], ["PRIVATE"]])
+    await assert.rejects(
+      client(
+        result({ notUpdated: { [first]: { type: "invalidProperties", properties } } }),
+      ).setMessages(actor, session, accountId, values),
+      (error) => error instanceof EngineError && error.code === "invalidResponse",
+    );
+});
+
+test("single-message and bulk facade composition share complete outcome validation", async () => {
+  const good = result({ updated: { [first]: null } });
+  for (const wire of [
+    { ...good, destroyed: [second] },
+    { ...good, notDestroyed: { [second]: { type: "notFound" } } },
+    { ...good, updated: { [first]: null, [second]: null } },
+    { ...good, updated: null },
+    { ...good, notUpdated: { [first]: { type: "forbidden" } } },
+    { ...good, newState: "é".repeat(1025) },
+    { ...good, accountId: randomUUID() },
+  ]) {
+    let attempts = 0;
+    const mail = createMailClient(async () => {
+      attempts++;
+      return { sessionState: "session", methodResponses: [["Email/set", wire, "request"]] };
+    }, failure);
+    await assert.rejects(
+      mail.updateMessage(actor, session, accountId, first, {}, "before"),
+      (error) => error instanceof EngineError && error.code === "invalidResponse",
+    );
+    assert.equal(attempts, 1);
+  }
+  const mail = createMailClient(
+    async () => ({ sessionState: "session", methodResponses: [["Email/set", good, "request"]] }),
+    failure,
+  );
+  assert.deepEqual(await mail.updateMessage(actor, session, accountId, first, {}, "before"), good);
+  assert.deepEqual(
+    await mail.setMessages(actor, session, accountId, {
+      ifInState: "before",
+      update: { [first]: {} },
+    }),
+    good,
+  );
+});
+
+test("single-message helpers preserve finite item failures and never retry writes", async () => {
+  for (const [type, expected] of [
+    ["notFound", "notFound"],
+    ["invalidProperties", "invalidProperties"],
+    ["forbidden", "forbidden"],
+    ["invalidPatch", "rejected"],
+  ]) {
+    let attempts = 0;
+    const mail = createMailClient(async () => {
+      attempts++;
+      return {
+        sessionState: "session",
+        methodResponses: [
+          [
+            "Email/set",
+            result({ notUpdated: { [first]: { type, description: "PRIVATE" } } }),
+            "request",
+          ],
+        ],
+      };
+    }, failure);
+    await assert.rejects(
+      mail.updateMessage(actor, session, accountId, first, {}, "before"),
+      (error) =>
+        error instanceof EngineError &&
+        error.code === expected &&
+        !error.message.includes("PRIVATE"),
+    );
+    assert.equal(attempts, 1);
+  }
 });

@@ -69,6 +69,10 @@ patch with null. The engine still validates resulting memberships and current gr
 The typed SDK requires escaping a keyword slash (`keywords/work~1urgent`); the raw
 preview's literal unescaped-suffix behavior remains available only through `mail.call`.
 This tighter validation also applies to existing `updateMessage` callers.
+Both facades now share the same complete result owner. States are opaque,
+well-formed UTF-8 within2048bytes; a guard alias need not echo as oldState, and
+successful no-op patches need not advance state. Existing operation/root-map counts
+are checked before nested parsing, and typed destination IDs are canonical.
 See [bulk mail qualification](../../docs/message-mutations-sdk.md) for actual checks.
 
 `pnpm --filter @kurrier/engine check` and `test` cover signing separation, actor

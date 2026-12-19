@@ -44,7 +44,12 @@ test("typed mail writes preserve state guards and reject per-item failures witho
     assert.equal(receivedSession, session);
     assert.deepEqual(calls[0]?.slice(0, 2), [
       "Email/set",
-      { accountId, ifInState: "initial", update: { [emailId]: { "keywords/$seen": null } } },
+      {
+        accountId,
+        ifInState: "initial",
+        update: { [emailId]: { "keywords/$seen": null } },
+        destroy: [],
+      },
     ]);
     return {
       sessionState: "session",
@@ -55,7 +60,10 @@ test("typed mail writes preserve state guards and reject per-item failures witho
             accountId,
             oldState: "initial",
             newState: "initial",
+            updated: null,
             notUpdated: { [emailId]: { type: "forbidden", description: "PRIVATE MESSAGE" } },
+            destroyed: null,
+            notDestroyed: null,
           },
           "request",
         ],

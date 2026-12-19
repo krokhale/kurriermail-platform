@@ -1,10 +1,19 @@
 import { z } from "zod";
-import { type Call, completeItemPartition, createMethodCaller, type Failure, read } from "./method";
+import {
+  type Call,
+  completeItemPartition,
+  createMethodCaller,
+  type Failure,
+  canonicalUuid as id,
+  opaqueState,
+  read,
+} from "./method";
 import type { Actor, JmapSession } from "./types";
 
 const uuid = z.uuid();
-const id = uuid.refine((value) => value === value.toLowerCase());
-const state = z.string().min(1).max(2048);
+const state = opaqueState
+  .min(1)
+  .refine((value) => Buffer.from(value, "utf8").toString("utf8") === value);
 // Match the engine's bounded IMAP Atom keyword policy. Slash and tilde are
 // valid keyword data, and must be escaped when used in a JSON Pointer path.
 const keyword = z
@@ -19,6 +28,9 @@ const keywords = z
 const mailboxes = z
   .record(uuid, z.literal(true))
   .refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 100);
+const destinations = mailboxes.refine((value) =>
+  Object.keys(value).every((key) => id.safeParse(key).success),
+);
 
 export { keywords as messageKeywords, mailboxes as messageMailboxes };
 
@@ -27,7 +39,7 @@ function component(path: string) {
   return path.replace(/~1/g, "/").replace(/~0/g, "~");
 }
 
-export const messagePatch = z
+const patch = z
   .record(z.string(), z.union([z.record(z.string(), z.literal(true)), z.literal(true), z.null()]))
   .superRefine((value, context) => {
     for (const [path, entry] of Object.entries(value)) {
@@ -36,17 +48,33 @@ export const messagePatch = z
       const key =
         !root && path.startsWith(`${prefix}/`) ? component(path.slice(prefix.length + 1)) : null;
       const valid = root
-        ? (path === "keywords" ? keywords : mailboxes).safeParse(entry).success &&
+        ? (path === "keywords" ? keywords : destinations).safeParse(entry).success &&
           !Object.keys(value).some((other) => other.startsWith(`${path}/`))
         : key !== null &&
-          (prefix === "keywords" ? keyword : uuid).safeParse(key).success &&
+          (prefix === "keywords" ? keyword : id).safeParse(key).success &&
           (entry === true || entry === null);
       if (!valid)
         context.addIssue({ code: "custom", path: [path], message: "Unsupported message patch" });
     }
   });
 
-const input = z
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// Reject oversized whole maps before the nested value schema copies them.
+export const messagePatch = z
+  .custom<z.input<typeof patch>>(
+    (value) =>
+      record(value) &&
+      ["keywords", "mailboxIds"].every((field) => {
+        const entry = value[field];
+        return !record(entry) || Object.keys(entry).length <= (field === "keywords" ? 64 : 100);
+      }),
+  )
+  .pipe(patch);
+
+const values = z
   .object({
     ifInState: state,
     update: z.record(id, messagePatch).default({}),
@@ -54,8 +82,6 @@ const input = z
   })
   .strict()
   .superRefine((value, context) => {
-    if (Object.keys(value.update).length + value.destroy.length > 100)
-      context.addIssue({ code: "custom", message: "At most 100 message operations are supported" });
     if (
       new Set(value.destroy).size !== value.destroy.length ||
       value.destroy.some((key) => Object.hasOwn(value.update, key))
@@ -66,6 +92,16 @@ const input = z
         message: "Message operations must not overlap",
       });
   });
+// Count all operations before walking or cloning any individual patch.
+const input = z
+  .custom<z.input<typeof values>>(
+    (value) =>
+      record(value) &&
+      (value.update === undefined || record(value.update)) &&
+      (value.destroy === undefined || Array.isArray(value.destroy)) &&
+      Object.keys(value.update ?? {}).length + (value.destroy?.length ?? 0) <= 100,
+  )
+  .pipe(values);
 const itemError = z.object({
   type: z.enum([
     "notFound",
@@ -79,8 +115,9 @@ const itemError = z.object({
     "serverFail",
   ]),
   properties: z
-    .array(z.string().regex(/^(keywords|mailboxIds)(\/[^\r\n]{1,256})?$/))
-    .max(100)
+    .array(z.enum(["keywords", "mailboxIds"]))
+    .max(2)
+    .refine((value) => new Set(value).size === value.length)
     .optional(),
 });
 const response = z.object({
