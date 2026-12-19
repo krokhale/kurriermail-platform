@@ -115,7 +115,8 @@ The [canonical header projections](header-projections-contract.md) add explicit
 Raw, Text, Addresses, GroupedAddresses, MessageIds, Date and URLs selectors shared
 by Get, Parse and MIME bodyProperties. Header-only Get can recover headers without
 decoding a malformed body; Parse and full MIME reads retain strict validation.
-Author checks pass; independent engine review and actual SDK/S3 qualification are
-pending. Existing cached convenience fields are deliberately unchanged. Their
+Author checks, independent engine review and actual SDK/S3 qualification pass.
+The existing provider jobs/hashes/thread survive a no-send final readback.
+Existing cached convenience fields are deliberately unchanged. Their
 versioned reconstruction, query/state reconciliation and historical-thread/provider
 semantics must be agreed and verified before standard Mail advertisement.
