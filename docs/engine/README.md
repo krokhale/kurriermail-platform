@@ -181,3 +181,14 @@ policy probe and actual no-send SDK/S3 qualification pass. [Final evidence](evid
 records the preserving restart to ff4aa8f and separate seven-provider-record proof.
 All existing rows/history/configuration and provider hashes/threads/statuses remain
 equal; no new search/history/schema or production rollout is implied.
+
+The [Email update/destroy boundary contract](email-mutation-boundary-proposal.md)
+is jointly frozen, with [disposable pre-implementation evidence](evidence-email-mutation-design-2026-12-19.json).
+Its exact revision was recorded in the issue before runtime work; vendor draft
+creation, shared cleanup/submission helpers and raw slash compatibility remain
+explicitly separate. The [implementation checkpoint](email-mutation-preview.md)
+passes author Rust/HTTP/TLS checks and old vendor replay compatibility. Independent
+focused acceptance, the preserving development restart and actual no-send SDK/S3
+pass; [revisioned evidence](evidence-email-mutation-2026-12-19.json) separates broad
+baseline and focused correction checks. All prior rows/history/configuration and
+seven provider records remain preserved. No production rollout follows.

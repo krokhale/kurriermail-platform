@@ -283,7 +283,7 @@ impl Kernel {
                 "Email/changes" => self.mail_changes(&actor, "Email", args).await,
                 "Thread/changes" => self.mail_changes(&actor, "Thread", args).await,
                 "Email/import" => self.mail_import_references(&actor, args, &created).await,
-                "Email/set" => self.email_set(&actor, args).await,
+                "Email/set" => self.email_set_with_creations(&actor, args, &created).await,
                 "Mailbox/set" => self.mailbox_set(&actor, args, &created).await,
                 "Identity/get" => self.identity_get(&actor, args).await,
                 "EmailSubmission/get" => self.submission_get(&actor, args).await,

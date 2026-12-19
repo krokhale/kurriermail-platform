@@ -11,6 +11,14 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [noncreate Email mutation boundary](email-mutation-preview.md) refines existing
+update/destroy arguments, item/reference errors, null results and atomic outcomes.
+Author checks, old vendor replay probe, independent focused engine acceptance and
+actual no-send SDK/S3 pass. [Evidence](evidence-email-mutation-2026-12-19.json)
+records the corrected diagnostic, preserving restart and separate seven-record
+proof. Vendor draft creation and shared cleanup/submission helpers retain their
+existing contracts. This is not standard MIME creation or full Mail.
+
 The [Email/query boundary checkpoint](email-query-preview.md) refines the existing
 query/resync methods without adding predicates or history. It intentionally makes
 raw omitted/null limits both 1000 while the paired SDK retains explicit 50 for
