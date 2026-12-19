@@ -88,3 +88,29 @@ class HeaderCases:
         self.assertEqual([v['id'] for v in response['list']],[two['id'],one['id']]);self.assertEqual(response['notFound'],['missing'])
         value=response['list'][0];self.assertEqual(value['header:X-Fold:asText'],'first\tcontinued');self.assertEqual(value['header:X-NFC:asText'],'é');self.assertEqual(value['header:X-Literal:asText'],'prefix=?utf-8?Q?literal?=suffix')
         self.assertEqual(value['header:X-Quoted:asAddresses'][0]['name'],'=?utf-8?Q?literal?=');self.assertEqual(value['header:X-Alt-ID:asMessageIds'],['müller@example.invalid'])
+    def test_93_obsolete_message_id_cfws_and_resent_field_forms(self):
+        raw=b'Subject: Obsolete header compatibility\r\nReferences: <(comment)one@example.invalid>\r\nReferences: <one (c) two@example.invalid>\r\nIn-Reply-To: <two (comment) @ example.invalid>\r\nResent-Reply-To: Friends: a@example.invalid;\r\n\r\nBody'
+        _,_,a,tokens,_,message=self.mime_fixture(raw);upload=self.parse_upload(tokens[0],a['id'],raw)
+        properties=['header:References:asMessageIds:all','header:In-Reply-To:asMessageIds','header:Resent-Reply-To:asGroupedAddresses']
+        get=self.header_get(tokens[0],a['id'],[message['id']],properties)[1]['list'][0]
+        parsed=self.parse_call(tokens[0],a['id'],[upload],properties=properties)[1]['parsed'][upload]
+        for value in [get,parsed]:
+            self.assertEqual(value['header:References:asMessageIds:all'],[['one@example.invalid'],None])
+            self.assertEqual(value['header:In-Reply-To:asMessageIds'],['two@example.invalid'])
+            self.assertEqual(value['header:Resent-Reply-To:asGroupedAddresses'],[{'name':'Friends','addresses':[{'name':None,'email':'a@example.invalid'}]}])
+        for form in ['Text','Date','MessageIds','URLs']:
+            field='header:Resent-Reply-To:as'+form
+            self.assertEqual(self.header_get(tokens[0],a['id'],['missing'],[field])[1]['type'],'invalidArguments')
+            self.assertEqual(self.parse_call(tokens[0],a['id'],['missing'],properties=[field])[1]['type'],'invalidArguments')
+            self.assertEqual(self.header_get(tokens[0],a['id'],[message['id']],['bodyStructure'],bodyProperties=[field])[1]['type'],'invalidArguments')
+        self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
+    def test_94_language_tagged_encoded_words_preserve_known_charset(self):
+        raw=b'Subject: =?utf-8*fr?Q?caf=C3=A9?=\r\nFrom: =?utf-8*fr?Q?caf=C3=A9?= <one@example.invalid>\r\n\r\nBody'
+        _,_,a,tokens,_,message=self.mime_fixture(raw);upload=self.parse_upload(tokens[0],a['id'],raw)
+        properties=['header:Subject:asText','header:From:asAddresses']
+        get=self.header_get(tokens[0],a['id'],[message['id']],properties)[1]['list'][0]
+        parsed=self.parse_call(tokens[0],a['id'],[upload],properties=properties)[1]['parsed'][upload]
+        for value in [get,parsed]:
+            self.assertEqual(value['header:Subject:asText'],'café')
+            self.assertEqual(value['header:From:asAddresses'],[{'name':'café','email':'one@example.invalid'}])
+        self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))

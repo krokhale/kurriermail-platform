@@ -8,16 +8,16 @@
   "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7859105313",
   "scope": "Read-only canonical root and MIME-node header projections; no schema, cache rewrite, payload publication, grants or sending changes.",
   "validation": {
-    "rustPassed": 60,
-    "rustSeconds": 2.11,
+    "rustPassed": 62,
+    "rustSeconds": 2.32,
     "ordinaryLibraryIgnored": {
       "providerPostgres": 4,
       "copyPostgres": 5
     },
-    "httpPassed": 92,
-    "httpSeconds": 83.381,
-    "verifiedTlsPassed": 92,
-    "verifiedTlsSeconds": 90.026,
+    "httpPassed": 94,
+    "httpSeconds": 85.711,
+    "verifiedTlsPassed": 94,
+    "verifiedTlsSeconds": 88.768,
     "extendedHostedPostgresPassed": 1,
     "extendedHostedPostgresSeconds": 0.84,
     "clippyAllTargetsWarningsDenied": true,
@@ -35,17 +35,20 @@
     "Shared 64MiB interpreted/output budget charges distinct-case keys, exact duplicates once, retained flat copies and missing keys",
     "100 input/property limits; first-request unique output order and no duplicate payload cloning",
     "Current grant/delete/hash rechecks after gated I/O, metadata-only fast path and owned cancellation capacity",
-    "Exact cache/Email state unchanged and restart preservation"
+    "Exact cache/Email state unchanged and restart preservation",
+    "Obsolete MessageId nested comments/folding around words, dots and @; preserve quoted/literal data and reject separate atom concatenation",
+    "Resent-Reply-To Raw/address forms allowed; Text/Date/MessageIds/URLs reject even absent before I/O",
+    "RFC2231 optional language suffix separated from known charset in Text/address/group projections; B/Q encoding, unknown charset and invalid suffix cases"
   ],
   "sourceSha256": {
-    "apps/engine/src/hosted/header_projection.rs": "8752652bc60f589189b3484937f96649a26ec48daa84a0d7c38efe6a4d4835a8",
+    "apps/engine/src/hosted/header_projection.rs": "0121adce5d89d7c578121b2b7b61a9509236f43aa7246fea5551393ab8072713",
     "apps/engine/src/hosted/header_get.rs": "68181cfd088bc09273dfc9c4d9ea31b856c722f7a6a4db29384859b7f427d04f",
     "apps/engine/src/hosted/mail.rs": "83c4f05e40d7f0a20fc95008124e03cb239a683fbf91e0f0c7b43d2c3035d642",
     "apps/engine/src/hosted/email_parse.rs": "5ea86a60b3f80776fe4c6114adc32d9421d4e2d20475f37d26bf9b1e7574694d",
     "apps/engine/src/hosted/mime_parts.rs": "55b9b6e7b23df84b2c79782294e1e52f3ae8d463c71770c65fd825af1c631b2d",
     "apps/engine/src/hosted/jmap.rs": "c80297012f6791f88acceb709e2de4e9d4f5a9b845d0ea8789252c69225a5ba3",
     "apps/engine/src/hosted/mod.rs": "be1af9bce42c0a093df6bb6c1a24c5014e50ced5f5d7b1549e6d3f2f7725bb07",
-    "apps/engine/tests/hosted_headers.py": "648865caf4467dc5debf5d86b5c399b0d91d0aa912a2759a9b771b7af08ac985",
+    "apps/engine/tests/hosted_headers.py": "5b0694a09cf1c00599f2936272efc3d952e312278ef9db56cab167e11beb31bf",
     "apps/engine/tests/hosted.py": "4a3de293f039fedeb0985dfaadb471b76682e35075e1284dbd93e654f59626d9",
     "apps/engine/tests/hosted_mime.py": "96bf8173ff65a7ebb8e96d30611db8c6ebb9cdbedc757b4808896fcdc2f5cb42",
     "apps/engine/tests/hosted_pg.rs": "362793cb3f80a1ca477d7553b050b3486f38eb4a240008ea1c65b1de8d3b221d"
@@ -57,16 +60,27 @@
     "header-http-final.log": "7058cabfb568e4261db7999ee047ee849fba723b63097185a29a2b310e7ef395",
     "header-tls-final.log": "dc575045e2e43d55d96fe66e867be111a977e107bc0b97506fbed13382925287",
     "header-postgres-first.log": "f1298a305bda93ecc3dbec8d7806082fe9ab83f8b6d4aac9462e97852994345d",
-    "header-http-first.log": "e8fde07bc4f9b8b49c4bf4aa6ecdff3f488bb0af7217cccfd3ebb21ccc82fb05"
+    "header-http-first.log": "e8fde07bc4f9b8b49c4bf4aa6ecdff3f488bb0af7217cccfd3ebb21ccc82fb05",
+    "header-corrections-rust.log": "6049691de6414b127c75c5d684e31e2415f96c422e1a4b86738a25aff2dbf9ea",
+    "header-corrections-clippy.log": "b4e277a035407fa8f8faebc3a0097225c7460566aae8cf6a2de04028208d9ad7",
+    "header-corrections-build.log": "9ed18e8d010cbefa6ec7d9a9635e99f1d3c601087ac07ddf73ab805870875f3a",
+    "header-corrections-http.log": "6736044309899703648ade825169dbb1be30bfd52b4f91848e21b8476bab35f4",
+    "header-corrections-tls.log": "98707bcea7a423b5ea0f0f0be907265aa3b636167e0d54c37812d55c90f51ac9",
+    "header-obsolete-before-fix.log": "2265f0065f8d7088576e6458c5ea0ba9167ba68bebc52f948900f70ed5394663",
+    "header-obsolete-http.log": "3695edc802b77f3969284b6c796207bb322a773a9887acf5707426ef6e4c88c0",
+    "header-obsolete-tls.log": "976ad72efcc7449dabd4309b686d8f96cb1360ab85fcb36aa932def2e15a8153"
   },
   "failuresAndCorrections": [
     "An initial duplicate dependency declaration was removed; the existing locked Unicode normalization dependency is reused with no Cargo change.",
     "Clippy identified a double-ended last call and loop style; corrected before the passing final check.",
     "The first full HTTP and TLS runs passed91 cases and hit a tuple-key typo in the newly added leap-date assertion. The test was corrected without changing production code; final92-case runs pass.",
-    "A subsequent sandbox-only attempt could not reach the owned Docker container and ran zero cases. The authorized local-container run passed."
+    "A subsequent sandbox-only attempt could not reach the owned Docker container and ran zero cases. The authorized local-container run passed.",
+    "Independent review found valid obsolete MessageId CFWS was rejected and Resent-Reply-To incorrectly treated as unrestricted. Retained pre-fix regression reproduces; bounded lexical CFWS removal and defined-field validation corrected with unit and Get/Parse/MIME validation journeys.",
+    "During the focused correction, compilation found a missing argument at the unchanged Date helper call; corrected. Clippy requested a char-array pattern; corrected before final passing checks.",
+    "Independent review additionally found RFC2231 language-tagged encoded words looked up the language as part of the charset. Corrected only the charset/language boundary and covered Text/address/Get/Parse with unchanged raw bytes. Intermediate93-case HTTP/TLS runs passed before this final correction; final94-case runs include it."
   ],
   "qualification": {
-    "independentEngineReview": "pending",
+    "independentEngineReview": "baseline9bf reviewed; focused correction recheck pending",
     "actualSdkS3": "pending",
     "activeFixtureChanged": false,
     "newSesSends": 0,
@@ -79,5 +93,19 @@
     "SDK JSON transport retains its existing4MiB response bound",
     "No external JMAP credential/client, native PostgreSQL protocol or production qualification",
     "No merge, deployment, AWS resource or live grant changes"
-  ]
+  ],
+  "independentBaselineReview": {
+    "sourceCommit": "9bfada438a572a24b4fe6c52cee95b85a8cc3ff0",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421180302",
+    "rustPassed": 60,
+    "rustSeconds": 2.36,
+    "httpPassed": 92,
+    "httpSeconds": 89.042,
+    "explicitHostedPostgresPassed": 2,
+    "explicitHostedPostgresSeconds": 4.51,
+    "attribution": "Application-lead independent source/build/checks, disposable PostgreSQL and separate retained HTTP probe.",
+    "findings": "Three confirmed compatibility findings: obsolete MessageId CFWS, defined Resent-Reply-To forms and RFC2231 language suffix. Corrected with focused unit and HTTP regressions; independent correction recheck pending.",
+    "additionalReview": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421196762"
+  },
+  "evidenceReuse": "The unchanged grant/source/cancellation kernel uses the passing author extendedPG0.84s and independent2PG4.51s at9bf. The focused correction changes only header decoding/validation plus tests/docs; final Rust62 and completeHTTP/TLS94 rerun."
 }
