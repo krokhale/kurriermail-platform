@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-19",
+  "phase": "Qualified bounded development Copy original-fraction correction; no production deployment",
+  "baseMain": "a248bb3b946f806b3f92c0539d8d5efa8a4ddb0f",
+  "runtimeCommit": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
+  "contractCommit": "a8e9dd384e1a6a0db5084adfb12f81a49021513b",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990",
+  "scope": "Ten local Copy guard lines check original digits before Chrono precision loss; existing UTC/length/nonzero-fraction/per-item/two-phase/digest/replay policies retained; Import/global Date and schema unchanged",
+  "authorChecks": {
+    "rust": {
+      "passed": 85,
+      "ignored": 12,
+      "seconds": 2.21
+    },
+    "affectedHttp": {
+      "passed": 7,
+      "seconds": 5.382
+    },
+    "affectedVerifiedTls": {
+      "passed": 7,
+      "seconds": 5.573
+    },
+    "explicitCopyPostgres": {
+      "passed": 5,
+      "seconds": 1.48
+    },
+    "originalProbe": {
+      "passed": 1,
+      "seconds": 1.051
+    },
+    "oldWrittenCompleteAndPendingReceiptReplay": {
+      "passed": 1,
+      "seconds": 1.461
+    },
+    "allTargetClippyWarningsDeniedSeconds": 4.962,
+    "buildSeconds": 11.271,
+    "formatPythonLinksWhitespacePassed": true,
+    "ignoredAttribution": "Twelve library PG/AWS tests ignored by ordinary command; only five selected Copy PostgreSQL probes separately executed",
+    "suiteAttribution": "Seven affected cases over HTTP and the same seven over verified TLS; not fourteen distinct cases or a new full123 suite claim; prior89f broad evidence applies only to unchanged paths"
+  },
+  "independentEngineReview": {
+    "owner": "Application lead in independent engine checkout/target; not engine-author self-review",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423833158",
+    "reviewedCommit": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
+    "rustPassed": 85,
+    "rustSeconds": 2.81,
+    "libraryIgnored": 12,
+    "affectedHttpPassed": 7,
+    "httpSeconds": 5.766,
+    "explicitCopyPostgresPassed": 5,
+    "postgresSeconds": 3.15,
+    "buildSeconds": 11.68,
+    "allTargetClippyWarningsDeniedSeconds": 5.06,
+    "formatWhitespacePassed": true,
+    "noConfirmedBlocker": true,
+    "limits": "Verified TLS and actual old-binary receipt restart probe are separately attributed author evidence; no reviewer shared-fixture writes or full123-case claim"
+  },
+  "scenarios": [
+    "Original nonzero digits at positions7/9/10/19 reject before Chrono can discard them; nonzero exact zero tails remain valid through40 bytes,41 bytes invalid",
+    "Existing T-at10/uppercaseZ/RFC3339/calendar/nanos/leap/written-zero-fraction/optional-source-date behavior retained; no normalization or Import/global helper change",
+    "Six exact values including whole seconds, microseconds, negative epoch/year0000 and zero tails;14 invalid values; valid neighbors preserve raw bytes/exact stored microseconds and source summary",
+    "Partial result and all-failed state stability, same-UUID exact replay and changed original string conflict; no automatic retry or response reclassification",
+    "Existing metadata-only copy under blocked object capacity, two-phase restart/replay/rollback, current-grant denial and pending-receipt closure, destination safety and allocation rollback remain accepted",
+    "Actual old binary wrote completed and pending receipts containing the formerly accepted lossy string; isolated candidate restart replays complete identically and resumes cleanup with no new copy; fresh UUID rejects bad date, old values/raw bytes unchanged"
+  ],
+  "preFixEvidence": {
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/a8e9dd384e1a6a0db5084adfb12f81a49021513b/docs/engine/evidence-copy-date-design-2026-12-19.json",
+    "expectedRedSeconds": 1.245,
+    "observed": "Both .1234560001Z and .0000010001Z were accepted and stored after precision loss; exact .1234560000Z and six-digit controls also succeeded",
+    "candidateReproducer": "Same assertion/fixture logic with only selected binary/hash changed; now passes1.051s"
+  },
+  "developmentUpgrade": {
+    "runtimeBefore": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+    "runtimeAfter": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
+    "binarySha256": "d44574a22eb6b1e57a5dcea13730307b1681cf953f87fbf856778addf9415b10",
+    "preexistingTables": 32,
+    "preexistingColumns": 247,
+    "allExistingRowsColumnsAndNineMigrationRecordsEqual": true,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "existingRuntimeConfigFileHashesEqual": 4,
+    "tenantBindingHashEqual": true,
+    "exactProcessAndHealthVerified": true,
+    "otherEngineAndFrontendsUnchanged": true,
+    "independentReview": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423833158",
+    "receiptSha256": "60d8549f0b19dbfe0ade35a90c1692dfaf0009ae9eb72f68831fe1000d758ee0"
+  },
+  "sdkQualification": {
+    "owner": "Application lead; actual execution separately attributed",
+    "runtimeCommit": "e7b7e6c680e22bc2a5bd32b08539fc86b4ade84d",
+    "qualifierCommit": "874b50de15761bfe232eb4000cbcc4df1088556e",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/198af6e1e03f5c2f6022cc50962e33c95deb63ee/docs/evidence/copy-date-integration.json",
+    "artifactSha256": "dc07e53b3b0581a9a9d472eb4ef4c66420d28c79668519743f77d66c4f2117c1",
+    "result": "passed first actual run",
+    "seconds": 3.845934459,
+    "processSeconds": 4.209545167,
+    "engineAuthorSdkRuntimeAndQualifierSourceReview": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423800507",
+    "reviewAttribution": "Own116 SDK fixtures1154.761708ms/types and full385-line qualifier source; no reviewer live calls and not independent Rust evidence",
+    "scope": "Fresh synthetic tenant only; original copy/move/rights/cleanup/replay checks plus raw mixed precision errors, exact-zero-tail bytes/microseconds, partial replay/conflicts/all-failed state, typed40-byte boundary replay and unchanged source; own tenant disabled in finally; no sends or maintenance",
+    "finalPreImportAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423871767"
+  },
+  "providerReadback": {
+    "owner": "Application lead, separate read-only verifier after SDK copy journey",
+    "existingJobs": 7,
+    "completeRecordsHashesAndThreadIdsEqual": true,
+    "statuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSends": 0,
+    "receiptSha256": "b1a4076a4ca4e7ddfad86553984adc823795d842e342c6991dc8eba89cfb3c76"
+  },
+  "retainedFailures": [
+    "First private reproduction setup used unsupported system OpenSSL, ran zero tests0.554s and cleaned up; corrected established Homebrew tool in distinct log, no product source fix for setup",
+    "Expected-red pre-fix probe failed1.245s after collecting all invalid and exact-control results; candidate assertions pass without weakening them",
+    "SDK author neutral/success-backed regression reproduces missing rejection; an earlier empty mock produced artificial invalidResponse and was replaced before meaningful red; qualifier true-literal inference corrected before execution; first actual journey passed",
+    "First SDK review preflight saw the newly published qualifier head and made no write; combined exact874 runtime/source review followed"
+  ],
+  "sourceSha256": {
+    "apps/engine/src/hosted/imports.rs": "d8399ecdad2552be30b0f037ced46d20543973de8e4bf5ba293783e64699613d",
+    "apps/engine/src/hosted/content.rs": "c4480fcccf24ff9ad319ade62f7eb12e937ebdb35703657fc0c561f49edfc95e",
+    "apps/engine/src/hosted/creation_ids.rs": "855fc24012ad1746f5598c7697ce215c7d8797a73d5d9b7e57ecd489ae0f539f",
+    "apps/engine/src/hosted/header_cache.rs": "e7665a446379cad765a3079b76beb4f69c29db5bf25db410bfc72c8d45dc1b6d",
+    "apps/engine/src/hosted/header_projection.rs": "d765122d0daeb109e942b3986bf474e9dd365149531acda5c4b8ebf39d42b639",
+    "apps/engine/src/hosted/jmap.rs": "1e8fae2981ce8bb4622f21551eea8c6dd90a1644791244a496053a8a868c9c8e",
+    "apps/engine/src/hosted/mail.rs": "6a05fc49aaf8a7aa9a7a560cdde4436cf3c9b26b413509cfd91d4f67e4d8c80c",
+    "apps/engine/src/hosted/mod.rs": "d84933286d0d2845aa0b78cf36bd60e3747f4ca76f989c026639bb18109e7154",
+    "apps/engine/src/mime.rs": "92a3a7b274db25922ee51c449a41e8dccefd2bdc95d0860dd86d5799dd81e0f1",
+    "apps/engine/tests/hosted.py": "6a13c487c591d03fb8133ce2f9dd0fda90c07256bbb041e30fdbd695b2fd9caa",
+    "apps/engine/tests/hosted_import.py": "60480717b029e514238cfa7564f9d68e22ed3087ad3790b4a784a7dffd914e61",
+    "apps/engine/tests/hosted_pg.rs": "b51130fbf221aecd9786c84ed728c18dfbe37f0dfb2064be4ca40c3cde3dcd92",
+    "apps/engine/src/object.rs": "e2286a1938e773bc0a231e7d55ea8fd4d1a31b46264e5acc8be7dcc131519761",
+    "apps/engine/src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "Cargo.toml": "ce29fc5df21c7714bff64a767e96955339c12ba02bde59fe1c5340040192a36d",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9",
+    "rust-toolchain.toml": "7b16a1848c7f6d33fa6f19eb638f590069b46300c8e247c59802b858b4c48cf9",
+    "apps/engine/src/hosted/copy.rs": "7cd163070ad27923eca44a5a5e86c3309c77e33553d852de7b4b489cedfe8b48",
+    "apps/engine/tests/hosted_copy.py": "62a5ce4b0fafd144a5f080de8e5c8533ed89894b458b0d44513fccd5149c530d"
+  },
+  "privateLogSha256": {
+    "copy-date-http-first.log": "dd8ce12d91c71781df468155211746bc34fb417712895be55dec682145174e9e",
+    "copy-date-tls-first.log": "ed6225bfbc73480b90ec6021444d8dd0c2701d3adfd3dd060c75bf653204c378",
+    "copy-date-postgres-first.log": "48a932c2794b182956b981dc53e4a9220065e1d1a86c75b1a7339b0e619ecf2e",
+    "copy-original-fraction-after.log": "6fa477168f5f140d9ead7e3508340db55226d92f6bd025a3ed3522053861a446",
+    "copy-date-historical-replay-first.log": "54e3a3c437c457a5151e7f21d2a93dd28a3afa8556aca96e8f6f4df58ec6cc65",
+    "copy-original-fraction-before.log": "afc6f51c5993679d19f261b2fda003ef6f240f1b372bb9587ecd3985cbabf8f4",
+    "copy-original-fraction-reproduced.log": "4b9a65753d19f2be68860cdefa6954dc597e1bdc50eb920730bc6f8f99556cae",
+    "copy-date-rust-first.log": "0dd7b2b31cac7d157abc4afb06a2752deff7a8fbb586368cf1156fd81755fb44",
+    "copy-date-clippy-first.log": "258d005b6304dd9784b593d87b828be5f302420eb96499d9b685256e242f1ab1",
+    "copy-date-build-first.log": "b78e441d9bce572c4dac0baacd6bea1ae6e33eef30b1e4873023c0f11eee5f42"
+  },
+  "remainingGates": [
+    "Final backend documentation/source-equivalence acceptance and engine-first normal-main SDK integration remain workflow gates",
+    "No historical stored-date repair; persisted same-fingerprint receipts remain authoritative under current rights, while fresh invalid items reject",
+    "Import offset/zero-fraction/lexical policy and all global date/JSON/digest codecs remain unchanged",
+    "No schema/store/provider/infrastructure, existing-tenant maintenance or new sends",
+    "No full standard Mail/external-client/native PostgreSQL/UI/production qualification; UI remains maintainer-deferred"
+  ]
+}

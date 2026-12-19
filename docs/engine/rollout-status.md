@@ -1,5 +1,14 @@
 # Hosted engine rollout status
 
+The [Copy original-fraction correction](copy-contract.md#original-fraction-correction-checkpoint)
+is qualified on development runtime 2170534 after independent exact-source review
+and a preserving restart from 89f. All rows/columns/nine migration records and
+four runtime configurations plus binding remain equal. Actual no-send SDK/S3 and
+separate seven-provider-record/hash/thread/status readback pass; historical
+timestamps and Import/global Date policies are unchanged. [Evidence](evidence-copy-date-precision-2026-12-19.json)
+records scoped checks, old-receipt compatibility and limits. No production rollout
+or existing-tenant maintenance occurred.
+
 The [Email/import boundary preview](mail-import-preview.md) implements the frozen
 request/item/source/date/commit contract with no migration or storage retarget.
 Independent source review, a preserving development restart from 1560 to 89f77c0
