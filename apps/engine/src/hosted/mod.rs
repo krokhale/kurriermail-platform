@@ -2,6 +2,7 @@
 pub mod auth;
 mod blob_route;
 pub mod body_cache;
+mod changes;
 pub mod client_auth;
 mod compose;
 pub mod content;

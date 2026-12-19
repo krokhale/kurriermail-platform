@@ -136,3 +136,13 @@ documents strict arguments and shared budgets; [revisioned evidence](evidence-ma
 records passing author/independent checks, the preserving development restart,
 actual SDK/S3 qualification and unchanged seven-job provider proof. Remaining
 standard capability, external-client, persistence and production gates stay open.
+
+The [agreed mail changes contract](mail-changes-contract-proposal.md) freezes
+existing Mailbox/Email/Thread journal pagination, producer-compatible cursor
+validation and SDK delta binding. Its historical proposal filename preserves
+links. The [changes preview](mail-changes-preview.md) documents strict arguments,
+bounded checkpoint pagination and the unchanged writer/SSE codecs. Its
+[revisioned evidence](evidence-mail-changes-2026-12-19.json) records author and
+independent checks, the preserving development restart, actual SDK/S3
+qualification and unchanged seven-provider-record proof with zero sends.
+No new history/schema, standard capability or production rollout is selected.
