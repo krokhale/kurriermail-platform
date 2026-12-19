@@ -172,3 +172,8 @@ separate seven-provider-record readback pass. [Final evidence](evidence-copy-dat
 records the preserving restart to 2170534, scoped versus reused checks and exact
 source/receipt hashes. Import/global Date policies and historical data remain
 unchanged; no production rollout follows.
+
+The next [Email/query boundary proposal](email-query-boundary-proposal.md) audits
+the already-dispatched query/resync paths and matching SDK result binding. It is
+design only, with explicit default/alias compatibility choices still to agree;
+no query policy, cache, schema or runtime changes are implied by the proposal.
