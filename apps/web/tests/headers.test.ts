@@ -76,8 +76,8 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
     const raw = Buffer.from(
       [
         "From: =?UTF-8*fr?Q?=C3=81l=C3=AFce?= <alice@example.invalid>",
-        'To: =?UTF-8*en?Q?Team?=: "Bob, B" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid',
-        "Subject: =?UTF-8*fr?Q?Cafe=CC=81?=",
+        'To: =?UTF-8*en?Q?=54eam?=: "Bob, B" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid',
+        "Subject: =?UTF-8*fr?Q?=43afe=CC=81?=",
         `Message-ID: <${messageId}>`,
         "References: <(comment)first@example.invalid> <second (comment) @ example.invalid> <first@example.invalid>",
         "Date: Mon, 18 Dec 2023 12:34:56 +0530",
