@@ -1,0 +1,117 @@
+{
+  "scope": "Existing noncreate Email/set update/destroy boundary and one typed bulk/single-update owner; no MIME creation/schema",
+  "revisions": {
+    "baseMain": "3f140eda865c6f4faee98691555d99fb9a4a1548",
+    "sdkRuntime": "2620a65a5d96406b3f97dec0954b796613819e42",
+    "actualJourney": "d0f8d6b4cbc35b1718475d599a3d85d307226a67",
+    "engineBaseline": "05f0eee70a9a5100f2f5b962eccea0237b63007b",
+    "engineRuntime": "6436a7944fffb4ec3518eed0681dd78735be8400",
+    "contract": "cab416043b45a96b035c70ff6e9bf80230f26dcb"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/40",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/41",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7869034800",
+  "reviews": {
+    "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/40#pullrequestreview-6424316162",
+    "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/40#pullrequestreview-6424335423",
+    "independentEngineFinding": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424365499",
+    "independentEngineFocusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/41#pullrequestreview-6424410556"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "result": "137 fixtures1203.271542ms; SDK/application types, Biome/links/diff; one unchanged preexisting index non-null warning. Earlier130/137 intermediate runs overlap, not added"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "result": "137 fixtures1210.575ms and SDKtypes at2620; full qualifier source plus focused d0f8 correction accepted. No reviewer live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "result": "Exact05f0 baseline85Rust2.26s/12ignored; full133HTTP116.022s, Clippy5.386s/build10.119s/fmt; shared patch/destroy/Mailbox suffix and compose/submission/copy/mail/Cargo/toolchain byte parity"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "result": "Exact6436 source delta; unchanged original probe assertions1test2.379s and5affectedHTTP5.578s pass; Clippy5.343s/build9.905s/fmt/diff. Baseline133 reused for unchanged paths, not claimed repeated at6436"
+    },
+    {
+      "owner": "Engine author",
+      "result": "05f0 baseline85Rust2.11s/12ignored;133HTTP118.883s and same133verifiedTLS124.960s;5overlappingfocused5.304s. Oldff4 to candidate vendor create/replacement receipts replay1.492s; separate attribution, no sum of overlappingcases"
+    },
+    {
+      "owner": "Engine author",
+      "result": "6436 diagnostic fix85Rust2.13s/12ignored;5affectedHTTP6.049s andsame5verifiedTLS7.223s;Clippy4.74s/build9.17s/fmt/diff. Retained expected-red new assertion on oldcandidate2.176s"
+    },
+    {
+      "owner": "SDK author",
+      "result": "Unchanged reviewed d0f8 actualSDK/S3 first run2909.145208ms/process3230.214833ms,1test. Fresh synthetic tenant finally inactive; no submissions/maintenance"
+    },
+    {
+      "owner": "SDK author",
+      "result": "Separate readonly7records proof:2boundbatches plus single wrappers, all statuses/canonical hashes/thread IDs exactly priorquery74e217;5delivered2deliveryIssue,0sends"
+    }
+  ],
+  "behavior": [
+    "One messages.ts mutation result owner composed inside createMailClient; existing updateMessage delegates and keeps per-item throws; index duplicate composition and broad result schema removed. Existing names/signatures/no retries",
+    "Typed canonical target/account/destination subset, opaque well-formed UTF8 states2048bytes, nullable oldState/no-op states; no guard echo or state-advance inference. Shared Import map primitives unchanged",
+    "Existing combined100operation/64keyword/100folder wholemap counts preflight before nested cloning; complete separate update/destroy partitions/null or older empty containers; finite unique optional two-root errors and private diagnostics stripped",
+    "Raw noncreate route accepts nullable maps, countbefore dedup/requestTooLarge, currentModify/guard and targetexistence; canonical account/record amendment preserves destination decoder/rawslash compatibility",
+    "Raw localreferences preserve unrelated items for destination collisions; duplicate resolved update targets remain structural methoderror. Duplicate destroys once, overlapwillDestroy plus independentdelete, keywords:null defaultclear, null empty outcomes",
+    "Per-item savepoints and fatal whole-method rollback retain memberships/UIDs/audit/journal; source and sharedhelper audit plus disposablefaultcases qualify this, no new replayjob/history/schema/provider behavior"
+  ],
+  "actualScenarios": [
+    "Endpoint/product-test DB/corelimit100 and methoddiscovery asserted; new null-map no-op behavior before folder/upload data",
+    "New tenant/twoaccounts/twoprincipals;four logical copies of one exact S3 source/sameThread, canonical IDs/blob IDs/raw hashes preserved",
+    "Mixed valid flag/folder neighbor, invalidforeignfolder without partial keywordwrite, malformedpointer, independent missingupdate/duplicatemissingdestroy; precise complete outcomes and Emailchanges",
+    "keywords:null clears then noops; opaque alias guard returns canonical oldState without echo; existing updateMessage uses same binder",
+    "Wholemap/child reference collisions local, targetcollision wholemethod and metadata/state unchanged; unresolvedtarget, canonicaltarget vs raw compactdestination behavior; #keyworddata never resolved",
+    "Duplicate known destroy plus updateoverlap returnswillDestroy and onedelete, missingdeletes unique; Email/Threadchanges/currentThreadmembers and originalbytes agree",
+    "CachedRead-only write denied, revokedRead/write denied against postACLbaseline, restoredRead agrees; finally disables onlynewtenant"
+  ],
+  "preservation": {
+    "tables": 32,
+    "preexistingColumns": 247,
+    "migrationRecords": 9,
+    "allPreexistingRowsAndHistoryEqual": true,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "configurationsUnchanged": 4,
+    "bindingUnchanged": true,
+    "receiptSha256": "b260fb548f14e68204cb9b2581dfe6d90055ed48da7e110447b58b0a0b0eeda4",
+    "priorSevenProofSha256": "5df6e4ffcf0f56993274ea794e9042be0a6d6d0e5d960608747eed3f7017a391",
+    "newSends": 0,
+    "old21994AndFrontendsUntouched": true
+  },
+  "retainedFindingsAndFailures": [
+    "UnchangedSDK accepts2050UTF8byte state and singleupdateunrequestedforeigndestroy result; both expectedrejection probes fail before and unchangedassertions pass after",
+    "Initial new fixture bool inference neededliteraltrue annotation; first SDKimport/formatter and rawinvalidargs union typing corrected without weakened assertions",
+    "Peer source review caught initial qualifier reusing missing ID in update+destroy, which correctly invokeswillDestroy; d0f8 separates IDs preserving both independent notFound and duplicateDelete oracles. PREexecution correction, no actualfailedrun",
+    "Independent engine probe0.908s expectedfailure proves mixed invalidkeywords+validfolder wereboth markedinvalid.6436 omits optional diagnostics when ambiguous, originalassertions nowpass; no duplicated sharedalgorithm",
+    "Engine firstfocused fixture compared download(status,bytes) withbytes; correctedexpected(200,exactbytes), retained firstlog, no runtimechange or byteoracle weakening"
+  ],
+  "sourceHashes": {
+    "packages/engine-client/src/messages.ts": "270c7e243c47c64f52f578d2b2d1581aa508f9dbc55f02248575f957311a1db6",
+    "packages/engine-client/src/mail.ts": "c92ed4bc00de19fb4dcdae591671c02b3322db1f7a1196bd772d83ab52e4b27b",
+    "packages/engine-client/src/index.ts": "4132adbee852b10a0874b12b1664d3a278059bc3b2185aeb817ebe8cb2b718da",
+    "packages/engine-client/src/method.ts": "48e75594894f792ca3c06e8267695d85d6fd44ef01104893c86e613dd7cf9cda",
+    "packages/engine-client/src/types.ts": "0d3a12f909ae4f75efcef578ce18dd8bd836e309902bc148faaf98e370bf68d9",
+    "packages/engine-client/src/capabilities.ts": "80cc6eacbb98791f1bab0843745a875c2cb152cab85897a24e5a45991a4d01ae",
+    "packages/engine-client/src/imports.ts": "944c8640a3d19fc31ba7285c3b2aa26ca7f7af8e952bdd07624606cd55941cd7",
+    "packages/engine-client/src/submission.ts": "6cef5a34a66c49741b98133fb193a0ed9c2f32274b412608d48626f8d2687b14",
+    "packages/engine-client/tests/messages.test.ts": "93342beef05007f45e2797be3f5b4568d4f272e4ad311317a59ea4b14b73dcae",
+    "packages/engine-client/tests/mail.test.ts": "d5002700bd18a212b1a915093a8013c71c832917b9ffd1704a4913cf59b32927",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52",
+    "package.json": "a58adb94fdeb06f043c47854a844fa0c595d6d59c6fb4f3049bed111fc8d70b5",
+    "apps/web/tests/message-set.test.ts": "012195994a8a1560eb33ae175af3a7c55ad8d13112d86586ab8353fec1bc5b2b"
+  },
+  "limits": [
+    "Selected SDK subset intentionally rejects raw null maps/overlap/creation references; rawcall remains available and method/item outcomes distinct",
+    "No vendor draft digest/replay/sharedsubmission/copy/Mailbox mutation algorithm expansion, MIME creation, schema/storage/search/auth infrastructure or productiondeployment",
+    "No new native patch limit/globalJSON/state codec or lost lexical precision recovery; no scale/latency claim",
+    "Query/Get/change states and current grants remain engine-owned; no automatic mutation retry after uncertain transport",
+    "No full standard Mail/externalclient/native PostgreSQL/UI qualification; UI deferred",
+    "Final engine docs/source-equivalence and engine-first normal-main SDK integration remain workflow gates"
+  ]
+}

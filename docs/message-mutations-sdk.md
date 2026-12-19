@@ -83,15 +83,32 @@ Raw overlap may produce willDestroy plus a delete outcome, but the typed input
 continues rejecting overlap before transport. Existing finite method-error mapping
 is unchanged, including the single-update fallback for unsupported item codes.
 
-SDK owning fixtures/types and two retained before/after malformed-response probes
-cover this refinement. The earlier 62-fixture and 2.838s journey above describe the
-original checkpoint. Independent review, the reviewed engine handoff and a new
-synthetic SDK/S3 journey remain gates for this later implementation.
+SDK owning 137 fixtures/types and two retained before/after malformed-response
+probes pass. Assigned independent SDK review passes its own 137 fixtures/types and
+the complete qualifier source. The earlier 62-fixture and 2.838s journey above
+describe the original checkpoint, not the later boundary refinement.
 
-The new `pnpm test:message-set` journey is committed for source review and remains
-unexecuted until the reviewed engine handoff. It checks discovery and nullable
+The unchanged reviewed `pnpm test:message-set` journey passes its first actual
+SDK/S3 run in2909.145208ms (process3230.214833ms). It checks discovery and nullable
 empty operations before uploads, seeds only a fresh synthetic tenant, and covers
 mixed patch errors/atomic neighbors, reference collisions, raw alias distinctions,
 default-clear/no-op states, duplicate deletes/overlap, changes and stable raw bytes.
 Read-only and revoked cached sessions use post-ACL baselines; finally disables
 only the new tenant. No submissions or maintenance are part of the journey.
+
+Source review caught one fixture mismatch before execution: using the same missing
+ID in update and destroy invokes the selected willDestroy rule. The corrected
+fixture uses independent missing IDs and retains a later explicit overlap case.
+No failed actual run is claimed. Independent engine review also reproduced an
+incorrect diagnostic that listed a valid folder field as invalid alongside a bad
+keyword value. The narrow correction omits the optional field list when the
+unchanged shared helper cannot attribute a mixed-root rejection. The original
+probe and affected HTTP cases now pass; no second mutation algorithm was added.
+
+The preserving restart retained all32tables/247columns, nine migration records,
+four configuration hashes and binding. Separate read-only verification retains
+all seven previous provider records, canonical hashes, statuses and thread IDs
+with zero new sends. [Revisioned evidence](evidence/message-set-integration.json)
+separates source, baseline and focused tests, owner attribution and retained
+failures. Final backend documentation/source-equivalence and engine-first normal
+main integration remain workflow gates; no production or full Mail claim follows.
