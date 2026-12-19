@@ -225,6 +225,10 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
       bad = imported.created?.bad;
     assert(good && bad);
     const importedState = await state();
+    const summariesBefore = await engine.mail.getMessageSummaries(alice.actor, session, account, [
+      good.id,
+      bad.id,
+    ]);
     const missing = randomUUID();
     const got = await engine.mail.getMessageHeaders(
       alice.actor,
@@ -240,6 +244,24 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
     assert(gotGood);
     verify(gotGood);
     assert.deepEqual(gotGood.fields, parsedGood.fields);
+    const native = await engine.mail.call(alice.actor, session, [
+      [
+        "Email/get",
+        {
+          accountId: account,
+          ids: [good.id],
+          properties: ["header:x-repeat", "header:X-Repeat:all"],
+        },
+        "native",
+      ],
+    ]);
+    const nativeList = native.methodResponses[0]?.[1].list;
+    assert(Array.isArray(nativeList));
+    assert.deepEqual(nativeList[0], {
+      id: good.id,
+      "header:x-repeat": " second",
+      "header:X-Repeat:all": [" first\r\n\tcontinued", " second"],
+    });
     const badHeaders = await engine.mail.getMessageHeaders(
       alice.actor,
       session,
@@ -351,6 +373,10 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
       raw,
     );
     assert.equal(await state(), importedState);
+    assert.deepEqual(
+      await engine.mail.getMessageSummaries(alice.actor, session, account, [good.id, bad.id]),
+      summariesBefore,
+    );
     await engine.management.access.replace(
       tenant,
       account,
