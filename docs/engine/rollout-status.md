@@ -73,3 +73,12 @@ phase/revocation/restart/rollback probes, independent review and actual SDK/S3
 qualification pass. The final denied-replay refinement and seven-job no-send
 readback are included in the revisioned evidence. This is not an atomic-move or
 external-client qualification.
+
+## Email/parse candidate
+
+[Read-only blob interpretation](email-parse-contract.md) adds origin-bound nested
+message parts without importing mailbox records or publishing derived payloads.
+Author Rust/HTTP/TLS and blocked-read permission/expiry/cancellation checks pass;
+independent engine review and actual SDK/S3 qualification are pending. Existing
+fixtures and seven accepted SES jobs remain unchanged. Native IMAP recursive guards
+are retained; neither native PostgreSQL parity nor full Mail conformance follows.

@@ -2,9 +2,9 @@
 
 Selected follow-up to [cross-account copy](copy-contract.md) for
 [issue5](https://github.com/krokhale/kurriermail-platform/issues/5). This document
-records the engine/application-lead agreement before implementation. It is not
-yet an implemented capability.
-No active fixture changes are needed while settling it.
+records the engine/application-lead agreement before implementation. The bounded
+implementation candidate has author checks; independent review and actual SDK/S3
+qualification are pending. Active fixtures remain on the reviewed copy checkpoint.
 
 ## Read operation
 
@@ -117,8 +117,15 @@ independent budgets, never replenished at an attachment boundary. Existing limit
 of512 parts, depth30 and64KiB/1024-line headers still apply to each MIME tree;
 the header limit is per header block and every block's inspection counts toward
 the shared64MiB work budget. Derived downloads use the same bounded resolver and
-work budget for their single input.
-global route limits additionally apply. Process sources sequentially with bounded
+work budget for their single input. Global route limits additionally apply.
+The hosted ingestion/cache, submission, MIME get/part download and explicit parse
+preflight follow actual multipart allocations and keep attached messages opaque.
+Inner headers are checked only after decoding an explicit parse boundary. This
+also corrects a false oversized-header rejection of large base64 RFC822 attachments:
+valid imports and their canonical p_ downloads agree. Previously successful p_
+bytes/paths remain identical. Native IMAP section parsing keeps its separate
+recursive message guards; this does not claim native PostgreSQL protocol parity.
+Process sources sequentially with bounded
 retained bytes; no unbounded task fan-out or new worker queue.
 
 A successful response is:
