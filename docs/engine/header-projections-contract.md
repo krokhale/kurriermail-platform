@@ -3,7 +3,9 @@
 Agreed next read-only slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
 after the qualified [Email/parse preview](email-parse-contract.md). Engine and
 application leads agreed this syntax, limits and cache boundary before code.
-Implementation and qualification remain pending; active fixtures are unchanged.
+The engine implementation passes author checks recorded in the
+[header evidence](evidence-headers-2026-12-19.json). Independent engine review and
+actual SDK/S3 qualification remain pending; active fixtures are unchanged.
 
 ## Selected properties
 

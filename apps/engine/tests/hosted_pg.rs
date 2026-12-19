@@ -901,6 +901,162 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
             .await??
             .is_err_and(|e| e.code == "notFound")
     );
+    // Header-only reads bypass body decoding and keep the metadata path PG-only.
+    for change in ["grant", "delete", "hash"] {
+        gate.armed.store(false, Ordering::SeqCst);
+        let uploaded=kernel.upload(&actor,account,b"Subject: Synthetic header first\r\nSubject: Second\r\nX-Test: current\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n=GG".to_vec(),"message/rfc822").await?;
+        let imported=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"header":{"blobId":uploaded["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await?;
+        let email = Uuid::parse_str(imported["created"]["header"]["id"].as_str().unwrap())?;
+        let alternate = kernel
+            .upload(
+                &actor,
+                account,
+                b"Subject: Alternative header\r\n\r\nOther bytes".to_vec(),
+                "message/rfc822",
+            )
+            .await?;
+        let alternate_id = Uuid::parse_str(
+            alternate["blobId"]
+                .as_str()
+                .unwrap()
+                .strip_prefix("u_")
+                .unwrap(),
+        )?;
+        let cache_before: Value =
+            sqlx::query_scalar("SELECT parsed FROM engine_emails WHERE id=$1")
+                .bind(email)
+                .fetch_one(&kernel.pool)
+                .await?;
+        let state_before = kernel
+            .mail_get(
+                &actor,
+                "Email",
+                json!({"accountId":account,"ids":[],"properties":["id"]}),
+            )
+            .await?["state"]
+            .clone();
+        let root = kernel
+            .mail_get(
+                &actor,
+                "Email",
+                json!({"accountId":account,"ids":[email],"properties":["header:Subject:asText"]}),
+            )
+            .await?;
+        assert_eq!(root["list"][0]["header:Subject:asText"], "Second");
+        assert_eq!(
+            kernel
+                .mail_get(
+                    &actor,
+                    "Email",
+                    json!({"accountId":account,"ids":[],"properties":["id"]})
+                )
+                .await?["state"],
+            state_before
+        );
+        let cache_after: Value = sqlx::query_scalar("SELECT parsed FROM engine_emails WHERE id=$1")
+            .bind(email)
+            .fetch_one(&kernel.pool)
+            .await?;
+        assert_eq!(cache_before, cache_after);
+        while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+            .await
+            .is_ok()
+        {}
+        *gate.released.lock().unwrap() = false;
+        let release = Release(gate.clone());
+        gate.armed.store(true, Ordering::SeqCst);
+        let fast=tokio::time::timeout(std::time::Duration::from_secs(2),kernel.mail_get(&actor,"Email",json!({"accountId":account,"ids":[email],"properties":["id","subject"],"bodyProperties":["header:X-Test:asText"]}))).await??;
+        assert_eq!(fast["list"][0]["subject"], "Synthetic header first");
+        assert!(
+            tokio::time::timeout(
+                std::time::Duration::from_millis(10),
+                gate.entered.notified()
+            )
+            .await
+            .is_err()
+        );
+        let (owned, owner) = (kernel.clone(), actor.clone());
+        let task = tokio::spawn(async move {
+            owned.mail_get(&owner,"Email",json!({"accountId":account,"ids":[email],"properties":["headers","header:X-Test:asText"]})).await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+        match change {
+            "grant" => {
+                put(
+                    &kernel,
+                    &management,
+                    &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                    json!({"read":false,"modify":false,"sendAsAddressIds":[]}),
+                )
+                .await?;
+            }
+            "delete" => {
+                kernel
+                    .email_set(&actor, json!({"accountId":account,"destroy":[email]}))
+                    .await?;
+            }
+            "hash" => {
+                sqlx::query("UPDATE engine_emails SET blob_hash=u.blob_hash,size=u.size FROM engine_uploads u WHERE engine_emails.id=$1 AND u.id=$2").bind(email).bind(alternate_id).execute(&kernel.pool).await?;
+            }
+            _ => unreachable!(),
+        }
+        drop(release);
+        let result = tokio::time::timeout(std::time::Duration::from_secs(5), task).await??;
+        if change == "grant" {
+            assert!(result.is_err_and(|e| e.code == "notFound"));
+            put(
+                &kernel,
+                &management,
+                &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                json!({"read":true,"modify":true,"sendAsAddressIds":[]}),
+            )
+            .await?;
+        } else {
+            let result = result?;
+            assert!(result["list"].as_array().unwrap().is_empty());
+            assert_eq!(result["notFound"], json!([email]));
+        }
+    }
+    gate.armed.store(false, Ordering::SeqCst);
+    let uploaded = kernel
+        .upload(
+            &actor,
+            account,
+            b"Subject: Synthetic header cancellation\r\n\r\nBody".to_vec(),
+            "message/rfc822",
+        )
+        .await?;
+    let imported=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"header":{"blobId":uploaded["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await?;
+    let email = imported["created"]["header"]["id"].clone();
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let (owned, owner) = (kernel.clone(), actor.clone());
+    let task = tokio::spawn(async move {
+        owned
+            .mail_get(
+                &owner,
+                "Email",
+                json!({"accountId":account,"ids":[email],"properties":["headers"]}),
+            )
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    task.abort();
+    assert!(task.await.unwrap_err().is_cancelled());
+    assert_eq!(kernel.object_slots.available_permits(), 3);
+    drop(release);
+    for _ in 0..100 {
+        if kernel.object_slots.available_permits() == 4 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(kernel.object_slots.available_permits(), 4);
     kernel.pool.close().await;
     Ok(())
 }

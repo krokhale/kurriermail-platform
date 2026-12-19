@@ -49,7 +49,7 @@ class MimeCases:
         self.assertEqual(self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[message['id']],'properties':['bodyStructure']})[1]['type'],'invalidData')
         self.assertEqual(self.part_get(tokens[0],a['id'],'p_'+message['id']+'_1_2')[0],400)
         self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
-        for fields in [['unsupported'],['partId']*20]:self.assertEqual(self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[message['id']],'bodyProperties':fields})[1]['type'],'invalidArguments')
+        for fields in [['unsupported'],['partId']*101]:self.assertEqual(self.jmap(tokens[0],'Email/get',{'accountId':a['id'],'ids':[message['id']],'bodyProperties':fields})[1]['type'],'invalidArguments')
         empty=b'Content-Type: application/octet-stream\r\n\r\n';_,_,other,other_tokens,_,item=self.mime_fixture(empty);self.assertEqual(self.part_get(other_tokens[0],other['id'],'p_'+item['id']+'_1')[:2],(200,b''))
     def test_71_mime_budget_and_explicit_metadata_fast_path(self):
         raw=b'Subject: Bounded MIME batch\r\n\r\n'+b'x'*(9*1024*1024)
