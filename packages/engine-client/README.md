@@ -270,3 +270,42 @@ synthetic tenant. It imports/reads/deletes only test messages and never submits
 mail. The evidence retains the initially failing leap-date, encoded-word and group
 cases, their focused corrections, and all seven earlier SES hashes/outcomes with
 zero new sends.
+
+## Guarded mailbox mutations
+
+`mail.setMailboxes(actor, session, accountId, input)` exposes the engine's existing
+Mailbox/set operations as a typed result with all per-item outcomes. Supply a
+frozen `ifInState` from Mailbox/get and at most 100 combined operations:
+
+```ts
+const result = await engine.mail.setMailboxes(actor, session, accountId, {
+  ifInState: mailboxSnapshot.state,
+  create: {
+    child: { name: "Receipts", parentId: "#work" },
+    work: { name: "Work", parentId: null },
+  },
+});
+```
+
+Creation dependencies are resolved by the engine. Check `created` and `notCreated`
+separately; valid neighbors can succeed. Updates support name/parentId for UUID
+targets, and deletion supports existing empty leaf folders. Default-role folders
+are protected. The facade rejects duplicate deletions, update/delete overlap and
+unsupported fields before transport. It preserves name whitespace, case and
+normalization while checking the engine's 180-byte UTF-8 limit.
+
+Results retain account, old/new state and each success/error map. Input/result
+binding is complete and disjoint; untrusted descriptions are not returned. The
+existing capability selector requires standard Mail or advertised Mailbox/set
+preview support. This adds no capability, engine endpoint or application store.
+
+Mailbox/set has no durable UUID replay journal. The SDK never retries a write or
+refreshes a stale guard automatically. After an uncertain response or stateMismatch,
+reconcile Mailbox/changes or fetch the current tree before deciding the next intent.
+Raw `mail.call` retains general protocol/reference access. Subscription/order/role
+writes, recursive message removal and complete Mailbox conformance are not claimed.
+All 55 SDK tests and the assigned independent source review pass. The subsequent
+actual SDK/S3 journey passed in 1.723s after cache integration: hierarchy and
+partial results, stale guards, safe deletion, current permissions, stable message
+IDs and exact bytes. The seven earlier provider proofs remain equal with zero
+sends. See [source-attributed evidence](../../docs/evidence/mailbox-integration.json).
