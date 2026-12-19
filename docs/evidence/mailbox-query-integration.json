@@ -6,7 +6,8 @@
     "actualJourney": "3e4a548c5b7640f502da17fd20bcbdfcf45f7bcf",
     "engineBaseline": "bce0cbf8a196b07b0a95f6a5cf6d8f0026328f65",
     "engineRuntime": "505ac3e6785dcd21dd533c1a79e32e33e3512329",
-    "contract": "7815f4acac484c3344d4ecee4d4078e6c04418a8"
+    "contract": "7815f4acac484c3344d4ecee4d4078e6c04418a8",
+    "engineDocumentation": "0243fdce0a696d45b7bf3ea80bbfd7f8ec983f29"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/30",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/31",
@@ -15,7 +16,9 @@
     "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/30#pullrequestreview-6422826765",
     "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/30#pullrequestreview-6422851412",
     "engineBaseline": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422864565",
-    "engineCleanup": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422886826"
+    "engineCleanup": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422886826",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/31#pullrequestreview-6422941729",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/30#pullrequestreview-6422926933"
   },
   "checks": [
     {
@@ -120,5 +123,22 @@
     "Existing represented-number precision and Email query policy remain; no global parser/digest change",
     "No standard Mail advertisement, external-client authentication, native-PG, UI/browser or production qualification",
     "Zero new sends, reconstruction, schema/dependency/store/provider resource changes or deployment"
-  ]
+  ],
+  "integration": {
+    "enginePr": 31,
+    "engineMerged": true,
+    "engineMain": "0023325827cdf50b1fcbe80e6b516aa243077a5c",
+    "engineMainParents": [
+      "2331999eebbe5da5f8ab0c7c85d4ccf4fd13bff5",
+      "0243fdce0a696d45b7bf3ea80bbfd7f8ec983f29"
+    ],
+    "engineMainTree": "aca78b1e5076031a6660d451200853a4267b795f",
+    "method": "Normal main merge preserving original engine/SDK history",
+    "engineSourceEquals": "0243fdce0a696d45b7bf3ea80bbfd7f8ec983f29",
+    "sdkRuntimeEquals": "c216e51515f98fbf6a0c90e903dad0f5c55cdeda",
+    "qualifierEquals": "3e4a548c5b7640f502da17fd20bcbdfcf45f7bcf",
+    "noRuntimeDependencyFixtureChange": true,
+    "qualifiedPreImportArtifact": "https://github.com/krokhale/kurriermail-platform/blob/c3cf6f12be1f5e39cbd5610d1ebd28cdd5f6f582/docs/evidence/mailbox-query-integration.json",
+    "qualifiedPreImportArtifactSha256": "b030430f8165c0f146f00715d9ab588d493b06553fb88bd028da4b8a5efd24c6"
+  }
 }
