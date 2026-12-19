@@ -75,11 +75,11 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
     const messageId = `headers-${key}@example.invalid`;
     const raw = Buffer.from(
       [
-        "From: =?UTF-8?Q?=C3=81l=C3=AFce?= <alice@example.invalid>",
-        'To: Team: "Bob, B" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid',
-        "Subject: =?UTF-8?Q?Cafe=CC=81?=",
+        "From: =?UTF-8*fr?Q?=C3=81l=C3=AFce?= <alice@example.invalid>",
+        'To: =?UTF-8*en?Q?Team?=: "Bob, B" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid',
+        "Subject: =?UTF-8*fr?Q?Cafe=CC=81?=",
         `Message-ID: <${messageId}>`,
-        "References: <first@example.invalid> <second@example.invalid> <first@example.invalid>",
+        "References: <(comment)first@example.invalid> <second (comment) @ example.invalid> <first@example.invalid>",
         "Date: Mon, 18 Dec 2023 12:34:56 +0530",
         "X-Repeat: first",
         "\tcontinued",
@@ -323,6 +323,7 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
     for (const properties of [
       ["header:Date:asText"],
       ["header:From:asDate"],
+      ["header:Resent-Reply-To:asDate"],
       ["header:X-Test:all:asRaw"],
       Array(101).fill("header:X-Test"),
     ]) {
