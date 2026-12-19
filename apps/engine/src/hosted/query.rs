@@ -224,6 +224,9 @@ fn predicate(
 
 impl Kernel {
     pub async fn mail_query(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
+        if kind == "Mailbox" {
+            return self.mailbox_query(actor, args).await;
+        }
         let unlimited = args.get("limit").is_some_and(Value::is_null);
         let args: Query = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         if kind != "Email" && args.collapse_threads == Some(true) {

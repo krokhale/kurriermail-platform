@@ -37,19 +37,21 @@ fn strings(value: &Value) -> ApiResult<&[Value]> {
     Ok(items)
 }
 
-fn unsigned(value: &Value) -> ApiResult<u64> {
-    const MAX: u64 = 9_007_199_254_740_991;
-    if let Some(number) = value.as_u64() {
-        return (number <= MAX)
+pub(super) fn integer(value: &Value, signed: bool) -> ApiResult<i64> {
+    const MAX: i64 = 9_007_199_254_740_991;
+    let min = if signed { -MAX } else { 0 };
+    if let Some(number) = value.as_i64() {
+        return (min..=MAX)
+            .contains(&number)
             .then_some(number)
             .ok_or_else(ApiError::invalid);
     }
     // JMAP Int describes a JSON Number's value, not its token spelling.
     let number = value.as_f64().ok_or_else(ApiError::invalid)?;
-    if !number.is_finite() || number < 0.0 || number > MAX as f64 || number.fract() != 0.0 {
+    if !number.is_finite() || number < min as f64 || number > MAX as f64 || number.fract() != 0.0 {
         return Err(ApiError::invalid());
     }
-    Ok(number as u64)
+    Ok(number as i64)
 }
 
 pub(super) fn validate(args: &mut Value, extra: &[&str]) -> ApiResult<()> {
@@ -94,7 +96,7 @@ pub(super) fn validate(args: &mut Value, extra: &[&str]) -> ApiResult<()> {
                 }
             }
             "maxBodyValueBytes" => {
-                body_limit = Some(unsigned(value)?);
+                body_limit = Some(integer(value, false)?);
             }
             _ => {
                 if !value.is_boolean() {

@@ -33,8 +33,10 @@ Email sorts accept up to four receivedAt/size/sentAt or hasKeyword/
 allInThreadHaveKeyword/someInThreadHaveKeyword comparators. Keyword comparators
 require keyword. Boolean false sorts before true ascending; null sentAt sorts
 before known dates ascending. Non-string sort collations are ignored. Remaining
-sorts return unsupportedSort. UUID ties are stable. Mailbox/query retains its name
-sort and empty filter scope; strings use the existing Unicode casemap comparator.
+sorts return unsupportedSort. UUID ties are stable. At this expanded-query
+checkpoint Mailbox/query retained name sorting and an empty filter. The later
+[Mailbox query preview](mailbox-query-preview.md) separately completes that path;
+its default/strict arguments and policy do not change Email/query.
 
 Queries return canCalculateChanges=false. Mailbox/queryChanges and Email/queryChanges
 validate current account access and return cannotCalculateChanges for full query

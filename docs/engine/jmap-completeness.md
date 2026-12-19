@@ -11,6 +11,14 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [Mailbox/query completion candidate](mailbox-query-preview.md) is a later
+bounded read delta: five standard conditions/Boolean grammar, name/sortOrder,
+independent tree behavior, strict arguments/windows and explicit queryChanges
+resync over existing folders. sortOrder/subscription remain honest constant read
+projections; writes, parent creation-filter references, query history and standard
+capability/client qualification remain open. Passing author checks and assigned
+independent/actual SDK gates are distinct from the historical baseline below.
+
 | RFC surface | Baseline behavior | Remaining work |
 | --- | --- | --- |
 |8620 §2 Session/discovery | Delegated discovery, accounts, current grants, URLs, limits | Standard capability/account limits and complete core semantics audit |
