@@ -71,6 +71,7 @@ provider statuses/canonical hashes/threads, with zero new sends. [Public evidenc
 separates author, independent and actual checks, including native raw lexical-number
 cases versus SDK JSON.stringify coverage. A first qualifier type check needed a
 JSON-record annotation for raw-limit union fixtures; import ordering was fixed,
-without weakening assertions. Final backend docs/source-equivalence and normal
-engine-first integration remain PR workflow gates. No schema/search/history,
+without weakening assertions. Final backend docs/source-equivalence passes and the original engine lineage is
+merged through main. Normal main integration preserves exact SDK/runtime/test
+source hashes; linked PR reports track final lineage review, readiness and merges. No schema/search/history,
 provider/UI/production or full standard-Mail/client claim follows.

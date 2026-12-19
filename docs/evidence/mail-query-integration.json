@@ -5,7 +5,8 @@
     "sdkRuntime": "0a6a6e5444bd094933d7fa1155b6d024e1d59e42",
     "actualJourney": "488b91bd5a38997c2aa31c20800fbbdb75b8c233",
     "engineRuntime": "ff4aa8fdbe7616d2d19707d84a1d140faa01dfd9",
-    "contract": "ba2ac4e4f3e3397b81e2aca5cff840adfcaf223b"
+    "contract": "ba2ac4e4f3e3397b81e2aca5cff840adfcaf223b",
+    "engineDocumentation": "8482c8d9e31d6a061f37d7734352bb27b5f19f92"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/38",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/39",
@@ -13,7 +14,9 @@
   "reviews": {
     "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424099562",
     "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424135243",
-    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/39#pullrequestreview-6424156284"
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/39#pullrequestreview-6424156284",
+    "engineFinal": "https://github.com/krokhale/kurriermail-platform/pull/39#pullrequestreview-6424202860",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424180825"
   },
   "checks": [
     {
@@ -103,6 +106,21 @@
     "Existing represented-Number precision policy remains; no original JSON-token recovery/global parser/Date/write/digest change",
     "Query/Get/Thread states and missing selections remain distinct, no atomic batch snapshot/retry/silent page-following",
     "No full standard Mail/external-client/native PostgreSQL/UI/production qualification; UI deferred",
-    "Final engine documentation/source-equivalence and engine-first normal-main integration remain PR workflow gates"
-  ]
+    "Final backend source-equivalence passes and original engine39 is merged; normal-main SDK integration preserves all runtime/source hashes. Final lineage review and readiness/merge outcomes are tracked in linked PR reports."
+  ],
+  "provenance": {
+    "immutablePreImportSdkCommit": "b5a11624c7bf3e7c07d301d5681d3f5ad9005c72",
+    "immutablePreImportArtifactSha256": "b6cfb55bf881f77cf61557924d34d0e8f7cf0c0b761ee417188656d7652a9a8f",
+    "engineMainMerge": "87941841da538ccf5d476c9b95aca27032989cf9",
+    "engineMainParents": [
+      "f0675aae292664a02718cfc1f6716e5f138ab330",
+      "8482c8d9e31d6a061f37d7734352bb27b5f19f92"
+    ],
+    "engineMainTree": "a0f53ac8b274ee7339ec67663261b8e2ab84d7d1",
+    "normalMainIntegrationCommit": "37af3a5c1e96135b749a7d4eaaa6e412ebb43eca",
+    "engineProductionTree": "Exactly reviewedff4 through docs-only8482; original engine lineage retained",
+    "sdkRuntimeAndUnitTree": "Exactly0a6",
+    "qualifierAndRootCommand": "Exactly488",
+    "finalReadinessAndMerge": "Tracked in PR38 and PR39 reports; no additional runtime or API operation"
+  }
 }

@@ -209,5 +209,6 @@ opaque states, safe windows/limits/totals and complete Get partitions while keep
 query ordering, legitimate missing selections and independent states. Owning130
 SDK fixtures/types, independent engine review and actual no-send SDK/S3 pass.
 [Evidence](evidence/mail-query-integration.json) records preserved rows and all7
-provider proofs, with final PR integration pending. No new search, storage, schema
+provider proofs. The original engine lineage is merged through main; linked PR
+reports track final SDK lineage review, readiness and merge outcomes. No new search, storage, schema
 or query-history feature is selected.
