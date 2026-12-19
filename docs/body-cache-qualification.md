@@ -60,8 +60,9 @@ private receipt path. It validates the finite operator receipts and compares the
 entire SDK snapshot, including IDs/states and byte hashes, against the original.
 It also verifies cached mutation replay, creates and reads a replacement draft,
 imports and copies fresh mail under the new policy, checks current access denial
-and deactivates only the new synthetic tenant on success. A failed verification leaves its fixture/receipts
-available for diagnosis; it does not silently repeat compaction or sending.
+and deactivates only the new synthetic tenant on success. A failed verification
+leaves its fixture/receipts available for diagnosis; it does not silently repeat
+compaction or sending.
 
 No new provider sends are needed. The existing seven-job canonical-hash/thread/
 delivery-status verifier remains a separate read-only final gate. Successful
@@ -84,5 +85,8 @@ one large body dominates this seven-row sample. This is not physical disk saving
 an HTTP payload change or a production ratio. The separate controlled engine
 benchmark includes compression, heap/TOAST, plans and remaining-count overhead.
 See [source-attributed evidence](evidence/body-cache-integration.json). Independent
-engine review passed; final post-write preview and merge outcome are recorded on
-the owning PRs. Existing accounts have not been compacted automatically.
+engine review passed. Final read-only previews after fresh writes and tenant
+deactivation show the enabled fence and zero eligible rows for both scopes, without
+another apply. The engine was merged through PR22; the SDK qualification branch
+integrates that original main history without cherry-picking. Merge outcomes are
+recorded on the owning PRs. Existing accounts have not been compacted automatically.

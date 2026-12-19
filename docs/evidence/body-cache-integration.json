@@ -5,7 +5,9 @@
     "sdkRuntime": "83c96a555ed30da6d3c62cfc178d3656cd57ff8d",
     "qualificationTest": "27d438d5e3cf8687365f7e90dbd080301e4b49c9",
     "engine": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
-    "contract": "b74b930b705d99b33d24a2ae6b2b7fd9bb922ad1"
+    "contract": "b74b930b705d99b33d24a2ae6b2b7fd9bb922ad1",
+    "engineDocumentation": "8b619b3b10e78fb6a295e7238599644deb5b596f",
+    "engineMainMerge": "fe5ede50e8dccbc43ef3d98b56b019b3e0b4abdd"
   },
   "pullRequests": {
     "sdk": "https://github.com/krokhale/kurriermail-platform/pull/21",
@@ -67,7 +69,8 @@
     "Exact default/full/summary/header/parse/reply/query/thread/mailbox results and durable Email/Thread/Mailbox states",
     "Canonical raw and decoded binary/nested-derived-part hashes; large-body truncation and malformed MIME/raw recovery unchanged",
     "Stable saved-draft/copy mutation replay; new policy writers read correctly; current grants remain authoritative",
-    "Engine author verified all preexisting table rows and migration1..7 checksums unchanged at startup; only migration8 added"
+    "Engine author verified all preexisting table rows and migration1..7 checksums unchanged at startup; only migration8 added",
+    "Post-write readonly CLI previews on both now-inactive test scopes report enabled fence and zero eligible rows; no second apply"
   ],
   "scopedCompaction": {
     "accounts": 2,
@@ -79,7 +82,15 @@
     "jsonbValueBytesAfter": 2931,
     "reductionPercent": 96.096,
     "allRemainingZero": true,
-    "interpretation": "Only the selected seven synthetic rows; logical database value payload, dominated by one large body. Not physical disk savings, HTTP transfer reduction or a production ratio."
+    "interpretation": "Only the selected seven synthetic rows; logical database value payload, dominated by one large body. Not physical disk savings, HTTP transfer reduction or a production ratio.",
+    "postWriteInactivePreviews": {
+      "writeFenceActive": true,
+      "eligibleRows": [
+        0,
+        0
+      ],
+      "newApplyCalls": 0
+    }
   },
   "priorProviderProof": {
     "records": 7,
@@ -104,7 +115,6 @@
     "No compaction of preexisting accounts or production; no storage retarget/new provider resource",
     "No canonical convenience-field rewrite, rethreading or state invalidation",
     "No full standard JMAP/native PostgreSQL protocol/streaming/production-capacity qualification",
-    "Operator remaining-count scans still need representative large-account measurement; no index selected",
-    "Post-write readonly eligibility preview and final documentation/merge readback tracked on owning PRs"
+    "Operator remaining-count scans still need representative large-account measurement; no index selected"
   ]
 }
