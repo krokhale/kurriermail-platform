@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createChangesClient } from "./changes";
+import { createImportClient } from "./imports";
 import { mailboxGetResult } from "./mailboxes";
 import { messagePatch } from "./messages";
 import {
@@ -223,6 +224,7 @@ export function createMailClient(call: Call, failure: Failure) {
   };
   return {
     ...createChangesClient(call, failure),
+    ...createImportClient(call, failure),
     // First-page mailbox view: seven standard method calls in one request.
     // Thread predicates aggregate ALL live members rather than the latest Email.
     // Like ordinary JMAP batches, this is ordered reads, not an atomic snapshot.
@@ -559,63 +561,6 @@ export function createMailClient(call: Call, failure: Failure) {
       if (error) throw methodError(failure, error.type);
       if (!result.updated || !(emailIdValue in result.updated)) throw failure("invalidResponse");
       return result;
-    },
-    importMessages: async (
-      actor: Actor,
-      session: JmapSession,
-      accountId: string,
-      emails: Record<
-        string,
-        {
-          blobId: string;
-          mailboxIds: Record<string, true>;
-          keywords?: Record<string, true>;
-          receivedAt?: string;
-        }
-      >,
-      ifInState?: string,
-    ) => {
-      const input = z
-        .record(
-          z.string().min(1).max(128),
-          z
-            .object({
-              blobId: z.string().min(1).max(128),
-              mailboxIds: membership,
-              keywords: membership.optional(),
-              receivedAt: z.iso.datetime({ offset: true }).optional(),
-            })
-            .strict(),
-        )
-        .parse(emails);
-      return resultAccount(
-        parse(
-          z.object({
-            accountId: id,
-            oldState: state.nullable(),
-            newState: state,
-            created: z
-              .record(
-                z.string(),
-                z.object({
-                  id,
-                  blobId: z.string(),
-                  threadId: id,
-                  size: z.number().int().nonnegative(),
-                }),
-              )
-              .nullable()
-              .optional(),
-            notCreated: z.record(z.string(), itemError).nullable().optional(),
-          }),
-          await method(actor, session, "Email/import", {
-            accountId: account(accountId),
-            emails: input,
-            ...(ifInState === undefined ? {} : { ifInState: state.parse(ifInState) }),
-          }),
-        ),
-        accountId,
-      );
     },
   };
 }

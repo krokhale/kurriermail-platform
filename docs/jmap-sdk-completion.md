@@ -179,3 +179,14 @@ SDK/S3 reconciliation and the separate seven-record read-only proof pass with
 [exact attribution](evidence/mail-changes-integration.json). The local restart
 preserved all existing tables and migration history; zero sends or maintenance
 occurred. Existing standard Mail/external-client limitations remain.
+
+## Import boundary
+
+The [import SDK boundary](mail-import-sdk.md) binds complete per-key outcomes,
+keeps valid partial results and rejects precision-losing input dates without
+rewriting strings. It reuses the existing method/capability path and has no replay
+token or automatic retry. The matching engine review,114 SDK fixtures and actual
+no-send SDK/S3 journey pass. The preserving restart retained all existing records
+and all7 provider proofs; [public evidence](evidence/mail-import-integration.json)
+records exact revisions and separately attributed checks. Linked PR reports
+record final readiness and merge outcomes.

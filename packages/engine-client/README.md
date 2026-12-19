@@ -394,3 +394,11 @@ for empty advancing pages, native uniqueness, resync errors and qualification st
 The isolated actual SDK/S3 journey and prior-seven-record preservation pass with
 zero sends; [public evidence](../../docs/evidence/mail-changes-integration.json)
 separates author, independent peer and engine checks.
+
+### Import result binding
+
+`mail.importMessages` keeps its signature and returns complete created/notCreated
+outcomes with independent logical IDs. It validates the native typed inputs and
+exact date precision without rewriting caller strings or resending a write.
+See [the import SDK contract and qualification](../../docs/mail-import-sdk.md)
+for partial results, private blobs, aliases, limits and uncertainty.

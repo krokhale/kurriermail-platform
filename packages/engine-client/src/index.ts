@@ -9,6 +9,7 @@ import { createHeaderClient } from "./headers";
 import { createMailClient } from "./mail";
 import { createMailboxClient } from "./mailboxes";
 import { createMessageMutationClient } from "./messages";
+import { protocolId } from "./method";
 import { downloadMetadata, partBlobId } from "./mime";
 import { createParseClient } from "./parse";
 import { createReplyContextClient } from "./reply-context";
@@ -37,6 +38,7 @@ export type {
   MessageHeaders,
   ParsedHeaders,
 } from "./headers";
+export type { EmailImport, ImportMessagesInput, ImportMessagesResult } from "./imports";
 export type {
   Email,
   EmailBodyPart,
@@ -74,12 +76,7 @@ export type {
 export * from "./types";
 
 const uuid = z.uuid();
-const jmapId = z
-  .string()
-  .min(1)
-  .max(255)
-  .regex(/^[A-Za-z0-9_-]+$/);
-const createdIdsSchema = z.record(jmapId, jmapId);
+const createdIdsSchema = z.record(protocolId, protocolId);
 const externalKey = z
   .string()
   .min(1)
