@@ -70,7 +70,10 @@ versioned functions/trigger without rewriting existing rows or cached JSON. New
 INSERT0 is rejected. Format1 is an explicitly stamped legacy copy; format2 is a
 canonical read projection. Formats1/2 require valid frozen facts and fingerprint;
 format1 has no canonical date tuple or reply context. A format2 null sentAt has a
-null pair; otherwise both tuple components are required. Leap nanoseconds above
+null pair; otherwise both tuple components are required. Canonical wire Date and tuple are derived
+together by the ONE existing Rust codec/library. PostgreSQL checks only shapes,
+null pairs, scalar ranges, leap placement, immutability and fingerprint equality;
+it does not implement a second canonical RFC date decoder. Leap nanoseconds above
 999,999,999 require the represented second-of-minute59, including negative epochs.
 
 Define one PostgreSQL fingerprint function, not a parallel Rust serializer/hash.
@@ -163,7 +166,8 @@ agree. prepareReply returns context null for legacy0/1; it adds no hidden raw I/
 A direct new explicit0/1 context returns invalidReplyContext. Reconstruction0/1→2
 makes context available on the next preparation.
 Omission on a new draft means none; omission on replacement may inherit its verified stored
-context. Explicit null clears it for the new replacement. prepareReply may return
+context. Explicit null clears it for the new replacement; ordinary headers may still
+group naturally, so clearing context is not a forced-fork command. prepareReply may return
 the parent input alongside existing fields. Preview feature `replyParentContext`
 gates this extension. No signed context token or client-supplied thread ID.
 
@@ -179,12 +183,19 @@ On first acceptance, the canonical2 parent must be readable in the same account
 under current grants and still exist. Require exact ancestry matching the existing prepareReply
 calculation (including its supported typed-ID filtering and100-ID bound), and
 compare the normalized canonical/NFC base subject. If it matches, the new draft
-may prefer the parent's live thread. Actual subject edits fork normally. Context
+may prefer the parent's live thread. A subject edit alone is valid context and
+retains provenance but forks without parent preference, so editing back may
+rejoin its still-live parent. It is not invalidReplyContext merely for differing
+subject. Ancestry/source/account/version mismatches remain errors. Context
 can be valid with empty ancestry when the source has no supported Message-ID;
 never invent an ID or References parent.
 
-Persist a bounded server-derived context with version1, parent Email/thread IDs,
-source hash/size and canonical base-subject hash. Do not persist another full header
+Persist exactly this bounded, immutable server-derived JSON context:
+`{version:1,parentEmailId,parentThreadId,parentBlobHash,parentSize,parentSubjectHash}`.
+IDs are canonical UUIDs, hashes lowercase64-hex and parentSize0..16MiB; no private
+credential or second header cache. The parent association is not a restrictive
+foreign key: deleting the parent must remain possible and inheritance has an
+explicit fallback. Do not persist another full header
 cache. Recheck source/ancestry/subject before publication after object/CPU work.
 The original source cannot be retargeted between the initial read and final commit.
 Current Modify/Send-as/Read still gate every mutation; the context grants nothing.
@@ -197,8 +208,9 @@ fork a draft whose read subject was corrected to NFC. Actual different keys fork
 Ordinary same-subject replacements keep their existing draft thread as today.
 Inherited context survives reload/subject edits only while the replacement echoes
 its trusted prior draft ancestry. Matching the original base subject again may
-prefer the still-live original parent thread; altered ancestry clears inherited
-preference unless a fresh explicit context validates.
+prefer the still-live original parent thread; altered ancestry clears the stored
+context on the new replacement unless a fresh explicit context validates. There
+is no hidden disabled-preference marker.
 A new explicitly supplied deleted/foreign/inaccessible/mismatched parent returns
 finite `notCreated[creationId].type = invalidReplyContext`, with no new draft or
 replacement deletion. Account/grant errors still precede parent lookup; this item
@@ -317,3 +329,108 @@ parent/local Unicode context, MIME-ID replacement/reload stability, remote limit
 prior provider proofs with zero sends. New synthetic scopes only. No schema/runtime
 implementation starts until exact names/fingerprint/fact expressions and the
 remaining receipt/context details are jointly agreed and recorded on issue5.
+
+## Function and equivalence appendix for agreement
+
+Proposed versioned owning SQL signatures:
+
+```text
+engine_header_conveniences_v2(jsonb parsed) -> jsonb
+engine_header_operational_facts_v1(jsonb parsed) -> jsonb
+engine_legacy_sent_at_seconds_v1(jsonb value) -> bigint
+engine_header_cache_fingerprint_v2(
+  uuid id, uuid account, text blob_hash, bigint size, uuid thread,
+  smallint format, jsonb parsed, jsonb facts,
+  bigint seconds, integer nanos, jsonb context) -> bytea
+engine_header_cache_guard_v2() -> trigger
+trigger engine_emails_header_cache_v2
+```
+
+The conveniences function is JSON selection, not RFC decoding. Its exact slice is:
+
+```sql
+SELECT COALESCE(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
+FROM jsonb_each(parsed) AS entry
+WHERE entry.key = ANY(ARRAY[
+  'subject','from','to','cc','bcc','replyTo','sender',
+  'messageId','inReplyTo','references','sentAt'
+]);
+```
+
+The fingerprint expression is:
+
+```sql
+SELECT sha256(jsonb_send(jsonb_build_array(
+  'kurriermail/header-cache/v2',
+  id, account, blob_hash, size, thread, format,
+  engine_header_conveniences_v2(parsed), facts, seconds, nanos, context
+)));
+```
+
+Both are SQL IMMUTABLE/PARALLEL SAFE. Fingerprinting is deliberately **not STRICT**:
+nullable facts/date/context must serialize as JSON null in the input array, not
+turn the entire result into SQL null. It is used transiently for a legacy0 source
+CAS even while its stored stamp remains null. The trigger checks raw object/shape
+requirements before functions that require an object. No Rust JSON hash equivalent.
+
+The v1 facts function follows the checked legacy Rust extraction, not the broader
+canonical MessageIds decoder. Its parity vectors must include:
+
+| Input | Required v1 behavior |
+| --- | --- |
+| `a.b+tag@example.invalid` | Valid dot-atom ID |
+| `a@[x@y]` | Valid literal; split the first @, do not ban all later literal @ |
+| `a@[x\\y]`, `a@[x]y]` | Invalid literal characters |
+| `a..b@example.invalid`, `.a@example.invalid`, `@example.invalid` | Invalid atom |
+| quoted local-part or non-ASCII ID | Canonical read may support it; v1 fact validator rejects |
+| ID above998 ASCII bytes | Rejected before hashing |
+| references/IRT/messageId arrays | Valid-filter then first100 per field, in that field order |
+| duplicate valid IDs | Keep ordered hash duplicates as current assignment input |
+| non-string entries/missing/non-array field | Ignore as the existing extraction does |
+| non-string/null subject | Empty v1 subject input, not JSON `true`/number text |
+| first messageId invalid, later valid | Later valid may enter grouping hints; draftMessageId remains null |
+| pure composed/decomposed subject difference | Preserve distinct v1 namespace; NFC comparison only for local reply/replacement |
+
+Raw INSERT2 derives facts from legacy grouping inputs calculated alongside the
+canonical projection. Existing0 stamping derives and verifies facts from OLD
+legacy cached JSON. Copy clones or derives those facts without loading raw MIME.
+An implementation must test SQL/Rust parity, including domain literals and exact
+filter-before-limit/first-element behavior, before calling this frozen.
+
+The new restricted trigger validates facts/JSON shapes/fingerprint and immutable
+stamped/source associations. Its UPDATE column list includes parsed, format,
+facts, id/account/hash/size/thread, date tuple, context and fingerprint; not
+keywords/ordinary memberships. No heavy JSON/hash CHECK is evaluated for hot flag
+writes. The existing separate body-omission trigger and parsed-object constraint
+are retained; measure their baseline costs separately.
+
+Compatibility means the existing hosted-cache **operation from the new schema9
+binary** remains usable. An old schema8 executable has an exact migration-history
+fence and must reject schema9. Quiesce the owned old runtime before the selected
+upgrade; no rolling/zero-downtime claim. Startup preservation compares every
+preexisting column and migration1..8 checksum, validates new default0/null columns
+and only the new migration9 row, and performs no stamp/backfill.
+
+## Incremental facts footprint
+
+A [disposable PG18.6/pglz measurement](evidence-header-facts-footprint-2026-12-19.json)
+stores128 synthetic fact values for each cohort; it creates no product table/index
+and changes no existing database or message. Hashes are distinct deterministic ID
+hashes. The retained draft ID has a representative32-byte length, not its998-byte
+maximum. These counts describe possible payloads, not their production frequency.
+
+| Ordered hashes | JSONB value bytes/row | Stored value bytes/row | TOAST total,128rows |
+| --- | ---: | ---: | ---: |
+| 1 | 247 | 272 | 8,192 |
+| 3 | 383 | 408 | 8,192 |
+| 100 | 6,979 | 7,000 | 1,105,920 |
+| 300 | 20,579 | 20,600 | 2,875,392 |
+
+One/three hashes illustrate short ordinary chains;100/300 are high/worst-case
+counts. Distinct hash lists are not strongly compressed in this sample. TOAST
+allocation includes page/index overhead and is not the same as column size.
+Format/fingerprint/date/context columns and canonical read metadata are additional.
+Keep the agreed typed JSON representation; no binary/index/table redesign is
+selected from this small sample. Header reconstruction may add metadata even
+though the earlier body-omission policy reduced other payloads. No aggregate disk
+shrink, production-capacity or throughput claim follows from this read repair.
