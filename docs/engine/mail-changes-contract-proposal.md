@@ -1,9 +1,10 @@
-# Mail changes: proposed bounded read contract
+# Mail changes: agreed bounded read contract
 
-Design only, awaiting joint engine/SDK agreement. Base main is
+Joint engine/SDK agreement frozen before implementation. Base main is
 `abc47ed17f09e73dd22c2d13d9005ea2140caca3`, after the merged Mailbox query pair.
-Freeze the accepted revision and record its exact commit/scope in issue5 before
-runtime edits. The current qualified development runtime/data remain unchanged.
+Record this exact revision and selected scope in issue5 before runtime edits.
+The historical proposal filename preserves links. This commit changes no runtime,
+schema or data; the current qualified development service remains unchanged.
 
 ## Existing implementation and selected scope
 
@@ -95,6 +96,34 @@ No state-format version bump or state/data migration is needed. This slice does
 not offer a30-day changes-retention guarantee; the bounded interval guard below
 can require explicit full resynchronization even while journal rows are retained.
 
+### Producer audit at the reconciled base
+
+This is a source audit, not a claim that new runtime acceptance tests have run.
+Every selected successful producer uses mail::state and a per-kind journal
+maximum, zero, or a consumed checkpoint. No positive type cursor is taken from
+the global account counter without a corresponding selected-type journal row.
+
+| Producer | Origin of its emitted checkpoint |
+| --- | --- |
+| Mailbox/Email Get in mail.rs | current(account,kind); Email all-read captures that same Email maximum as initial_state before object work |
+| Email header/MIME Get in header_get.rs | The captured initial_state or current Email maximum; later source deletion retains the conservative cursor and does not remove its journal row |
+| Thread Get in threads.rs | current(account,Thread), including zero for no type records |
+| Email/Mailbox set in mutations.rs | Corresponding type current before and after the owning transaction |
+| Draft save/replacement/rejection in compose.rs | Email current before/after, including invalid-context result; replay returns the original stored canonical result unchanged |
+| Email import in mail.rs | Email current before/after the guarded import transaction |
+| Email copy in copy.rs | Target Email current for copy; source Email current for successful implicit cleanup; failed cleanup is an error outcome, not a fabricated successful cursor |
+| Submission's implicit Email/set in submission.rs | Email current before/after its actual Email patch; the primary Submission cursor is a different kind and outside this slice |
+| SSE state payload in events.rs | max(engine_changes.state) grouped by account/type or zero, passed to the same state encoder |
+| Existing changes pages in mail.rs | Last consumed type checkpoint, or captured type current; oldState echoes the request |
+
+The shared encoder emits canonical decimal i64 and canonical account UUID in
+unpadded URL-safe base64. Query states use separate query-kind prefixes; Session
+state, event IDs, DAV and Identity/Submission state are not selected object
+cursors. The source/migration audit finds no production journal DELETE, UPDATE
+or TRUNCATE path; owning lifecycle deletion leaves historical change rows.
+The compatibility tests below must exercise these actual producers, including
+conservative Get and replayed results, without modifying their codecs/writers.
+
 ## Atomic page selection and lifecycle reduction
 
 Read only fixed checkpoint/UUID/finite change-kind columns in ascending checkpoint,
@@ -155,6 +184,13 @@ maxChangesIds=1000 and maxChangesJournalRows=10000 outside features, updating
 capability-sensitive Session state only. Object state/SSE policy is unchanged.
 No standard Mail capability follows from this work.
 
+The SDK owner uses a concrete changes.ts for shared delta schemas/guard and the
+three-method factory, composed inside the existing createMailClient. Remove the
+old schema/helper/wrappers rather than retaining a parallel implementation.
+Reexport existing MailChanges and add the specific MailboxChanges type; preserve
+the direct factory/public method surface. Reuse the same Call, method caller and
+finite errors, with no extra transport or runtime registry.
+
 The SDK owner keeps existing helper signatures. Typed accounts and delta IDs use
 the established canonical lowercase UUID subset; states remain opaque bounded
 UTF-8 strings and are never parsed/rebuilt into counters by the SDK. Optional
@@ -166,7 +202,7 @@ Successful typed changes responses must:
 
 - Match accountId exactly and echo oldState exactly to the input token.
 - Carry bounded opaque old/new state strings, a Boolean hasMoreChanges and three
-  arrays of canonical UUIDs. Proposed native typed policy: reject duplicates
+  arrays of canonical UUIDs. Agreed native typed policy: reject duplicates
   WITHIN one list, without deduplication/repair. This is an explicit typed engine
   contract, not a claim that RFC5.2 has a general uniqueness sentence.
 - Preserve allowed overlaps ACROSS the three lists and each list's returned
@@ -183,9 +219,10 @@ unreadThreads (including an empty array); require the field for Mailbox.
 Email/Thread retain their ordinary changes DTO without a fabricated optional
 Mailbox field. Raw call still exposes unmodeled extension fields.
 
-Preview typed methods may use existing durableChanges; a future standard Mail
-path may rely on the standard capability. Existing method/call-ID handling and
-finite errors are reused. cannotCalculateChanges stays a visible resync outcome,
+Existing method capability/advertisement checks are sufficient; add no new SDK
+feature gate. The server retains durableChanges and publishes the numeric limits;
+a future standard Mail path uses the existing capability resolver. Method/call-ID
+handling and finite errors are reused. cannotCalculateChanges stays a visible resync outcome,
 not an empty success or automatic re-request. The engine remains the authority
 for lifecycle/account access; SDK binding does not authorize subsequent Get.
 
