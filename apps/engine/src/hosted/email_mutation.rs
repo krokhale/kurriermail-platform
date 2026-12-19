@@ -294,7 +294,15 @@ impl Kernel {
         };
         match self.patch_email(tx, actor, account, id, value).await {
             Ok(()) => Ok(Ok(())),
-            Err(error) if error.code == "invalidRequest" => Ok(Err(ItemError::Properties(roots))),
+            Err(error) if error.code == "invalidRequest" => {
+                // The shared validator does not identify which touched root failed.
+                // Avoid falsely diagnosing another valid property in a mixed patch.
+                Ok(Err(ItemError::Properties(if roots.len() == 1 {
+                    roots
+                } else {
+                    Vec::new()
+                })))
+            }
             // The target is locked and live; this helper's other notFound is a folder.
             Err(error) if error.code == "notFound" => {
                 Ok(Err(ItemError::Properties(vec!["mailboxIds"])))

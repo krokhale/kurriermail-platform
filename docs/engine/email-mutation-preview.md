@@ -34,7 +34,9 @@ notUpdated:willDestroy and independently attempts destroy, including missing IDs
 Supported whole-map/child keyword and membership operations reuse the existing
 mutation algorithm. Malformed PatchObjects/escapes and root-child conflicts return
 invalidPatch; unsupported or invalid properties return invalidProperties with
-optional finite root names only. Target existence is established first. Unknown,
+optional finite root names only. If the shared validator cannot identify the
+invalid root in a multi-root patch, the optional list is omitted rather than
+falsely diagnosing a valid field. Target existence is established first. Unknown,
 foreign or empty final destinations are invalidProperties/mailboxIds. On this
 route keywords:null resets to the default empty map. Raw unescaped slash suffix
 data is deliberately preserved; this is not a new recursive pointer evaluator.
@@ -55,6 +57,10 @@ Clippy with warnings denied in 7.37 s, build in 17.41 s, formatting and source a
 Full 133 hosted HTTP/PostgreSQL cases pass in 118.883 s; the same 133 over verified
 local TLS pass in 124.960 s, not 266 distinct cases. Five new overlapping cases
 pass in 5.304 s; they are not added to the full count.
+These full-suite figures describe checkpoint 05f0eee. Independent review of that
+checkpoint passes its own 85 Rust tests, full 133 HTTP cases in 116.022 s,
+build in 10.119 s and denied Clippy in 5.386 s, but confirms the diagnostic issue
+below; a passing baseline suite alone did not cover that missing assertion.
 
 Cases 129–133 cover null/shape/count precedence, native account/target versus raw
 destination aliases, opaque guard aliases and no-ops, patch errors/default reset,
@@ -80,6 +86,17 @@ and all five now pass. The SDK qualifier's initial overlap fixture mismatch was
 found and corrected during source review before any actual run, not a runtime bug
 or claimed actual failure. Engine-author SDK review passes 137 fixtures/types and
 the corrected qualifier source; this is not independent review of the Rust.
+
+Independent review found that a mixed patch with invalid keywords and valid
+mailboxIds listed both properties as invalid. The route-only correction retains
+single-root diagnostics and omits the optional list when attribution is ambiguous;
+the shared mutation algorithm is unchanged. The new exact regression fails on
+the original pinned candidate in 2.176 s, then all five affected HTTP cases pass
+in 6.049 s and the same five over verified TLS in 7.223 s. New 85 Rust tests
+pass in 2.13 s (12 ignored), build in 9.17 s and denied Clippy in 4.74 s. The
+earlier full 133 HTTP/TLS and old-process replay evidence is reused only for the
+unchanged paths; the original reviewer reproducer awaits focused independent
+recheck. Both the expected-red and original fixture-failure logs remain retained.
 
 Independent exact-source engine acceptance, preserving development handoff, actual
 reviewed SDK/S3 and separate seven-provider-record zero-send proof remain gates.
