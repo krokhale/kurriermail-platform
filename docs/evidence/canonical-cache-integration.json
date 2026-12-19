@@ -1,5 +1,5 @@
 {
-  "status": "passed selected engine review and phased SDK/S3 qualification; final aggregate readiness pending",
+  "status": "passed scoped development engine/SDK qualification; reviewed engine main normally integrated",
   "scope": "SDK local reply-context extension and API-only phased canonical-cache qualification; no UI or production changes",
   "revisions": {
     "baseMain": "1c3df699c117574fd1977cf45f23699beeb2d614",
@@ -8,7 +8,9 @@
     "frozenEngineContract": "1c70c04e28a5964a4ee6d85dff11ca69f03661d2",
     "engineRuntimeBeforeUpgrade": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
     "engineRuntime": "e017e7fdfc3759f8bc0436db3937129964095720",
-    "engineInitialCheckpoint": "911f68a875382c7502a5611a1e06f76ba8e1534c"
+    "engineInitialCheckpoint": "911f68a875382c7502a5611a1e06f76ba8e1534c",
+    "engineFinalDocs": "d70455ff4344133ebe66f3d8af75c24966a9b761",
+    "engineMainMerge": "96119f56e2e6df5162b1e0fd3f4860b7b0118fdb"
   },
   "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219",
   "effectiveSortClarification": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862753551",
@@ -18,7 +20,9 @@
     "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422188074",
     "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422205500",
     "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422297575",
-    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422348886"
+    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422348886",
+    "https://github.com/krokhale/kurriermail-platform/pull/27#pullrequestreview-6422460226",
+    "https://github.com/krokhale/kurriermail-platform/pull/26#pullrequestreview-6422427828"
   ],
   "checks": [
     {
@@ -167,5 +171,19 @@
   ],
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/27",
   "upgradeReceiptSha256": "7b3256801e4c71a76dca53247edd1340600e5b10d8ed23c3214f7e5b787d9225",
-  "finalPrivateProviderReceiptSha256": "abedbe36d4e2de7603b94440da741f0ebc25601041c554996921047efcd6a121"
+  "finalPrivateProviderReceiptSha256": "abedbe36d4e2de7603b94440da741f0ebc25601041c554996921047efcd6a121",
+  "integration": {
+    "enginePr": 27,
+    "engineMerged": true,
+    "engineMainParents": [
+      "1c3df699c117574fd1977cf45f23699beeb2d614",
+      "d70455ff4344133ebe66f3d8af75c24966a9b761"
+    ],
+    "engineMainTree": "0c9987ca10b9614ee5c3b43ce08085595fee6068",
+    "method": "normal main merge preserving original owner lineage",
+    "engineSourceEquals": "d70455ff4344133ebe66f3d8af75c24966a9b761",
+    "sdkRuntimeEquals": "bf5a21182d6578df82f2e5440b9b33e1ca55c369",
+    "qualifierEquals": "b72481b360c06fbb486bc94de6bdf9d30a5f2e16",
+    "noRuntimeDependencyOrFixtureChange": true
+  }
 }
