@@ -38,8 +38,11 @@ across projections, current Send-as revocation, Modify versus Read enforcement a
 stale-session grant denial. It creates and finally disables only a new tenant;
 it creates no submissions. Existing SES jobs are read in account-bound batches
 and through the validated single-status wrapper, with raw-byte/thread/status
-comparison against prior receipts and zero sends. Exact evidence and assigned
-review are recorded on the owning PR.
+comparison against prior receipts and zero sends. The synthetic journey passed
+in 284.4595ms; all seven existing SES jobs were also read in two account-bound
+batches and verified through the single-status wrapper. See the
+[source-attributed evidence](evidence/submission-reads-integration.json) and
+[owning PR](https://github.com/krokhale/kurriermail-platform/pull/25) for assigned review.
 
 UI work is deferred. No complete standard Identity/Submission behavior, external
 JMAP credential interoperability or production qualification is claimed.
