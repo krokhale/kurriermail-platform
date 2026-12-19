@@ -178,6 +178,17 @@ empty positions beyond total. Without an anchor, a nonnegative input position
 must echo; a negative position is checked against total when available. Do not
 demand state advancement across pure reads or equal states across method calls.
 
+The public MessageQuery fields remain optional, including the current non-null
+typed filter/sort and ISO offset Date subset. Typed limit remains a safe
+UnsignedInt, including values above 1000: forward explicit values unchanged and
+bind against min(wireLimit ?? 1000, 1000). Only omitted/undefined input becomes
+explicit 50. Do not make an exported schema output default require the limit
+field. Query states must be nonempty well-formed UTF-8 strings within 2048 bytes,
+treated as opaque. Check a nonempty interval by subtraction against supplied
+total to avoid unsafe intermediate additions. Preserve the existing iterative
+depth-eight/object-plus-condition-key-64 filter preflight before recursive Zod;
+do not introduce a second complexity algorithm or new transport/safe-error map.
+
 The page applies that same binder to all three query aliases, then the existing
 complete Get-partition guard to ALL three Email/get selections and first-order
 unique derived Thread IDs. Summary threadIds must be canonical as well. Preserve
