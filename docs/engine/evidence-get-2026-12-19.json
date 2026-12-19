@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-19",
+  "phase": "Qualified bounded development Get read contract; no production deployment",
+  "baseMain": "888c9ffdaeb99247866a8c8af2b4585530a19b9c",
+  "runtimeCommit": "bd4a8407bc41e371fad92b67a313a15ac4e8b3d7",
+  "initialRuntimeCheckpoint": "2d646b739cd1ed7e60475293bbbe949e7cefe43b",
+  "contractCommit": "23c3df9fb80031fdfde96aa5a8dc9df4682e69ba",
+  "numericPolicyCommit": "ffc9ad5ed9b07300e8251640bea56b5364aa4c5b",
+  "agreements": [
+    "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7863754961",
+    "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7864195291"
+  ],
+  "scope": "Five existing Get methods: strict per-method arguments, exact defaults, complete unique ID partitions, bounded null/all reads, conservative Email state and finite count errors",
+  "authorChecks": {
+    "initialCheckpoint": {
+      "rustPassed": 69,
+      "libraryIgnored": 11,
+      "rustSeconds": 2.72,
+      "httpPassed": 106,
+      "httpSeconds": 93.007,
+      "verifiedTlsPassed": 106,
+      "verifiedTlsSeconds": 100.188,
+      "newGetPostgresSeconds": 0.28,
+      "existingCredentialAndImportPostgresPassed": 2,
+      "existingPostgresSeconds": 4.53,
+      "allTargetClippyWarningsDeniedSeconds": 7.43
+    },
+    "focusedNumericCorrection": {
+      "rustPassed": 70,
+      "libraryIgnored": 11,
+      "rustSeconds": 2.48,
+      "httpPassed": 9,
+      "httpSeconds": 10.067,
+      "verifiedTlsPassed": 9,
+      "verifiedTlsSeconds": 8.387,
+      "getPostgresSeconds": 0.28,
+      "allTargetClippyWarningsDeniedSeconds": 6.72
+    },
+    "formatBuildPassed": true,
+    "ignoredAttribution": "The eleven ignored library cases are not counted as executed in this slice. The separate ignored Get integration target was explicitly run.",
+    "reuse": "Full106 HTTP/TLS and two credential/import PG cases at2d cover unchanged paths. The only subsequent runtime change normalizes the selected Get Number field before typed decoding; focused nine HTTP/TLS, all-read PG, seventy Rust and build/fmt/Clippy cover bd4. Do not add overlapping test counts or claim a complete107-case final-source run."
+  },
+  "independentEngineReview": {
+    "owner": "Application lead in separate engine checkout/target; not engine-author self-review",
+    "initialFinding": "https://github.com/krokhale/kurriermail-platform/pull/29#pullrequestreview-6422608725",
+    "focusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/29#pullrequestreview-6422668017",
+    "initial": {
+      "rustPassed": 69,
+      "httpPassed": 106,
+      "httpSeconds": 97.265,
+      "getPostgresSeconds": 0.3,
+      "legacyConvenienceProbeSeconds": 1.735,
+      "formatBuildClippyPassed": true
+    },
+    "focused": {
+      "rustPassed": 70,
+      "rustSeconds": 2.28,
+      "unchangedNumericProbeSeconds": 2.968,
+      "rawWireCase107Seconds": 3.378,
+      "getPostgresSeconds": 0.31,
+      "formatBuildAllTargetClippyPassed": true
+    },
+    "findingResolved": true,
+    "limits": "Unchanged full baseline reused explicitly; verified TLS is author evidence."
+  },
+  "numericCorrection": {
+    "before": "Valid1.0 and1e0 Number forms were rejected while1 succeeded: integer-token-only validation plus usize deserialization.",
+    "unchangedInitialAuthorRawProbe": {
+      "result": "failed at1.0 as expected",
+      "seconds": 2.919
+    },
+    "after": "Only Get maxBodyValueBytes normalizes its existing parsed JSON Number once. Exact u64 token path, finite/nonnegative/integral/safe represented-value checks, no string coercion; negative zero is zero.",
+    "precisionLimit": "The existing parser may already discard decimal precision near2^53. No raw-token recovery or full numeric conformance is claimed; no global float_roundtrip/arbitrary_precision, dependency, Parse/query, serialization or digest expansion.",
+    "observableCoverage": "Raw1/1.0/1e0 one-byte UTF-8-safe output, zero/negative-zero and near-boundary forms with identical65536-byte truncation, rejected represented fractions/negative/overflow/string/bool/null",
+    "failedInternalProbe": "An extra exact-original-boundary assertion failed because precision was already discarded; retained privately. Joint policy was recorded before finalization; the replacement assertion tests public behavior rather than unsupported lexical recovery."
+  },
+  "scenarios": [
+    "All five method-specific unknown/wrong/null arguments, case-sensitive properties, empty/default/duplicate projections and exact id-only results",
+    "Id container/member/syntax errors before count;100/101 input entries before dedup; complete first-order unique list/notFound partitions, missing/foreign/UUID-alias isolation",
+    "Bounded Email/Thread all reads and current Mailbox/Submission bounds; explicit Identity total-authorized cap retained and finite tooManyIdentities correctly routed",
+    "Metadata-only and empty reads avoid object I/O; default/MIME/header reads share existing16MiB source/64MiB work projector and strict64KiB preview policy",
+    "Blocked all-read deletion plus unseen new import retains conservative initial state, empty all-read notFound and correct changes recovery",
+    "Current source hash/size and grants rechecked after work; missing/corrupt backing fails instead of appearing absent; capacity restored",
+    "Legacy0 default MIME retains its cached convenience fields while explicit headers/Parse remain canonical, with unchanged row hash/state/raw bytes",
+    "No cache reconstruction, Date/query policy, writer, grants, IDs, raw/part bytes, schema or dependency change"
+  ],
+  "developmentUpgrade": {
+    "runtimeBefore": "e017e7fdfc3759f8bc0436db3937129964095720",
+    "runtimeAfter": "bd4a8407bc41e371fad92b67a313a15ac4e8b3d7",
+    "binarySha256": "5df856c17537bc444ac0531cf3e7442ed84174721e580dcec6779a190fe615e6",
+    "preexistingTables": 32,
+    "allExistingRowsColumnsAndMigrationRecordsEqual": true,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "otherEngineFrontendsStoreConfigBindingUnchanged": true,
+    "receiptSha256": "91a13892cbead0ae8f86de34c33a164d7c0555795596dde74ccce009ee5810de"
+  },
+  "sdkQualification": {
+    "owner": "Application lead; unchanged reviewed f62 SDK and e6 committed actual qualifier",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/f701e77f2458b17e8d60f4918b3f6798fd74c552/docs/evidence/mail-read-integration.json",
+    "artifactSha256": "ece8161b128e0ba053600f75eb9dc6d81ec97b92da85d2c236d3299cd757e277",
+    "seconds": 6.275457125,
+    "processSeconds": 6.666950708,
+    "result": "passed",
+    "scope": "One fresh synthetic tenant, two principals/accounts, three imported Emails and101-folder boundary; finally only that tenant disabled",
+    "scenarios": "Actual Session getAll before uploads; explicit/empty/missing/foreign/null-all/alias outcomes, raw/part hashes and Email/Thread/Mailbox state preservation, count errors, read-only Identity and current-revoked access",
+    "separatePriorProviderRecords": 7,
+    "priorRecordsCanonicalHashesThreadsAndStatusesEqual": true,
+    "statuses": {
+      "delivered": 5,
+      "deliveryIssue": 2
+    },
+    "newSends": 0,
+    "reconstructionCalls": 0,
+    "privateProviderReceiptSha256": "131588ceec6c4c5d5b8656f01590f149f5daba54c9acee42530b8cae60d12143",
+    "independentSdkAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/28#pullrequestreview-6422687673"
+  },
+  "sourceSha256": {
+    "apps/engine/src/hosted/compose.rs": "679f1f844fb2eb46a2325af63902920d203cad5b2388972a854b23a08e3cb595",
+    "apps/engine/src/hosted/content.rs": "65c0c031facd69b52dcc42c6da680bd47310e8f44ef0bc43691f4cd8e8aaf53e",
+    "apps/engine/src/hosted/get.rs": "0b03a312a93ede90fd38b7947762e1ab47425984a5371d9f8b3d2ab4def51be0",
+    "apps/engine/src/hosted/header_get.rs": "08aecfd6cce8d0e1cd9c5932824323e73d416638cd060bfdf36fb8e181ef88e9",
+    "apps/engine/src/hosted/jmap.rs": "f457bfa415ef8fc07c7a177ebcf36d122d3726b7ed8d81c65b77718260c861be",
+    "apps/engine/src/hosted/mail.rs": "23963d95f21006bf80f1b44d827bb7a57ba479febb2ad85f6a390c8f998ed20b",
+    "apps/engine/src/hosted/mime_parts.rs": "28805b9891f672f78767be6081768ba02dd9386a9720c760f1bc44ddcaaaea6f",
+    "apps/engine/src/hosted/mod.rs": "b333266385646e71c17dd8586ace0d57c3e3a53114f4d622c595b1349bd9cd5f",
+    "apps/engine/src/hosted/submission.rs": "f6ee6a4ab180b5701ec87f6c11895558f1adea5155c5a7193e8efb9a6d18ee5a",
+    "apps/engine/src/hosted/threads.rs": "43aeff52708ee07aac4c2ef04c4925e2cc170cbbf3f91b4b2f3d7506d17196eb",
+    "apps/engine/tests/hosted.py": "cb2d6eb57a9b7608ee2a4b7927fca1b222fa34991c7b36001c6f6a5bd2501373",
+    "apps/engine/tests/hosted_get.py": "06aaa7ed5fba38b138319a7678e771557e327d13d88b7d272b6f71b18b732575",
+    "apps/engine/tests/hosted_get_pg.rs": "c68a4a75237f40e0b3c5f26e6888c8586087f1c85f14d61439c651d4554ae8dd",
+    "apps/engine/tests/hosted_headers.py": "6395ff25f32b8998e6dc1759d6b4aa30cfb4b0fda353ec58702a65807b38ac35"
+  },
+  "privateLogSha256": {
+    "get-read-clippy-current.log": "ed5b9f07fa0197ae09278089fa69bfb8932ad43ba1c761aeb5afb686da64f283",
+    "get-read-rust-current.log": "e28fd052e78600f9f3b06634e9485873a7339296e2316bba28676daec01d5ec2",
+    "get-read-build-current.log": "1e11165f2d29d250f8c8cff4f55cb3f28ec7f5142e4683b68a784058c7b0bdd9",
+    "get-read-http-full-final.log": "e598c7f92068c9a05c875dbeff9695cc09cc814b454f712cefaf383ac28be07e",
+    "get-read-tls-final.log": "fd4ab4f9600da4d77db887e6afa57ec1f33a88d6ca7ec2e73dc0c571bb365042",
+    "get-read-pg-current.log": "da360a9570202c459bc0f4112349acdb16d79d627120987e7ae5960101e2129e",
+    "get-read-auth-pg-current.log": "009fea4bae2ba2dbca092ce723e79b5605e79e74a0b110da4057d9dc51e362a2",
+    "get-read-integer-before.log": "8a0ad69fe301caf5eb9fa102176ca61a4ef5a635d297fe8c72bdb277a22a8b4d",
+    "get-read-integer-unit-first.log": "0fa337af1ba5c96192a62711dac841662ce07b4ce2cc78392bfb098d1ba26728",
+    "get-read-integer-clippy.log": "bbfa82ddd78ceb71ecac6ed8c4a25dabf1712ade47440413cb4c2187ac57b451",
+    "get-read-integer-rust-final.log": "c03a3b5c5658c13f8ee8b1782e3be5ee84d92964c09a84912e69a93d50aec577",
+    "get-read-integer-build-final.log": "0283b23b4785f24c43c2b6c85b8e18a2806de6cf8dd566fb7deec6822c0de6b5",
+    "get-read-integer-http-final.log": "d810d69c3503d9e77d86330a410f1745506fee7d3ff823b35ebcb3f7578afe14",
+    "get-read-integer-tls-final.log": "e92d107bf2edc62c41c793d6a1092359ca92a0180116cbdb96c1722d11b3c06d",
+    "get-read-integer-pg-final.log": "03e6220c4f539dfcd4d8af78c90d853dc08a8046e32c10be64de7343eccbe67c"
+  },
+  "retainedSetupFailures": [
+    "New HTTP upload fixture omitted MIME Content-Type; corrected test only, before log retained.",
+    "First complete HTTP run had105 passes and one old101-ID invalidArguments expectation. Updated exactly that selected count expectation to requestTooLarge; all106 subsequently pass.",
+    "Initial existing-PG name filter selected zero cases and is not passing evidence. Corrected invocation actually ran both cases in a fresh database.",
+    "Initial nested-if Clippy style corrected before denied-warnings pass. Numeric before-failure and precision-policy probes are recorded separately above."
+  ],
+  "limits": [
+    "Identity total-authorized100 cap/Modify policy, Submission vendor defaults and64KiB body preview remain explicit exceptions",
+    "Existing represented-number precision, outer Request/global numeric audit and broader creation-reference/default/body semantics remain unfinished",
+    "No standard Mail/submission advertisement, external-client credentials, native PostgreSQL client, full-body/search/MIME creation or scale qualification",
+    "No production deployment, UI/browser claim, new provider resource, storage retarget, reconstruction or send; only the selected development runtime was restarted"
+  ]
+}

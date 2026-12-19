@@ -123,4 +123,17 @@ retains the transfer-budget finding/correction and exact ownership of reused and
 independent checks. This selects no broader account reconstruction, production
 deployment, external-client/native-PG parity or standard Mail advertisement.
 Frozen facts add measured metadata overhead; no database-shrink or scale claim is
-made. Ordinary Get/default/error work remains proposed separately.
+made. The subsequent Get read checkpoint is recorded below.
+
+## Existing Get read boundary
+
+The [bounded Get preview](get-preview.md) now has author and independent source,
+Rust/HTTP/PG checks, author verified TLS and an actual SDK/S3 read journey. The
+coordinated development restart preserved all 32 table contents/columns and the
+complete nine-migration history. Exact raw/part bytes, mail/thread/mailbox state,
+finite count errors and current access pass; a separate read-only check retains
+all seven prior provider proofs with zero new sends. No reconstruction or schema
+change was performed. [Evidence](evidence-get-2026-12-19.json) separates original
+full checks from the focused Number correction and records its parser-precision
+exception. Identity/body/default limits, standard capabilities, external/native
+clients, search/MIME creation, capacity and production rollout remain open.

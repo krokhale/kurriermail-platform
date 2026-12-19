@@ -2,8 +2,10 @@
 
 The [frozen contract](get-read-contract-proposal.md) defines the five existing
 Mailbox/Email/Thread/Identity/Submission reads. The implementation adds no schema,
-storage, writer or background task. It is a preview pending independent review
-and actual SDK/S3 qualification; standard Mail/submission stays unadvertised.
+storage, writer or background task. It has passed author checks, independent
+review and actual SDK/S3 qualification;
+see the [revisioned evidence](evidence-get-2026-12-19.json). Standard Mail/submission
+stays unadvertised.
 
 The preview advertises `features.getAll` for bounded null/omitted IDs, including
 Email and Thread. After current account access, select at most101 records to
@@ -58,6 +60,22 @@ run-owned loopback `engine_get_test_*` database via the existing private URL-fil
 environment. It rejects other stores. That probe gates an all-read object load,
 deletes the captured Email and imports a new one, verifies initial state plus
 changes recovery, then checks no-object metadata/empty reads, backing failures
-and grant revocation. It makes no provider call. Existing development services,
-seven provider proofs and frontends remain unchanged until a coordinated,
-independently reviewed preservation handoff.
+and grant revocation. It makes no provider call. The selected preserving
+development handoff and actual SDK qualification are recorded below.
+
+## Selected development qualification
+
+The reviewed development restart preserved every row/column of all 32 existing
+public tables and all nine migration records/checksums, with no new migration or
+apply. The other engine, frontends, configured store and binding were unchanged.
+The unchanged reviewed SDK journey passed in 6.275457125s against the checked runtime,
+then disabled only its new test tenant. It checked actual Get discovery, ID
+outcomes, the101-folder count boundary, exact raw/decoded-part bytes, unchanged
+mailbox/thread/mail views and current access denials. A separate read-only check
+retained all seven previous provider records, hashes, thread IDs and statuses
+(five delivered/two deliveryIssue), with zero new sends or reconstruction.
+
+The evidence separates initial full106 HTTP/TLS checks from the focused numeric
+correction and independent review. It retains failed probes and the explicit
+represented-number precision policy; no complete final-source107-case run,
+lexical numeric conformance, broader rollout or production qualification is implied.
