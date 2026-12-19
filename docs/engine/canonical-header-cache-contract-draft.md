@@ -1,9 +1,13 @@
-# Canonical header-cache v2 — contract draft
+# Canonical header-cache v2 — agreed contract
 
-**For joint agreement, not implementation approval.** Based on reviewed main
-`1c3df699`. The [proposal](canonical-header-cache-proposal.md) and issue5 discussion
-precede this draft. No migration9, runtime change, existing-account reconstruction
-or deployment is selected by this document. The existing schema8 fixture stays put.
+**Agreed by the engine and application leads on 19 December 2026.** Based on reviewed
+main `1c3df699`. The [proposal](canonical-header-cache-proposal.md) and issue5
+discussion precede this contract. Schema9, owning runtime changes, scoped operator
+and the qualification below are selected. Record this frozen revision in issue5
+before implementation. The filename preserves existing proposal links. No production
+deployment or existing-account reconstruction is selected. The schema8 development
+fixture stays put until an independently reviewed, coordinated preservation upgrade;
+only newly agreed synthetic qualification scopes may then be reconstructed.
 
 ## Read projection and operational facts
 
@@ -185,6 +189,7 @@ parent/source association. A deleted/inaccessible parent yields null without
 exposing stored thread/hash facts. Omission from properties does not force this
 extra projection into existing Get/summary results. A typed SDK reload helper
 can request id+this property; omission versus explicit null on save stays distinct.
+Default Email/get excludes the vendor context property.
 
 On first acceptance, the canonical2 parent must be readable in the same account
 under current grants and still exist. Require exact ancestry matching the existing prepareReply
@@ -333,9 +338,10 @@ frozen-fact replacement refusal despite a new fingerprint, format0 keyword-only
 success, body-cache CLI compatibility, source/lease/crash/cursor/budget races,
 canonical Get/Parse/query/reply equality, legacy0→2 preparation transition, no-ID
 parent/local Unicode context, MIME-ID replacement/reload stability, remote limitation fixtures and the seven
-prior provider proofs with zero sends. New synthetic scopes only. No schema/runtime
-implementation starts until exact names/fingerprint/fact expressions and the
-remaining receipt/context details are jointly agreed and recorded on issue5.
+prior provider proofs with zero sends. Include a negative-epoch leap-position
+constraint vector using normalized modulo, `((seconds % 60) + 60) % 60 = 59`.
+New synthetic scopes only. These names, expressions, receipt and context semantics
+are agreed; implementation starts only after recording this frozen revision on issue5.
 
 ## Function and equivalence appendix for agreement
 
