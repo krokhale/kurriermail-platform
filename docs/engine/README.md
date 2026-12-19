@@ -79,5 +79,6 @@ The [MIME/part-download preview](mime-parts-contract.md) implements bounded
 structure projection and authorized decoded part bytes. Its [engine evidence](evidence-mime-2026-12-19.json)
 records independent review plus actual SDK/S3/browser qualification, separately from the provider checkpoint.
 
-The next [cross-account copy contract](copy-contract.md) freezes separate copy/cleanup
-outcomes and optional durable retry before implementation. It is not yet advertised.
+The [cross-account copy candidate](copy-contract.md) implements separate copy/cleanup
+outcomes and optional durable retry under the recorded contract. Its [author evidence](evidence-copy-2026-12-19.json)
+is distinct from pending independent engine review and SDK/S3 qualification.

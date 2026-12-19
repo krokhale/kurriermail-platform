@@ -288,7 +288,7 @@ impl Kernel {
                 object.insert("size".into(), json!(r.get::<i64, _>("size")));
                 object.insert(
                     "receivedAt".into(),
-                    json!(received.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),
+                    json!(received.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)),
                 );
                 let mut selected = BTreeSet::new();
                 if args.fetch_all_body_values == Some(true)
