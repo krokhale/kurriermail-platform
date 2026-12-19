@@ -47,3 +47,35 @@ Actual phased qualification will first freeze new synthetic legacy rows on schem
 then exercise mixed versions after a reviewed schema9 upgrade, then verify only
 the explicitly selected reconstruction scopes. It creates no submissions and
 preserves all seven previous SES proofs with a separate read-only check.
+
+The committed API-only qualifier is `apps/web/tests/canonical-cache.test.ts`, run
+with `test:canonical-cache`. Set `KURRIER_CANONICAL_TEST_PHASE` to prepare, mixed or
+verify and `KURRIER_CANONICAL_TEST_RECEIPT_FILE` to an absolute path in a private
+owner-only directory. Receipt/scope files are created with exclusive mode600 writes;
+each phase refuses its existing reservation before any API mutation. It never
+starts/migrates an engine or applies a cache policy.
+
+Prepare must run against the old schema8 fixture. It creates one synthetic tenant,
+two principals with explicit grants, eleven source messages and two metadata-only
+copies. It captures canonical header oracles separately from legacy convenience
+values, stable IDs/bytes/parts/bodies, and frozen successful draft/copy intents.
+Malformed quoted-printable retains raw/header recovery and an explicit body error.
+The equal-view cohort must already match all eleven fields, testing a later stamp
+without a false Email change.
+
+After the independently reviewed schema9 upgrade, mixed verifies honest legacy
+Get versus canonical Parse, legacy-context refusal and exact prior-intent replay.
+It creates a legacy-copy1 and new canonical2 imports/drafts/copy, including a
+parent without Message-ID. It then freezes the mixed views and expected eligible
+counts: eleven source and three target rows. **No apply occurs at upgrade or in
+this test.** Only after mixed passes may the engine operator reconstruct these
+two explicit scope files and save each finite CLI result into private
+`.source.apply.json` / `.target.apply.json` arrays.
+
+Verify checks the selected receipts, all eleven convenience oracles, full/parse
+agreement, immutable bytes/parts/body fields, unchanged Mailbox/Thread state and
+exact Email-only repair deltas. Known leap/offset dates have an explicit expected
+sort order. It exercises local context, subject fork/return, copied-context
+clearing, first frozen draft Message-ID retention and current grant denial, then
+disables only the new tenant. Actual executions and remaining gates belong in the
+PR report; the source and type checks alone do not claim these phases passed.
