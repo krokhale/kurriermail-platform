@@ -110,3 +110,8 @@ explicitly scoped, bounded and separately qualified.
 selected design discussion. It separates versioned read conveniences from stable
 thread/provider/job facts; no schema, backfill or runtime change is approved by
 that proposal alone.
+
+The [header-cache contract draft](canonical-header-cache-contract-draft.md) refines
+that proposal with provenance/facts, fingerprint, date tuple and local reply
+context choices. Its remaining operator/context details require agreement before
+schema/runtime work; it is not an applied migration or capability claim.
