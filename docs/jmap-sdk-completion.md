@@ -167,3 +167,12 @@ changes, missing selections, current permissions and unchanged message bytes.
 All seven earlier SES proofs remain equal with zero sends. Constant subscription/
 sort-order values, capacity limits, explicit query resync and the parent creation-
 reference gap remain preview boundaries.
+
+## Changes response boundary
+
+The [changes SDK contract](mail-changes-sdk.md) refines the existing three durable
+changes methods without another journal, cursor parser or transport. Account and
+old cursor bind exactly, returned lifecycle entry counts are bounded, and allowed
+cross-list overlaps remain intact. Mailbox count metadata is retained separately.
+Owning fixtures cover the SDK boundary; actual integration waits for the reviewed
+engine changes handoff. Existing standard Mail/external-client limitations remain.

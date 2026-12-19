@@ -42,6 +42,7 @@ export type {
   EmailBodyPart,
   EmailSummary,
   Mailbox,
+  MailboxChanges,
   MailChanges,
   MessageFilter,
   MessagePatch,
