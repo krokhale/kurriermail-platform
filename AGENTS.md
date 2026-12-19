@@ -188,9 +188,14 @@ Keep chat IDs, checkouts, ports, VMs and assignments in machine-local records ou
   verify required final-head review/screenshots, mark Ready and read back head plus
   `draft: false`. Missing requirements stay recorded on the draft PR. Report directly
   to the maintainer. Use `Closes` for complete scope and `Refs` for partial scope.
-- Only the maintainer merges/deploys; never enable auto-merge. Production configuration
-  and infrastructure work require selected scope. Use dedicated Kurriermail resources
-  rather than repurposing another product's stores, credentials or distributions.
+- Merge only with explicit maintainer authorization; never enable auto-merge. The
+  maintainer has authorized agents to commit, create PRs and merge qualified changes
+  until that authorization is withdrawn. Preserve checks, assigned peer review and
+  exact-head readiness before each merge. UI work and screenshot publication are
+  deferred for the current platform/SDK architecture phase; record that deferral
+  rather than claiming visual qualification. Production deployments, configuration
+  and infrastructure changes still require selected scope. Use dedicated Kurriermail
+  resources rather than repurposing another product's stores or credentials.
 
 ## Verification and reporting
 

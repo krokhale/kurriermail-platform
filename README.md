@@ -12,6 +12,7 @@ server-only TypeScript engine SDK.
 - [Independent Auth](apps/auth/README.md)
 - [Engine SDK](packages/engine-client/README.md)
 - [JMAP and SDK completion](docs/jmap-sdk-completion.md)
+- [Reviewed stack integration](docs/main-integration.md)
 - [UI conventions](docs/ui.md), [logging](docs/logging.md), [provenance](docs/conventions-origin.md)
 
 Node `24.22.2`, pnpm `12.30.1`; exact dependency versions are in the manifests and
@@ -39,5 +40,7 @@ Contacts and Calendar use real engine-owned vCard/iCalendar collections, explici
 grants, conditional editors, durable changes, a month grid and phone agenda.
 Native hosted CalDAV/CardDAV and scheduling are not implied by this preview.
 
-No customer migration, production deployment or main-branch merge is performed by
-this development slice. All local users/messages are synthetic and isolated.
+The maintainer has authorized merging reviewed platform/SDK work. The
+[integration report](docs/main-integration.md) records the preserved stack and
+deferred UI evidence. No customer migration or production deployment is included;
+all local users/messages are synthetic and isolated.

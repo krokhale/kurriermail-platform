@@ -1,0 +1,101 @@
+{
+  "scope": "Reviewed stack integration into main; no runtime change relative to qualified source; maintainer-authorized agent merging; UI work and screenshot publication deferred",
+  "base": "156f2fc1db4da90bbbf1477d73ea292f1b1aaa7a",
+  "assemblyCheckpoint": "7b292221fd5fc2210e498dc44470990d63c33b3c",
+  "qualifiedApplication": "e8ae778612006b8975800992e58eae2d68bd93c2",
+  "engineRuntime": "2c0c8a546b0fc68deb12a98feda852636d45bdd5",
+  "engineDocumentationAndLineage": "9ecd5463a2f6d084674a7fc274d1a2cb9f938894",
+  "infrastructure": "53df58e96c7766039ee7a417575b8d693b2d6675",
+  "preservedRemoteHeads": {
+    "origin/main": "156f2fc1db4da90bbbf1477d73ea292f1b1aaa7a",
+    "origin/codex/web-auth-foundation": "286df785aedf229f79231240b7e2f2b6255b29ee",
+    "origin/codex/jmap-sdk-completion": "023a4878ad05ff4f068cc48e28256ca599276b2f",
+    "origin/codex/provider-sdk": "114b72ceb8676f375e1bb9c56c3d168473dd8c84",
+    "origin/codex/mime-sdk": "3859e13873669ae72aee71a626a3b548819f1c3a",
+    "origin/codex/copy-sdk": "49a002603f1de8a75c12ccb3f4775dbed9513b01",
+    "origin/codex/parse-sdk": "c7a2d69f1b8330c5ce13129c29eb3a8f969794b2",
+    "origin/codex/header-sdk": "e8ae778612006b8975800992e58eae2d68bd93c2"
+  },
+  "equivalence": {
+    "applicationRuntimeAndDependencyPaths": [
+      "apps",
+      "packages",
+      "Cargo.toml",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "scripts",
+      "tests"
+    ],
+    "applicationPathsEqualQualifiedSource": true,
+    "engineAndOwningDocumentationEqualOriginalOwner": true,
+    "threeInfrastructureFilesEqualReviewedPR9": true,
+    "allRecordedHeadsAreAncestors": true,
+    "deploymentWorkflowsPresent": false
+  },
+  "checks": [
+    {
+      "command": "pnpm install --offline --frozen-lockfile",
+      "result": "Passed; 439 reused packages; 0 downloaded; proper fresh workspace symlinks; supply-chain policy passed"
+    },
+    {
+      "command": "pnpm check",
+      "result": "Passed full workspace TypeScript and generated route types"
+    },
+    {
+      "command": "pnpm test:engine-client",
+      "result": "48 passed; 0 failed; 823.274 ms"
+    },
+    {
+      "command": "pnpm test:auth",
+      "result": "Auth runtime and same-origin UI assets built; 8 passed; 0 failed; 956.0895 ms"
+    },
+    {
+      "command": "pnpm test:calendar",
+      "result": "4 passed; 0 failed; 257.283583 ms"
+    },
+    {
+      "command": "pnpm test:mail-reading",
+      "result": "3 passed; 0 failed; 300.558917 ms"
+    }
+  ],
+  "privateLogSha256": {
+    "integration-install.log": "4fe355fecf1e5e34e521e0dbfde8588899c51518f23cfb2a93fb2dc57e860669",
+    "integration-check.log": "28ea40d4927d53b64fada6b5683bf80c9924de48d159382252552b01c5f5d3a6",
+    "integration-sdk-tests.log": "fdbb7a87eb19c983da330438edc12a3998eb82f57f27b780a1607439a6cbfbf6",
+    "integration-auth-tests.log": "315d0aa1697024040e5b9bc0a7d64f2123bb08062735c0f7ba1eeb175edde2e1",
+    "integration-calendar-tests.log": "8a3a2a56a80443a85a594e2c210789a821269ddb87c41d51de99d123c80e9397",
+    "integration-reading-tests.log": "9e8a85d260c72aa945f19c871831e6eae59f78d8e6a5ca009ffd7d14774e0ed1"
+  },
+  "reusedBehavioralEvidence": [
+    "header-integration.json",
+    "provider-integration.json",
+    "mime-integration.json",
+    "copy-integration.json",
+    "parse-integration.json"
+  ],
+  "reuseConditions": "Runtime, dependency, script and test trees exactly match the qualified application. Infrastructure files exactly match reviewed PR9. Existing behavioral evidence retains original revisions, failures and author/reviewer attribution; no new browser, provider or native-client run is claimed.",
+  "readiness": "Assigned independent integration source/ancestry review and exact-head/main-base readback required before merge; durable review and merge outcome on the integration PR",
+  "maintainerDecisions": {
+    "agentCommitsPRsAndQualifiedMergesAuthorizedUntilWithdrawn": true,
+    "uiWorkAndScreenshotPublicationDeferredForPlatformPhase": true,
+    "deploymentAuthorizedByThisIntegration": false
+  },
+  "sideEffects": {
+    "serviceRestarts": 0,
+    "databaseMigrations": 0,
+    "mailSends": 0,
+    "grantChanges": 0,
+    "cloudMutations": 0,
+    "customerMigrations": 0,
+    "productionDeployments": 0
+  },
+  "limits": [
+    "No full standard JMAP claim",
+    "External JMAP-client authentication/qualification and hosted native PostgreSQL parity remain open",
+    "General domain onboarding, billing and production recovery/scale qualification remain open",
+    "Screenshot publication remains incomplete and deferred; prior evidence is not rewritten as published"
+  ]
+}

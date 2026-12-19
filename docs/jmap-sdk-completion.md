@@ -50,7 +50,8 @@ Queued-to-delivered status and a four-message conversation were observed. Subseq
 SDK readback verified correct parent/reference chains, absent replaced drafts, both
 terminal deliveries and exactly one recipient copy of each reply. Next diagnostics
 reported zero compilation, configuration or session errors. Screenshots are retained
-outside Git; PR publication/render verification remains an explicit draft gate.
+outside Git. The maintainer has now deferred UI work and screenshot publication
+for the platform/SDK architecture phase; see the [integration report](main-integration.md).
 
 The query checkpoint adds bounded header/boolean/thread predicates, anchors and
 signed positions. Result-reference batches and request-level createdIds are exposed
@@ -75,7 +76,8 @@ The remaining compatibility scope stays explicit in the coverage matrix.
 SES/S3 now has its own [qualified isolated development journey](provider-transition.md)
 under [issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Native
 PostgreSQL protocol parity, full conformance and production deployment remain open.
-Commits/PRs remain unmerged.
+The [reviewed stack integration](main-integration.md) reconciles the feature-branch
+merges with main under the maintainer's authorization to merge qualified work.
 
 The [MIME checkpoint](evidence/mime-integration.json) adds bounded structure reads
 and exact decoded attachment downloads with real SDK/S3/browser qualification.
