@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-19",
+  "phase": "Qualified bounded development Email/import; no production deployment",
+  "baseMain": "86cafc7a93e4018b72ec8c374e8e3d9238058f2f",
+  "runtimeCommit": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+  "contractCommit": "7e8d20881e6bb6e0135056dacf469c4be84eb7d8",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7866465435",
+  "scope": "Existing Email/import: independent finite item outcomes, actor-private upload/source fences, registered-size admission and cumulative preparation work, exact selected receivedAt policy and one guarded writer; no schema/store/replay change",
+  "authorChecks": {
+    "rust": {
+      "passed": 85,
+      "ignored": 12,
+      "seconds": 2.29
+    },
+    "http": {
+      "passed": 122,
+      "seconds": 111.225
+    },
+    "verifiedTls": {
+      "passed": 122,
+      "seconds": 119.098
+    },
+    "explicitImportPostgres": {
+      "passed": 1,
+      "seconds": 1.06
+    },
+    "clippyAllTargetsDenyWarnings": {
+      "passed": true,
+      "seconds": 6.43
+    },
+    "build": {
+      "passed": true,
+      "seconds": 14.1
+    },
+    "fmt": true,
+    "localLinkTargets": true,
+    "diffCheck": true,
+    "ignoredAttribution": "Twelve library PG/AWS probes and other ignored integration targets are not counted executed by the ordinary command; only the selected guarded-import PostgreSQL integration test was separately run",
+    "suiteAttribution": "HTTP and verified TLS are separate runs of the same122 cases; overlapping focused/intermediate runs are not added"
+  },
+  "independentEngineReview": {
+    "owner": "Application lead in independent engine checkout/target; not engine-author self-review",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423646577",
+    "reviewedCommit": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+    "rustPassed": 85,
+    "rustSeconds": 2.98,
+    "libraryIgnored": 12,
+    "httpPassed": 122,
+    "httpSeconds": 120.524,
+    "explicitGuardedImportPostgresPassed": 1,
+    "postgresSeconds": 1.01,
+    "allTargetClippyWarningsDeniedSeconds": 8.44,
+    "formatBuildWhitespacePassed": true,
+    "noConfirmedBlocker": true,
+    "limits": "Verified TLS is separate author evidence; reviewer made no shared-fixture writes"
+  },
+  "scenarios": [
+    "Strict method arguments/protocol creation keys/count bound; current Modify and early guard before private source preparation; nullable guard and existing alias-compatible write state decoder unchanged",
+    "Independent Value item validation with finite known properties, invalidEmail/tooLarge; complete null-map partition; valid neighbors survive unavailable private/foreign/expired upload, wrong folder/keyword/date and unresolved/colliding mailbox creation reference",
+    "Every upload owner/account/tenant association checked separately despite a shared physical hash; one load per hash; registered16MiB admission before I/O, contradictory registered sizes or first actual-size mismatch fail serverFail with no subsequent load",
+    "Cumulative64MiB input/header/MIME/body/metadata/clone/SQL-transfer admission; stream JSON metering and conservative decoder buffer bounds before allocation; logical work, not physical heap/throughput proof",
+    "Prepared metadata and retained clones remain inside the owned blocking lease through cancellation; hash I/O grouping retains creation-key write order and published thread behavior",
+    "Final current Modify/state/source hash+size/clock-expiry/folder checks, per-item savepoints; unexpected SQL/audit/UID/integrity errors roll back the entire batch; empty/all-failed calls retain state",
+    "Exact original explicit fraction precision beyond nine digits, long zero tails, offset/negative epoch/year0000 through9999 and unchanged chrono lexical compatibility; reject signed/expanded year, normalized UTC out of range, leap and any nonzero original digit after six",
+    "First valid representable Received trace in physical order after unfold/comment removal before terminal separator; not latest wall-clock; one final transaction timestamp for no valid trace",
+    "Duplicate imports preserve exact immutable bytes with distinct logical IDs and independent flags/memberships/dates; malformed known CTE still permits raw/header recovery while strict body Get rejects; normal result refs/created IDs retained"
+  ],
+  "developmentUpgrade": {
+    "runtimeBefore": "1560fc58b0c9f5ceb7c0030c958a31ebfa52a169",
+    "runtimeAfter": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+    "binarySha256": "4d19c0adfdc7c620e406c5403a3bdee2e45271e48ecdc301d4ca746fe3d1ac0e",
+    "preexistingTables": 32,
+    "preexistingColumns": 247,
+    "allExistingRowsColumnsAndNineMigrationRecordsEqual": true,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "existingRuntimeConfigFileHashesEqual": 4,
+    "tenantBindingHashEqual": true,
+    "otherEngineAndFrontendsUnchanged": true,
+    "healthAndExactProcessVerified": true,
+    "independentReview": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423646577",
+    "receiptSha256": "4d6c1a5c2e418e46006417987ed3d01f6f71393846a9551b64fe7f2326e93ed0"
+  },
+  "sdkQualification": {
+    "owner": "Application lead; actual SDK execution separately attributed",
+    "runtimeCommit": "946667e7e8e11dca9fc7459932634978d818c0ec",
+    "qualifierCommit": "0cab739fcbad68615c6edf5c03131638fc3b9e3b",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/fb79d66e472ae85682840b1c1356c0381e4b7378/docs/evidence/mail-import-integration.json",
+    "artifactSha256": "e453a1dbd9f1694d78fdc525920d9c4696304725b38b97a94f4438e2156be8d6",
+    "result": "passed first actual run",
+    "seconds": 5.740820042,
+    "processSeconds": 6.155625,
+    "engineAuthorSdkRuntimeReview": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423416671",
+    "qualifierSourceReview": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423469220",
+    "reviewAttribution": "Own114 SDK mocks1046.555334ms/types and full464-line qualifier source reviewed; these do not claim independent Rust review. Final docs/evidence aggregate reviewed separately.",
+    "scope": "Fresh synthetic tenant/two accounts/two principals only; Session limits before data, raw mixed item/private same-hash/EAI/date/Received/duplicates/alias guards/creation and scalar result refs/fallback clock/malformed CTE/count/no-op/current grants; own tenant disabled in finally; no submissions or maintenance",
+    "finalPreImportAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423679506"
+  },
+  "providerReadback": {
+    "owner": "Application lead, separate read-only verifier after actual import journey",
+    "existingJobs": 7,
+    "completeRecordsHashesAndThreadIdsEqual": true,
+    "statuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSends": 0,
+    "receiptSha256": "4091fb160546627e8bd63a8f14ad915c0ad3a4d1d1e4871b72064e80be1ff76e"
+  },
+  "retainedFailures": [
+    "Initial compilation lost a still-needed Get import and used an unavailable serde Map method; both corrected. A test-only unused variable was used for its intended inconsistent-size assertion.",
+    "First focused HTTP fixture assumed unsupported wildcard selection over a created object map. Corrected to the supported scalar reference plus explicit metadata Get; engine reference behavior unchanged. Final full suites pass.",
+    "Final self-review moved all retained metadata clones into the leased blocking worker and preserved creation-key write order before complete final reruns; intermediate results are not relabeled final source.",
+    "SDK author mock-union type annotation and qualifier true-literal/unused-import fixes preceded execution. First actual unchanged qualifier run passed."
+  ],
+  "sourceSha256": {
+    "apps/engine/src/hosted/imports.rs": "d8399ecdad2552be30b0f037ced46d20543973de8e4bf5ba293783e64699613d",
+    "apps/engine/src/hosted/content.rs": "c4480fcccf24ff9ad319ade62f7eb12e937ebdb35703657fc0c561f49edfc95e",
+    "apps/engine/src/hosted/creation_ids.rs": "855fc24012ad1746f5598c7697ce215c7d8797a73d5d9b7e57ecd489ae0f539f",
+    "apps/engine/src/hosted/header_cache.rs": "e7665a446379cad765a3079b76beb4f69c29db5bf25db410bfc72c8d45dc1b6d",
+    "apps/engine/src/hosted/header_projection.rs": "d765122d0daeb109e942b3986bf474e9dd365149531acda5c4b8ebf39d42b639",
+    "apps/engine/src/hosted/jmap.rs": "1e8fae2981ce8bb4622f21551eea8c6dd90a1644791244a496053a8a868c9c8e",
+    "apps/engine/src/hosted/mail.rs": "6a05fc49aaf8a7aa9a7a560cdde4436cf3c9b26b413509cfd91d4f67e4d8c80c",
+    "apps/engine/src/hosted/mod.rs": "d84933286d0d2845aa0b78cf36bd60e3747f4ca76f989c026639bb18109e7154",
+    "apps/engine/src/mime.rs": "92a3a7b274db25922ee51c449a41e8dccefd2bdc95d0860dd86d5799dd81e0f1",
+    "apps/engine/tests/hosted.py": "6a13c487c591d03fb8133ce2f9dd0fda90c07256bbb041e30fdbd695b2fd9caa",
+    "apps/engine/tests/hosted_import.py": "60480717b029e514238cfa7564f9d68e22ed3087ad3790b4a784a7dffd914e61",
+    "apps/engine/tests/hosted_pg.rs": "b51130fbf221aecd9786c84ed728c18dfbe37f0dfb2064be4ca40c3cde3dcd92",
+    "apps/engine/src/object.rs": "e2286a1938e773bc0a231e7d55ea8fd4d1a31b46264e5acc8be7dcc131519761",
+    "apps/engine/src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "Cargo.toml": "ce29fc5df21c7714bff64a767e96955339c12ba02bde59fe1c5340040192a36d",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9",
+    "rust-toolchain.toml": "7b16a1848c7f6d33fa6f19eb638f590069b46300c8e247c59802b858b4c48cf9"
+  },
+  "privateLogSha256": {
+    "import-rust-fifth.log": "f74f70eed39428e257c1b1f4f9a0793d35b15e1b9d8dafe33b1b560d6f72b964",
+    "import-http-full-final.log": "d5ed51567264c6ce066ada14fb4b5345f66bab0d6f79259197b00bb7b9fcfb76",
+    "import-tls-full-final.log": "83cc9b91e1433a3220a277788ce3f69ba67b5bf94a9edadba5acde77dbef033d",
+    "import-postgres-final.log": "c2de0292b23dc30b7ddc03f989aadeadeaae24338cfd85f031cb4a2f8a0effe8",
+    "import-clippy-fourth.log": "12b9833b81a56d01b0220c1a20f192a2bdc5dfdeeeee7eb9a0bd4c2d3298f4fd",
+    "import-build-third.log": "b82d0f619c2f5268e3836030f66822fb4088ed72a0e07abf96133a67b8db79f5",
+    "import-http-focused-first.log": "36e254ebc0191fcdf2ced1e02009c005af6bc9669e6710d07a57a433bd1879ef",
+    "import-http-focused-second.log": "2055346a8bd5421dcd7115396e3cb3b5c47f30b9c9559d0c73cf20cb0b810c86"
+  },
+  "remainingGates": [
+    "No full standard Mail/external-client authentication/other-origin import qualification; private upload handles only",
+    "No quota/import replay/automatic retry or exactly-once claim; a lost commit response remains uncertain",
+    "Registered-size admission is not a new remaining-byte transport cap; one size-corrupt failing load remains bounded by the existing per-object port, then aborts before later loads or writes",
+    "Logical work/admission is not heap/throughput proof; copy/global date behavior and existing rows unchanged",
+    "Final docs/source-equivalence review and original engine-first normal-main SDK integration remain workflow gates",
+    "No production deployment, existing-tenant maintenance, new infrastructure or UI claim; UI deferred by maintainer"
+  ]
+}

@@ -254,6 +254,7 @@ async fn client_credentials_and_remove_rejoin_are_current_and_independent()
 struct Gate {
     armed: std::sync::atomic::AtomicBool,
     put_armed: std::sync::atomic::AtomicBool,
+    loads: std::sync::atomic::AtomicUsize,
     entered: tokio::sync::Notify,
     released: std::sync::Mutex<bool>,
     changed: std::sync::Condvar,
@@ -281,6 +282,9 @@ impl mail_engine::blob::BlobStorage for GateBlobs {
         self.inner.put(hash, bytes)
     }
     fn load(&self, hash: &str) -> anyhow::Result<Option<Vec<u8>>> {
+        self.gate
+            .loads
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if self.gate.armed.load(std::sync::atomic::Ordering::SeqCst) {
             self.gate.entered.notify_one();
             let mut released = self.gate.released.lock().unwrap();
@@ -315,6 +319,7 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
     let gate = Arc::new(Gate {
         armed: AtomicBool::new(false),
         put_armed: AtomicBool::new(false),
+        loads: std::sync::atomic::AtomicUsize::new(0),
         entered: tokio::sync::Notify::new(),
         released: std::sync::Mutex::new(false),
         changed: std::sync::Condvar::new(),
@@ -419,6 +424,287 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         .fetch_one(&kernel.pool)
         .await?;
     assert_eq!(count, 1);
+    // Import source/capacity regressions reuse this test's owned gated store.
+    gate.armed.store(false, Ordering::SeqCst);
+    let same=kernel.upload(&actor,account,b"From: sender@engine.test\r\nContent-Type: text/plain\r\n\r\nOwned concurrency fixture.\r\n".to_vec(),"message/rfc822").await?;
+    let different = kernel
+        .upload(
+            &actor,
+            account,
+            b"Subject: Different private source\r\n\r\nOther exact bytes.".to_vec(),
+            "message/rfc822",
+        )
+        .await?;
+    let upload_id = Uuid::parse_str(
+        upload["blobId"]
+            .as_str()
+            .unwrap()
+            .strip_prefix("u_")
+            .unwrap(),
+    )?;
+    let same_id = Uuid::parse_str(same["blobId"].as_str().unwrap().strip_prefix("u_").unwrap())?;
+    let different_id = Uuid::parse_str(
+        different["blobId"]
+            .as_str()
+            .unwrap()
+            .strip_prefix("u_")
+            .unwrap(),
+    )?;
+    use sqlx::Row;
+    let original = sqlx::query("SELECT blob_hash,size,expires_at FROM engine_uploads WHERE id=$1")
+        .bind(upload_id)
+        .fetch_one(&kernel.pool)
+        .await?;
+    let original_hash: String = original.get("blob_hash");
+    let original_size: i64 = original.get("size");
+    let original_expiry: chrono::DateTime<chrono::Utc> = original.get("expires_at");
+    let other = sqlx::query("SELECT blob_hash,size FROM engine_uploads WHERE id=$1")
+        .bind(different_id)
+        .fetch_one(&kernel.pool)
+        .await?;
+    let other_hash: String = other.get("blob_hash");
+    let other_size: i64 = other.get("size");
+    gate.loads.store(0, Ordering::SeqCst);
+    let duplicate=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"a":{"blobId":upload["blobId"],"mailboxIds":{inbox.to_string():true}},"b":{"blobId":same["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await?;
+    assert_eq!(
+        gate.loads.load(Ordering::SeqCst),
+        1,
+        "same hash loaded only once, with distinct upload checks"
+    );
+    assert_ne!(
+        duplicate["created"]["a"]["id"],
+        duplicate["created"]["b"]["id"]
+    );
+    // Registered aggregate overflow is rejected before any load or mutation.
+    let admission = kernel
+        .mail_get(
+            &actor,
+            "Email",
+            json!({"accountId":account,"ids":[],"properties":[]}),
+        )
+        .await?["state"]
+        .clone();
+    sqlx::query("UPDATE engine_uploads SET size=9437184 WHERE id=ANY($1)")
+        .bind(vec![upload_id, different_id])
+        .execute(&kernel.pool)
+        .await?;
+    gate.loads.store(0, Ordering::SeqCst);
+    let result=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"a":{"blobId":upload["blobId"],"mailboxIds":{inbox.to_string():true}},"b":{"blobId":different["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await;
+    assert!(result.is_err_and(|e| e.code == "tooLarge"));
+    assert_eq!(gate.loads.load(Ordering::SeqCst), 0);
+    sqlx::query("UPDATE engine_uploads SET size=$1 WHERE id=$2")
+        .bind(original_size)
+        .bind(upload_id)
+        .execute(&kernel.pool)
+        .await?;
+    sqlx::query("UPDATE engine_uploads SET size=$1 WHERE id=$2")
+        .bind(other_size)
+        .bind(different_id)
+        .execute(&kernel.pool)
+        .await?;
+    assert_eq!(
+        kernel
+            .mail_get(
+                &actor,
+                "Email",
+                json!({"accountId":account,"ids":[],"properties":[]})
+            )
+            .await?["state"],
+        admission
+    );
+    // Two private handles with one physical hash cannot disagree on size.
+    sqlx::query("UPDATE engine_uploads SET size=$1 WHERE id=$2")
+        .bind(original_size + 1)
+        .bind(same_id)
+        .execute(&kernel.pool)
+        .await?;
+    gate.loads.store(0, Ordering::SeqCst);
+    let result=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"a":{"blobId":upload["blobId"],"mailboxIds":{inbox.to_string():true}},"b":{"blobId":same["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await;
+    assert!(result.is_err_and(|e| e.code == "unavailable"));
+    assert_eq!(gate.loads.load(Ordering::SeqCst), 0);
+    sqlx::query("UPDATE engine_uploads SET size=$1 WHERE id=$2")
+        .bind(original_size)
+        .bind(same_id)
+        .execute(&kernel.pool)
+        .await?;
+    // A deliberately corrupt registered size is a failure of ONE bounded load,
+    // not a promise that the old port enforces a caller-remaining byte limit.
+    let smaller = if original_hash < other_hash {
+        upload_id
+    } else {
+        different_id
+    };
+    let size = if smaller == upload_id {
+        original_size
+    } else {
+        other_size
+    };
+    sqlx::query("UPDATE engine_uploads SET size=1 WHERE id=$1")
+        .bind(smaller)
+        .execute(&kernel.pool)
+        .await?;
+    gate.loads.store(0, Ordering::SeqCst);
+    let result=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"a":{"blobId":upload["blobId"],"mailboxIds":{inbox.to_string():true}},"b":{"blobId":different["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await;
+    assert!(result.is_err_and(|e| e.code == "unavailable"));
+    assert_eq!(
+        gate.loads.load(Ordering::SeqCst),
+        1,
+        "no second load after actual-size mismatch"
+    );
+    sqlx::query("UPDATE engine_uploads SET size=$1 WHERE id=$2")
+        .bind(size)
+        .bind(smaller)
+        .execute(&kernel.pool)
+        .await?;
+    // Each origin is rechecked even though both legitimate handles share a hash.
+    // A valid earlier item survives an expired later item's savepoint rollback.
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let expiry_release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let k = kernel.clone();
+    let a = actor.clone();
+    let u = upload["blobId"].clone();
+    let good = same["blobId"].clone();
+    let pending = tokio::spawn(async move {
+        k.mail_import(&a,json!({"accountId":account,"emails":{"aValid":{"blobId":good,"mailboxIds":{inbox.to_string():true}},"zExpired":{"blobId":u,"mailboxIds":{inbox.to_string():true}}}})).await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    sqlx::query(
+        "UPDATE engine_uploads SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    )
+    .bind(upload_id)
+    .execute(&kernel.pool)
+    .await?;
+    drop(expiry_release);
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), pending).await???;
+    assert!(result["created"]["aValid"]["id"].is_string());
+    assert_eq!(
+        result["notCreated"]["zExpired"],
+        json!({"type":"invalidProperties","properties":["blobId"]})
+    );
+    sqlx::query("UPDATE engine_uploads SET expires_at=$1 WHERE id=$2")
+        .bind(original_expiry)
+        .bind(upload_id)
+        .execute(&kernel.pool)
+        .await?;
+    for mode in ["retarget", "revoke", "cancel"] {
+        gate.armed.store(false, Ordering::SeqCst);
+        while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+            .await
+            .is_ok()
+        {}
+        let mut state = kernel
+            .mail_get(
+                &actor,
+                "Email",
+                json!({"accountId":account,"ids":[],"properties":[]}),
+            )
+            .await?["state"]
+            .clone();
+        let count: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM engine_emails WHERE account_id=$1")
+                .bind(account)
+                .fetch_one(&kernel.pool)
+                .await?;
+        *gate.released.lock().unwrap() = false;
+        let release = Release(gate.clone());
+        gate.armed.store(true, Ordering::SeqCst);
+        let k = kernel.clone();
+        let a = actor.clone();
+        let u = upload["blobId"].clone();
+        let pending = tokio::spawn(async move {
+            k.mail_import(&a,json!({"accountId":account,"emails":{"one":{"blobId":u,"mailboxIds":{inbox.to_string():true}}}})).await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+        if mode == "retarget" {
+            sqlx::query("UPDATE engine_uploads SET blob_hash=$1,size=$2 WHERE id=$3")
+                .bind(&other_hash)
+                .bind(other_size)
+                .bind(upload_id)
+                .execute(&kernel.pool)
+                .await?;
+        } else if mode == "revoke" {
+            put(
+                &kernel,
+                &management,
+                &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                json!({"read":true,"modify":false,"sendAsAddressIds":[]}),
+            )
+            .await?;
+            state = kernel
+                .mail_get(
+                    &actor,
+                    "Email",
+                    json!({"accountId":account,"ids":[],"properties":[]}),
+                )
+                .await?["state"]
+                .clone();
+        }
+        if mode == "cancel" {
+            assert_eq!(kernel.object_slots.available_permits(), 3);
+            pending.abort();
+            assert!(pending.await.unwrap_err().is_cancelled());
+            assert_eq!(
+                kernel.object_slots.available_permits(),
+                3,
+                "cancelled import keeps blocking I/O lease"
+            );
+            drop(release);
+            for _ in 0..100 {
+                if kernel.object_slots.available_permits() == 4 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+            assert_eq!(kernel.object_slots.available_permits(), 4);
+        } else {
+            drop(release);
+            let result = tokio::time::timeout(std::time::Duration::from_secs(5), pending).await??;
+            if mode == "retarget" {
+                assert_eq!(
+                    result?["notCreated"]["one"],
+                    json!({"type":"invalidProperties","properties":["blobId"]})
+                );
+            } else {
+                assert!(result.is_err_and(|e| e.code == "forbidden"));
+            }
+        }
+        sqlx::query("UPDATE engine_uploads SET blob_hash=$1,size=$2 WHERE id=$3")
+            .bind(&original_hash)
+            .bind(original_size)
+            .bind(upload_id)
+            .execute(&kernel.pool)
+            .await?;
+        let after: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM engine_emails WHERE account_id=$1")
+                .bind(account)
+                .fetch_one(&kernel.pool)
+                .await?;
+        assert_eq!(after, count);
+        assert_eq!(
+            kernel
+                .mail_get(
+                    &actor,
+                    "Email",
+                    json!({"accountId":account,"ids":[],"properties":[]})
+                )
+                .await?["state"],
+            state
+        );
+        if mode == "revoke" {
+            put(
+                &kernel,
+                &management,
+                &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                json!({"read":true,"modify":true,"sendAsAddressIds":[]}),
+            )
+            .await?;
+        }
+    }
     // A slow object read must not hold tenant locks or return data after revocation.
     gate.armed.store(false, Ordering::SeqCst);
     while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
