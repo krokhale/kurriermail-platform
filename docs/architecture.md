@@ -63,6 +63,14 @@ seed local synthetic messages through actual upload/import. The product stores n
 message copies. The SDK discovers the engine's custom preview capability and never
 claims complete standard JMAP Mail or submission from a partial implementation.
 
+The SDK also exposes cross-account copy with an explicit stable mutation intent
+and optional guarded source cleanup. It retains committed destination IDs separately
+from cleanup failure; neither transport uncertainty nor restoring permissions
+silently starts a new copy/deletion. Canonical bytes are reused, target identities
+and threading are account-local, and current engine grants apply on replay. The
+[isolated copy evidence](evidence/copy-integration.json) includes actual S3 reads,
+partial outcomes, replay and cleanup denials. There is no copy/move UI in this slice.
+
 Mailbox lists and conversation navigation request explicit metadata summaries,
 keeping object reads out of those batches. Selected MIME structure and leaf
 attachments are derived from canonical bytes on demand, including older messages;

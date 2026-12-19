@@ -9,6 +9,7 @@ import {
   type JmapSession,
   type MethodCall,
 } from "../src/types";
+
 const session = (capabilities: JmapSession["capabilities"]) => ({ capabilities }) as JmapSession;
 const call = (name: string): MethodCall => [name, {}, name];
 const unsupported = () => Error("unsupportedCapability");
@@ -64,5 +65,38 @@ test("preview-only calls remain supported while Core echo needs only Core", () =
   assert.throws(
     () => requestCapabilities(session({}), [call("Core/echo")], unsupported),
     /unsupportedCapability/,
+  );
+});
+
+test("copy replay extension requires and declares its preview independently of standard Mail", () => {
+  const standard = session({ [JMAP_CORE]: {}, [JMAP_MAIL]: {} });
+  const copy: MethodCall = ["Email/copy", { accountId: "target", fromAccountId: "source" }, "copy"];
+  assert.deepEqual(
+    requestCapabilities(standard, [copy], () => Error("unsupported")),
+    [JMAP_CORE, JMAP_MAIL],
+  );
+  const replay: typeof copy = [copy[0], { ...copy[1], kurrierClientMutationId: "intent" }, copy[2]];
+  assert.throws(
+    () => requestCapabilities(standard, [replay], () => Error("unsupported")),
+    /unsupported/,
+  );
+  const extension = {
+    ...standard,
+    capabilities: {
+      ...standard.capabilities,
+      [JMAP_PREVIEW]: { supportedMethods: ["Email/copy"], features: { crossAccountCopy: true } },
+    },
+  };
+  assert.deepEqual(
+    requestCapabilities(extension, [replay], () => Error("unsupported")),
+    [JMAP_CORE, JMAP_MAIL, JMAP_PREVIEW],
+  );
+  const previewOnly = {
+    ...extension,
+    capabilities: { [JMAP_CORE]: {}, [JMAP_PREVIEW]: extension.capabilities[JMAP_PREVIEW] },
+  };
+  assert.deepEqual(
+    requestCapabilities(previewOnly, [replay], () => Error("unsupported")),
+    [JMAP_CORE, JMAP_PREVIEW],
   );
 });

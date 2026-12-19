@@ -53,8 +53,17 @@ export function requestCapabilities(
   const preview = z
     .object({ supportedMethods: z.array(z.string()) })
     .safeParse(session.capabilities[JMAP_PREVIEW]);
-  for (const [name] of calls) {
+  for (const [name, arguments_] of calls) {
     if (name === "Core/echo") continue;
+    const copyReplay =
+      name === "Email/copy" && Object.hasOwn(arguments_, "kurrierClientMutationId");
+    if (
+      copyReplay &&
+      !z
+        .object({ features: z.object({ crossAccountCopy: z.literal(true) }) })
+        .safeParse(session.capabilities[JMAP_PREVIEW]).success
+    )
+      throw unsupported();
     const standard = mail.has(name)
       ? JMAP_MAIL
       : submission.has(name)
@@ -62,15 +71,11 @@ export function requestCapabilities(
         : ["VacationResponse/get", "VacationResponse/set"].includes(name)
           ? JMAP_VACATION
           : undefined;
-    if (standard && present(standard)) {
-      using.add(standard);
-      continue;
-    }
-    if (preview.success && preview.data.supportedMethods.includes(name)) {
+    if (standard && present(standard)) using.add(standard);
+    else if (preview.success && preview.data.supportedMethods.includes(name))
       using.add(JMAP_PREVIEW);
-      continue;
-    }
-    throw unsupported();
+    else throw unsupported();
+    if (copyReplay) using.add(JMAP_PREVIEW);
   }
   return [...using];
 }

@@ -162,3 +162,39 @@ actual desktop / 390px downloads. Binary, text and genuine empty files were comp
 against expected bytes; Unicode filenames survived actual browser downloads. The
 browser check used the light theme; complete standard MIME decomposition, HTML
 rendering, streaming and hosted native-client parity remain outside this slice.
+
+## Cross-account copy and guarded move
+
+`mail.copyMessages` follows the [two-phase copy contract](../../docs/engine/copy-contract.md).
+Supply different source/target accounts, explicit target mailbox memberships and a
+stable caller-generated `mutationId`. Moving also requires a frozen
+`destroyFromIfInState`. Keep the entire request unchanged for an explicit uncertain
+retry; the SDK does not refresh state, generate another intent or retry writes.
+The replay extension requires discovered preview `crossAccountCopy` support even
+when standard Mail is available. Raw standard `Email/copy` remains available through
+`mail.call` without that extension.
+
+The result is `{copy, cleanup}`. Successful target IDs and per-item failures remain
+in `copy` even when subsequent source cleanup fails. `cleanup` is null when no
+cleanup was requested or no copy succeeded; otherwise it retains either the
+implicit `Email/set` result or its separate method error. A cleanup error never
+means the target copy was rolled back. Do not retry with a new mutation ID to
+recover from an uncertain response, or report a move complete without checking
+cleanup. Responses are account-bound, partitioned against the requested items and
+reduced to agreed safe errors.
+
+Copy shares canonical immutable bytes while assigning new target Email/blob/part
+identifiers and using target-local threading. It does not grant permissions, send
+mail or infer target folders. Current source Read and target Modify still apply on
+replay; deleting originals additionally requires current source Modify and a live
+destination copy. A grant-denied replay by a resolved active actor privately
+terminates only its exact pending cleanup, while still returning no copy metadata.
+Membership failure before actor resolution leaves the receipt untouched. If access
+is restored, an explicit authorized same-intent retry can resume that pending
+cleanup. The [copy integration evidence](../../docs/evidence/copy-integration.json)
+records 34 SDK tests, assigned peer review and an actual SDK/S3 journey covering
+raw/decoded bytes, partial results, replay, date precision, guarded cleanup and
+current access. The backend has separate independent HTTP/PostgreSQL and phase
+recovery evidence. `pnpm test:copy` uses the configured private test environment
+and creates only new synthetic resources; it never submits mail. No copy UI or
+external JMAP client qualification is claimed.

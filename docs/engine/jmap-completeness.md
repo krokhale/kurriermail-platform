@@ -92,3 +92,13 @@ decomposition, MIME creation, streaming or standard Mail capability gates.
 Independent review and actual SDK/S3/browser qualification are recorded with
 [exact revisions and evidence attribution](evidence-mime-2026-12-19.json); these do
 not qualify native PostgreSQL protocol adapters or production hosting.
+
+External JMAP clients remain unqualified: hosted HTTP currently accepts the
+server-delegated assertion contract. External-client app-credential authentication,
+its JMAP scope/discovery/session lifecycle and actual client interoperability must
+be designed and tested separately; SDK/browser evidence does not cover them.
+
+The [cross-account copy preview](copy-contract.md) adds metadata-only logical
+copies with separate guarded source cleanup and optional durable UUID replay.
+Author checks, independent engine review and actual SDK/S3 qualification pass.
+Other standard methods/defaults/header forms and capability gates remain open.

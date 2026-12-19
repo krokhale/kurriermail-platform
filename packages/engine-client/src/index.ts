@@ -2,6 +2,7 @@ import { type KeyObject, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { z } from "zod";
 import { requestCapabilities } from "./capabilities";
+import { createCopyClient } from "./copy";
 import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
 import { createMailClient } from "./mail";
@@ -20,6 +21,7 @@ import {
   type Protocol,
 } from "./types";
 
+export type { CopyCleanup, CopyInput, CopyOutcome, CopyResponse } from "./copy";
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
 export type {
   Email,
@@ -610,6 +612,7 @@ export function createEngineClient(config: EngineConfig) {
       downloadPart,
       subscribe,
       ...createMailClient(call, (code, status) => new EngineError(code, status)),
+      ...createCopyClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
     },
     dav: createDavClient(request),
