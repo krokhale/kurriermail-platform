@@ -27,7 +27,8 @@ Current engine limits remain explicit. Identity/get requires Modify and returns
 only active Send-as identities; its state describes the actor-visible full list,
 independently of requested IDs. Its total-authorized count limit is checked before
 filtering, so a subset can still yield tooManyIdentities. Submission/get requires
-Read; null/all above 100 produces tooManyObjects rather than silent truncation.
+Read; the matching bounded-Get engine reports requestTooLarge for null/all above
+100 rather than silent truncation. tooManyObjects remains a safe legacy code.
 These safe errors remain distinct. Identity/Submission changes and push are not
 added by these read methods; callers retain bounded status polling.
 

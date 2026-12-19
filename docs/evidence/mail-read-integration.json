@@ -1,0 +1,109 @@
+{
+  "scope": "Existing mail Get facades bind account and complete selected ID outcomes; matching bounded engine read contract qualified through real SDK/S3",
+  "revisions": {
+    "baseMain": "888c9ffdaeb99247866a8c8af2b4585530a19b9c",
+    "sdkRuntime": "f62bbe2012a70236da165cedefe32923101ed7bc",
+    "actualJourney": "e6a583147e4324e01fedc2e39e5080c0009f719f",
+    "engineBaseline": "2d646b739cd1ed7e60475293bbbe949e7cefe43b",
+    "engineRuntime": "bd4a8407bc41e371fad92b67a313a15ac4e8b3d7"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/28",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/29",
+  "agreements": [
+    "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7863754961",
+    "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7864195291"
+  ],
+  "reviews": {
+    "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/28#pullrequestreview-6422559448",
+    "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/28#pullrequestreview-6422591114",
+    "engineInitialFinding": "https://github.com/krokhale/kurriermail-platform/pull/29#pullrequestreview-6422608725",
+    "engineFocusedAcceptance": "https://github.com/krokhale/kurriermail-platform/pull/29#pullrequestreview-6422668017"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "86 SDK tests pass1081.856625ms; SDK/web and qualifier types pass; scoped formatting/whitespace pass with inherited mail-filter non-null warning unchanged"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent fixtures/types/source",
+      "result": "86 SDK tests pass783.503042ms; SDK types/diff; exact runtime and qualifier source reviewed with no confirmed finding and no reviewer live mutations"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Baseline source, runtime and disposable PostgreSQL",
+      "result": "Own69 Rust, full106 HTTP97.265s, all-read PG0.30s, legacy MIME/convenience probe1.735s, build/fmt/denied Clippy; numeric probe failed and was retained"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Focused bd4 numeric fix",
+      "result": "Own70 Rust2.28s, original unchanged numeric probe2.968s, expanded raw HTTP case107:3.378s, all-read PG0.31s, build/fmt/all-target denied Clippy; passed; unchanged baseline106 HTTP reused"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Preserved baseline and focused verified TLS",
+      "result": "106 HTTP93.007s and106 verified TLS100.188s at2d; focused bd4 nine affected HTTP10.067s/nine verified TLS8.387s,70 Rust, Clippy and PG pass; separately attributed"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual committed SDK/S3 journey",
+      "result": "Passed6275.457125ms/process6666.950708ms against bd4; fresh synthetic tenant finally disabled; no sends or reconstruction"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate existing-provider readonly verification",
+      "result": "Seven jobs in two account-bound batches plus single-status reads; complete previous records/statuses/canonical hashes/thread IDs equal; zero new sends"
+    }
+  ],
+  "actualScenarios": [
+    "Session getAll checked before uploads; fresh synthetic two principals/two accounts/three Emails/101-folder boundary only",
+    "Duplicate/missing/foreign/empty IDs across existing typed reads; complete account-bound envelopes and shuffled-result mock controls",
+    "Raw bounded null-all Email/Thread reads, id-only properties, unknown protocol tokens and rejected native UUID aliases",
+    "requestTooLarge for101 input IDs and101 visible mailboxes, distinct from MIME tooLarge",
+    "Current Modify Identity versus Read permissions and revoked grants through a discovered Session; peer baselines captured after ACL change",
+    "Before/after Email/Thread/Mailbox views and exact raw/decoded-part hashes; no read mutation",
+    "Finally deactivates only its new synthetic tenant; no existing grants, jobs, storage or frontend changed"
+  ],
+  "numericPolicy": "Only Get maxBodyValueBytes is normalized from the existing represented Number value; exact u64 path retained, decimal/exponent integral values accepted, no strings. Near2^53 decoder precision remains an explicit preview limitation; no global parser, Parse/query, serialization or digest change.",
+  "retainedFailures": [
+    "Original independent raw1.0/1e0 probe failed at2d; unchanged probe passes atbd4. Extra author exact lexical-boundary assertion exposed already-discarded decoder precision; retained, then policy explicitly amended before fix finalization.",
+    "Author initial upload-test Content-Type omission, prior101-ID error expectation and zero-test PG filter were corrected and separately retained; final meaningful checks pass.",
+    "Initial SDK formatting/organize-imports issues fixed before final owning checks; no tests weakened for malformed-success binding."
+  ],
+  "upgrade": {
+    "owner": "Engine author",
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "preexistingTables": 32,
+    "allExistingRowsColumnsAndMigrationsEqual": true,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "receiptSha256": "91a13892cbead0ae8f86de34c33a164d7c0555795596dde74ccce009ee5810de"
+  },
+  "sourceSha256": {
+    "packages/engine-client/src/method.ts": "9512b14181d6070d4c1563a0f081ce57788d31385dbddf96c0b672a711639670",
+    "packages/engine-client/src/mail.ts": "f2f564ce8746861bf5300b804b3a989d6b057a2a0cc48f218f435703239c70c6",
+    "packages/engine-client/src/submission.ts": "6cef5a34a66c49741b98133fb193a0ed9c2f32274b412608d48626f8d2687b14",
+    "packages/engine-client/src/index.ts": "59473926138b856c686397e3a91f917ae48e73e49ba058abe9e6b9cf152ce065",
+    "packages/engine-client/tests/get-results.test.ts": "2e4e7d3f05ec0d83c3983a6d3520640cedfb96f99b7b4ee881cef9dad4ff926a",
+    "apps/web/tests/mail-reads.test.ts": "9f1c220aaf0fb03c35fe24a82eeda5b58792336ec00454e107aba4fe9dd52387",
+    "package.json": "4918fb506223c76d00788509cc0873d1b458ec20c1ffd4974aa02c7923571095",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52"
+  },
+  "privateLogSha256": {
+    "mail-read-unit-final.log": "b7c4677aec9490ec3e46421177ffe22d17957cf50436600b4a7917b59f3d5c26",
+    "mail-read-types-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mail-read-web-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mail-read-journey-types-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mail-read-actual.log": "8fcf116e07c177a14082cd761508f02800215ef06a5597223e52ddd7e8cf1f2a"
+  },
+  "privateProviderReceiptSha256": "131588ceec6c4c5d5b8656f01590f149f5daba54c9acee42530b8cae60d12143",
+  "limits": [
+    "Identity total-authorized100 cap still precedes filtering and requires Modify",
+    "Raw null-all new discovery does not add typed null-all Email/Thread helpers",
+    "64KiB body preview, represented-number precision and other full standard Mail/Submission gates remain explicit",
+    "No external JMAP-client authentication/native-PG/browser/scale/production qualification",
+    "No new sends, reconstruction, provider resources, schema change or deployment; UI deferred by maintainer"
+  ]
+}

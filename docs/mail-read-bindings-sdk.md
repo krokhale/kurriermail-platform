@@ -2,9 +2,9 @@
 
 This SDK slice follows the [frozen Get contract](https://github.com/krokhale/kurriermail-platform/blob/23c3df9fb80031fdfde96aa5a8dc9df4682e69ba/docs/engine/get-read-contract-proposal.md),
 recorded [before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7863754961).
-Owning contract fixtures and types pass. Independent review and actual qualification
-against the matching engine remain pending; mock responses do not qualify a live
-capability or an engine upgrade.
+Owning fixtures/types, assigned independent review and actual SDK/S3 qualification
+pass against engine bd4a840. The [source-attributed evidence](evidence/mail-read-integration.json)
+records the separate engine checks and record-preserving upgrade.
 
 The existing public signatures and DTO projections are retained:
 
@@ -33,7 +33,10 @@ Metadata summaries keep their explicit properties and request no MIME. Full Emai
 and structure reads retain their existing body options/projections and work limits;
 no body fields are invented for partial projections. The typed full-read option
 maxBodyValueBytes keeps its existing0..65536 subset, while the raw engine accepts
-the frozen full UnsignedInt range. No typed null/all Email or Thread method is
+the frozen full UnsignedInt range. For that raw Get field, decimal/exponent forms
+use the existing parsed Number value and normalize once; discarded decoder precision
+near2^53 remains an explicit preview limit. No global parser or write-digest change
+is included. No typed null/all Email or Thread method is
 added. Existing explicit-ID helpers do not require the new engine getAll flag.
 
 Method failures returned inside HTTP200 are still failures. requestTooLarge is
@@ -52,9 +55,10 @@ bounded null/all mailboxes, complete single-message structures and finite errors
 The seven-call mailbox page, query history, schema/provider behavior and broader
 transport limits are not redesigned by these binding guards.
 
-Actual SDK/S3 qualification will use a fresh synthetic tenant and a separate
-read-only check of the seven earlier SES proofs. No submissions, production
-resources, UI changes, reconstruction or new storage are selected.
+Actual SDK/S3 qualification passed in6.275457125s using a fresh synthetic tenant.
+A separate read-only check preserved all seven earlier SES statuses, thread IDs
+and canonical hashes. No new submissions, sends, production resources, UI changes,
+reconstruction or new storage were selected.
 
 `pnpm test:mail-reads` is the committed API-only journey. It requires the matching
 getAll capability before uploading mail, uses existing writes only to prepare
@@ -62,4 +66,7 @@ three synthetic messages and a101-folder count boundary, then checks explicit,
 empty, missing/foreign and raw null/all reads. It compares message/part hashes and
 Email/Thread/Mailbox views, exercises finite count errors and current read-only/
 revoked grants, and finally disables only its new tenant. The source/types are
-checked; execution waits for the independently reviewed engine handoff.
+checked and the unchanged journey passed after the independently reviewed engine
+handoff. It disabled only its own tenant in the final cleanup. The SDK remains a
+typed product contract over the same engine/JMAP kernel; this read boundary does
+not complete standard Mail, external-client authentication or native PG protocols.

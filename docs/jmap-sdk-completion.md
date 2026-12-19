@@ -147,3 +147,13 @@ optional parent-ID context through prepare/save/reload with capability gates and
 frozen retry inputs. All seven prior SES proofs remain unchanged with zero sends.
 UI wiring, broader reconstruction, remote normalization and complete Mail
 conformance remain open.
+
+The [bounded Get checkpoint](mail-read-bindings-sdk.md) validates method-specific
+arguments, defaults, counts and complete ID partitions across existing reads.
+Raw Email/Thread null-all discovery is bounded and returns a conservative initial
+state; current permissions and source integrity are rechecked after object work.
+Typed helpers retain their signatures and explicit metadata/MIME projections,
+with no automatic splitting or retries. Independent engine checks and an actual
+SDK/S3 read journey pass; all seven earlier SES proofs remain unchanged without
+new sends. Identity's total-authorized cap, the body-preview cap and represented
+JSON-number precision remain explicit preview limits.

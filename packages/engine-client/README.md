@@ -98,8 +98,9 @@ return shapes and now validate exact account/ID binding.
 The current engine requires Modify for Identity/get, filters by active Send-as
 grants and hashes the actor-visible identity list for its state. More than 100
 authorized identities yields `tooManyIdentities` even for a filtered request.
-Submission/get requires Read and reports `tooManyObjects` for an all-object result
-above 100. Neither facade adds pagination, changes endpoints or notifications;
+Submission/get requires Read and reports `requestTooLarge` for an all-object result
+above 100 on the matching bounded-Get engine; `tooManyObjects` remains a safe legacy
+code. Neither facade adds pagination, changes endpoints or notifications;
 keep delivery polling bounded. These finite errors are preserved without private
 diagnostics. See [read qualification](../../docs/submission-reads-sdk.md).
 
@@ -368,4 +369,6 @@ provide exactly one found-or-missing outcome per selected ID. Existing null/all
 forms require unique lists and empty notFound. No signature, projection, retry or
 typed null/all Email/Thread API is added. requestTooLarge remains distinct from
 MIME tooLarge. See [the contract and qualification status](../../docs/mail-read-bindings-sdk.md);
-86 owning fixtures/types pass, while matching engine/live qualification is pending.
+86 owning fixtures/types, assigned independent review and the matching actual
+SDK/S3 journey pass. Existing bytes, states and access denials are qualified, with
+all seven previous SES proofs preserved and zero new sends.
