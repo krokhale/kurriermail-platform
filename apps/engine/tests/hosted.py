@@ -9,13 +9,14 @@ from hosted_parse import ParseCases
 from hosted_headers import HeaderCases
 from hosted_header_cache import HeaderCacheCases
 from hosted_get import GetCases
+from hosted_mailbox_query import MailboxQueryCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(GetCases,HeaderCacheCases,HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
+class Hosted(MailboxQueryCases,GetCases,HeaderCacheCases,HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex

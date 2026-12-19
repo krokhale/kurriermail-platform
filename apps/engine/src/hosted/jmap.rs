@@ -140,7 +140,7 @@ impl Kernel {
             .provider
             .as_ref()
             .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
-        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxHeaderWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"getAll":true,"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"replyParentContext":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"headerProjections":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxHeaderWorkBytes":67108864,"maxMailboxQueryCandidates":10000,"maxMailboxQueryLimit":1000,"maxMailboxQuerySourceBytes":8388608,"maxMailboxQueryWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"mailboxQuery":true,"getAll":true,"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"replyParentContext":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"headerProjections":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
@@ -269,11 +269,10 @@ impl Kernel {
                 "Email/parse" => self.email_parse(&actor, args).await,
                 "Thread/get" => self.thread_get(&actor, args).await,
                 "Email/prepareReply" => self.prepare_reply(&actor, args).await,
-                "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
+                "Mailbox/query" => self.mailbox_query(&actor, args).await,
                 "Email/query" => self.mail_query(&actor, "Email", args).await,
-                "Email/queryChanges" | "Mailbox/queryChanges" => {
-                    self.query_changes(&actor, args).await
-                }
+                "Email/queryChanges" => self.query_changes(&actor, args).await,
+                "Mailbox/queryChanges" => self.mailbox_query_changes(&actor, args).await,
                 "Mailbox/changes" => self.mail_changes(&actor, "Mailbox", args).await,
                 "Email/changes" => self.mail_changes(&actor, "Email", args).await,
                 "Thread/changes" => self.mail_changes(&actor, "Thread", args).await,
