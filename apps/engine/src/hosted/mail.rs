@@ -45,13 +45,6 @@ impl GetArgs {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ChangesArgs {
-    account_id: Uuid,
-    since_state: String,
-    max_changes: Option<usize>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ImportArgs {
     account_id: Uuid,
     emails: BTreeMap<String, ImportEmail>,
@@ -403,74 +396,6 @@ impl Kernel {
         Ok(
             json!({"accountId":args.account_id,"state":state(args.account_id,kind,at),"list":list,"notFound":not_found}),
         )
-    }
-    pub async fn mail_changes(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
-        let args: ChangesArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        let since = decode_state(&args.since_state, args.account_id, kind)?;
-        let max = args.max_changes.unwrap_or(1000);
-        if !(1..=1000).contains(&max) {
-            return Err(ApiError::invalid());
-        }
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, args.account_id, false)
-            .await?;
-        let at = current(&mut tx, args.account_id, kind).await?;
-        if since > at {
-            return Err(cannot_changes());
-        }
-        let rows=sqlx::query("SELECT state,object_id,change_kind FROM engine_changes WHERE account_id=$1 AND object_type=$2 AND state>$3 AND state<=$4 ORDER BY state,object_id LIMIT 10001").bind(args.account_id).bind(kind).bind(since).bind(at).fetch_all(&mut *tx).await?;
-        if rows.len() > 10000 {
-            return Err(cannot_changes());
-        }
-        let mut grouped = BTreeMap::<i64, Vec<(Uuid, String)>>::new();
-        for row in rows {
-            grouped
-                .entry(row.get("state"))
-                .or_default()
-                .push((row.get("object_id"), row.get("change_kind")));
-        }
-        let mut objects = BTreeMap::<Uuid, (String, String)>::new();
-        let mut boundary = since;
-        for (checkpoint, items) in grouped {
-            let mut ids = objects.keys().copied().collect::<BTreeSet<_>>();
-            ids.extend(items.iter().map(|(id, _)| *id));
-            if ids.len() > max {
-                if boundary == since {
-                    return Err(cannot_changes());
-                }
-                break;
-            }
-            for (id, change) in items {
-                objects
-                    .entry(id)
-                    .and_modify(|(_, last)| *last = change.clone())
-                    .or_insert((change.clone(), change));
-            }
-            boundary = checkpoint;
-        }
-        if objects.is_empty() {
-            boundary = at;
-        }
-        let mut created = Vec::new();
-        let mut updated = Vec::new();
-        let mut destroyed = Vec::new();
-        for (id, (first, last)) in objects {
-            if first == "created" {
-                if last != "destroyed" {
-                    created.push(id);
-                }
-            } else if last == "destroyed" {
-                destroyed.push(id);
-            } else {
-                updated.push(id);
-            }
-        }
-        tx.commit().await?;
-        let mut result = json!({"accountId":args.account_id,"oldState":args.since_state,"newState":state(args.account_id,kind,boundary),"hasMoreChanges":boundary<at,"created":created,"updated":updated,"destroyed":destroyed});
-        if kind == "Mailbox" {
-            result["updatedProperties"] = Value::Null;
-        }
-        Ok(result)
     }
     pub async fn mail_import(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
         let args: ImportArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;

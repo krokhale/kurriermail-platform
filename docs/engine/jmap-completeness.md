@@ -11,6 +11,13 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [changes boundary preview](mail-changes-preview.md) refines the existing
+Mailbox/Email/Thread journal reader: strict arguments, current Read before cursor
+validation, producer-compatible canonical checkpoints and bounded atomic pages,
+including empty continuing net deltas. Writers/SSE and schema remain unchanged.
+Independent engine review and actual SDK qualification are still pending at this
+checkpoint; Identity/Submission changes and retention guarantees remain separate.
+
 The [Mailbox/query completion preview](mailbox-query-preview.md) is a later
 bounded read delta: five standard conditions/Boolean grammar, name/sortOrder,
 independent tree behavior, strict arguments/windows and explicit queryChanges

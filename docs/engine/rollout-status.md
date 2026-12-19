@@ -1,5 +1,11 @@
 # Hosted engine rollout status
 
+The [changes boundary preview](mail-changes-preview.md) implements the frozen
+Mailbox/Email/Thread argument, cursor and atomic-page contract over the existing
+journal. Its implementation checkpoint leaves the current development runtime
+unchanged while independent engine review and actual no-send SDK qualification
+are pending. No schema, history, writer or SSE format change is selected.
+
 The [Mailbox/query completion preview](mailbox-query-preview.md) has passing
 author Rust/PostgreSQL/HTTP/TLS checks for bounded filters, tree ordering, paging,
 source/work guards and resync. Independent engine/SDK review, the preserving

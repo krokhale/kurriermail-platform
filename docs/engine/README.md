@@ -140,5 +140,7 @@ standard capability, external-client, persistence and production gates stay open
 The [agreed mail changes contract](mail-changes-contract-proposal.md) freezes
 existing Mailbox/Email/Thread journal pagination, producer-compatible cursor
 validation and SDK delta binding. Its historical proposal filename preserves
-links. Implementation and qualification remain pending; no new history/schema/
-SSE scope or service/data change is selected by the contract commit.
+links. The [changes preview](mail-changes-preview.md) documents strict arguments,
+bounded checkpoint pagination and the unchanged writer/SSE codecs. Independent
+engine review and live SDK qualification remain pending at the implementation
+checkpoint; no new history/schema or service/data change is selected.
