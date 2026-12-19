@@ -114,3 +114,14 @@ class HeaderCases:
             self.assertEqual(value['header:Subject:asText'],'café')
             self.assertEqual(value['header:From:asAddresses'],[{'name':'café','email':'one@example.invalid'}])
         self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
+    def test_95_q_encoded_words_starting_with_escape_keep_full_payload(self):
+        raw=b'Subject: =?UTF-8?Q?=C3=81l=C3=AFce?=\r\nFrom: =?UTF-8*fr?Q?=C3=81l=C3=AFce?= <alice@example.invalid>\r\nTo: =?UTF-8*fr?Q?=C3=81l=C3=AFce?=: alice@example.invalid;\r\n\r\nBody'
+        _,_,a,tokens,_,message=self.mime_fixture(raw);upload=self.parse_upload(tokens[0],a['id'],raw)
+        properties=['header:Subject:asText','header:From:asAddresses','header:To:asGroupedAddresses']
+        get=self.header_get(tokens[0],a['id'],[message['id']],properties)[1]['list'][0]
+        parsed=self.parse_call(tokens[0],a['id'],[upload],properties=properties)[1]['parsed'][upload]
+        for value in [get,parsed]:
+            self.assertEqual(value['header:Subject:asText'],'Álïce')
+            self.assertEqual(value['header:From:asAddresses'],[{'name':'Álïce','email':'alice@example.invalid'}])
+            self.assertEqual(value['header:To:asGroupedAddresses'],[{'name':'Álïce','addresses':[{'name':None,'email':'alice@example.invalid'}]}])
+        self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))

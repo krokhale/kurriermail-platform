@@ -247,6 +247,23 @@ impl Block {
 fn unfold(value: &str) -> String {
     value.replace("\r\n", "").replace('\n', "")
 }
+/// The encoding separator followed by an initial Q escape also spells '?='.
+/// Search for a closing token only within the payload and the 75-byte limit.
+fn encoded_word_end(value: &str) -> Option<usize> {
+    let bytes = value.as_bytes();
+    let word = &bytes[..bytes.len().min(75)];
+    if !word.starts_with(b"=?") {
+        return None;
+    }
+    let charset_end = 2 + word[2..].iter().position(|&byte| byte == b'?')?;
+    let encoding_end = charset_end
+        + 1
+        + word[charset_end + 1..]
+            .iter()
+            .position(|&byte| byte == b'?')?;
+    let payload = encoding_end + 1;
+    Some(payload + word[payload..].windows(2).position(|pair| pair == b"?=")? + 2)
+}
 fn encoded_word(word: &str) -> Option<String> {
     if word.len() > 75 {
         return None;
@@ -325,8 +342,8 @@ fn text(value: &str) -> String {
         if start > 0 && !matches!(input.as_bytes()[start - 1], b' ' | b'\t') {
             continue;
         }
-        let Some(end) = input[search..].find("?=").map(|n| search + n + 2) else {
-            break;
+        let Some(end) = encoded_word_end(&input[start..]).map(|end| start + end) else {
+            continue;
         };
         if end < input.len() && !matches!(input.as_bytes()[end], b' ' | b'\t') {
             continue;
@@ -368,7 +385,7 @@ fn address_input(value: &str) -> (String, Vec<String>) {
     let mut last_encoded = false;
     while at < value.len() {
         if value[at..].starts_with("=?")
-            && let Some(end) = value[at + 2..].find("?=").map(|n| at + 2 + n + 2)
+            && let Some(end) = encoded_word_end(&value[at..]).map(|end| at + end)
         {
             let boundary = |ch: u8| ch.is_ascii_whitespace() || b"(),:;<>".contains(&ch);
             let decoded = (!quoted
@@ -950,6 +967,21 @@ mod tests {
             "=?utf-8*fr--CA?Q?value?=",
         ] {
             assert_eq!(text(value), value);
+        }
+    }
+    #[test]
+    fn q_word_initial_escape_is_payload_not_the_terminator() {
+        for charset in ["UTF-8", "UTF-8*fr"] {
+            let word = format!("=?{charset}?Q?=C3=81l=C3=AFce?=");
+            assert_eq!(text(&word), "Álïce");
+            assert_eq!(
+                addresses(&format!("{word} <alice@example.invalid>"), false)[0]["name"],
+                "Álïce"
+            );
+            assert_eq!(
+                addresses(&format!("{word}: alice@example.invalid;"), true)[0]["name"],
+                "Álïce"
+            );
         }
     }
 }
