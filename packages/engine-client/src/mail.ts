@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createChangesClient } from "./changes";
 import { mailboxGetResult } from "./mailboxes";
 import { messagePatch } from "./messages";
 import {
@@ -16,6 +17,7 @@ import { bodyStructure, partBlobId, structureProperties } from "./mime";
 import { replyContext, supportsReplyContext } from "./reply-context";
 import { type Actor, JMAP_MAIL, JMAP_PREVIEW, type JmapSession } from "./types";
 
+export type { MailboxChanges, MailChanges } from "./changes";
 export type { Mailbox } from "./mailboxes";
 export type { EmailBodyPart } from "./mime";
 
@@ -72,15 +74,6 @@ const summary = emailSchema.omit({
 });
 const summaryProperties = Object.keys(summary.shape);
 export type EmailSummary = z.infer<typeof summary>;
-const changes = z.object({
-  accountId: id,
-  oldState: state,
-  newState: state,
-  hasMoreChanges: z.boolean(),
-  created: z.array(id),
-  updated: z.array(id),
-  destroyed: z.array(id),
-});
 const query = z.object({
   accountId: id,
   queryState: state,
@@ -198,7 +191,6 @@ const setResult = z.object({
   notDestroyed: z.record(z.string(), itemError).nullable().optional(),
 });
 export type Email = z.infer<typeof emailSchema>;
-export type MailChanges = z.infer<typeof changes>;
 export type MessageQuery = z.output<typeof queryInput>;
 export type MessageFilter = z.output<typeof filter>;
 export type MessagePatch = z.input<typeof messagePatch>;
@@ -229,28 +221,8 @@ export function createMailClient(call: Call, failure: Failure) {
     if (result.accountId !== accountId) throw failure("invalidResponse");
     return result;
   };
-  const change = async (
-    actor: Actor,
-    session: JmapSession,
-    accountId: string,
-    kind: "Email" | "Mailbox" | "Thread",
-    sinceState: string,
-    maxChanges?: number,
-  ) =>
-    resultAccount(
-      parse(
-        changes,
-        await method(actor, session, `${kind}/changes`, {
-          accountId: account(accountId),
-          sinceState: state.parse(sinceState),
-          ...(maxChanges === undefined
-            ? {}
-            : { maxChanges: z.number().int().min(1).max(1000).parse(maxChanges) }),
-        }),
-      ),
-      accountId,
-    );
   return {
+    ...createChangesClient(call, failure),
     // First-page mailbox view: seven standard method calls in one request.
     // Thread predicates aggregate ALL live members rather than the latest Email.
     // Like ordinary JMAP batches, this is ordered reads, not an atomic snapshot.
@@ -397,13 +369,6 @@ export function createMailClient(call: Call, failure: Failure) {
         failure,
       );
     },
-    threadChanges: (
-      actor: Actor,
-      session: JmapSession,
-      accountId: string,
-      sinceState: string,
-      maxChanges?: number,
-    ) => change(actor, session, accountId, "Thread", sinceState, maxChanges),
     prepareReply: async (
       actor: Actor,
       session: JmapSession,
@@ -570,20 +535,6 @@ export function createMailClient(call: Call, failure: Failure) {
         failure,
       );
     },
-    messageChanges: (
-      actor: Actor,
-      session: JmapSession,
-      accountId: string,
-      sinceState: string,
-      maxChanges?: number,
-    ) => change(actor, session, accountId, "Email", sinceState, maxChanges),
-    mailboxChanges: (
-      actor: Actor,
-      session: JmapSession,
-      accountId: string,
-      sinceState: string,
-      maxChanges?: number,
-    ) => change(actor, session, accountId, "Mailbox", sinceState, maxChanges),
     updateMessage: async (
       actor: Actor,
       session: JmapSession,

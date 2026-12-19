@@ -382,3 +382,15 @@ qualification](../../docs/mailbox-query-sdk.md). All95 owning SDK fixtures, pack
 web types, independent review and actual SDK/S3 qualification pass. The selected
 folder mutations preserve Email/Thread state and raw bytes; seven prior provider
 proofs remain equal with zero new sends.
+
+### Changes reconciliation
+
+The existing `messageChanges`, `mailboxChanges` and `threadChanges` methods now
+bind account/cursor/progress and returned-entry limits through one shared guard.
+The optional 1..1000 limit sends 1000 when omitted. Lifecycle overlaps and list
+order are preserved; Mailbox-specific count metadata has its own exported
+`MailboxChanges` DTO. See [the changes contract and limits](../../docs/mail-changes-sdk.md)
+for empty advancing pages, native uniqueness, resync errors and qualification status.
+The isolated actual SDK/S3 journey and prior-seven-record preservation pass with
+zero sends; [public evidence](../../docs/evidence/mail-changes-integration.json)
+separates author, independent peer and engine checks.

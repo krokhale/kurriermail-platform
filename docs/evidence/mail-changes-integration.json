@@ -1,0 +1,143 @@
+{
+  "scope": "Existing Mailbox/Email/Thread changes read boundary and shared typed SDK lifecycle/cursor guard over the same journal",
+  "revisions": {
+    "baseMain": "abc47ed17f09e73dd22c2d13d9005ea2140caca3",
+    "sdkRuntime": "a12693e27ab2fc25c4a2d9056bf87d639585d074",
+    "actualJourney": "615cab932a7460d77974ea0181d92ce53721743a",
+    "engineRuntime": "1560fc58b0c9f5ceb7c0030c958a31ebfa52a169",
+    "contract": "e1ad8ad53fc0d7a75aceece88d5a13eaec35ee10",
+    "engineDocumentation": "895f76f1bc1ff01328361d6f70f8e371d1c6ced5"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/32",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/33",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7865504458",
+  "reviews": {
+    "sdkRuntimeAndQualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423071368",
+    "fixtureCorrection": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423136492",
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/33#pullrequestreview-6423114164",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/33#pullrequestreview-6423174195",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423158953"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "105 SDK pass931.708875ms; SDK/application types, Biome/whitespace/affected local links pass; two inherited unchanged non-null warnings"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent runtime and complete qualifier source",
+      "result": "105 SDK pass887.255791ms and SDK types; unchanged a126 source plus443-line c9 qualifier and focused615 correction reviewed, no confirmed finding; no reviewer live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Exact1560 source and disposable runtime",
+      "result": "79Rust2.24s/12 library probes ignored; all117HTTP103.163s; explicit conservativeGetPG1test0.28s; denied all-targetClippy8.40s, fmt/build17.18s/whitespace pass"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Own baseline and verified TLS",
+      "result": "79Rust2.24s/12 ignored;117HTTP107.014s and same117verifiedTLS118.054s; explicit conservativeGetPG0.38s; Clippy9.23s/fmt/build/Python/links pass. Separately attributed; overlapping focused9HTTP not added"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Corrected actual SDK/S3 journey",
+      "result": "615 unchanged runtime pass3980.515208ms/process4.422513625s at1560; fresh synthetic tenant finally inactive, no submits or maintenance"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate prior-provider read-only proof",
+      "result": "All7 original records/statuses/canonical hashes/thread IDs equal previous receipt,2 account-bound batches plus single wrappers,5delivered2deliveryIssue,0new sends"
+    }
+  ],
+  "behavior": [
+    "One dedicated engine reader replaces old implementation; strict args, bounded UTF8 opaque cursor, canonical native account and represented positive limit/default/null/clamp",
+    "Current Read before semantic cursor; reader-only canonical v1 and existing same-account/type positive checkpoint check,0valid; all shared writer/replay/Get/SSE codecs remain unchanged",
+    "Fixed-column indexed journal selection,10000-row interval bound, whole atomic checkpoint cuts and conservative distinct-touched capacity including cancellations; bounded first/last native reduction and progress",
+    "SDK concrete changes.ts composed inside existing mail factory removes parallel schema/helper/wrappers; same methods/types/caller and capability resolver, no new transport/registry/gate",
+    "Exact account/oldState binding,2048UTF8-byte states, canonical individually unique lists, entry-sum limit and progress; RFC-permitted cross-list overlaps/order preserved without coalescing",
+    "Stable empty final and advancing empty continuing pages accepted; Mailbox-specific required null/unique4-count-name metadata, no invented Email/Thread field",
+    "Explicit default1000, no retry/page-following/bootstrap/resync; cannotCalculateChanges and current access errors remain explicit"
+  ],
+  "actualScenarios": [
+    "Session durableChanges/events and numeric limits asserted before folder/upload, new UUID tenant/2 accounts/2 principals only",
+    "Mailbox create/update/destroy cancellation, conservative2-ID prefix, empty advancing continuing page, exact final checkpoint and null metadata",
+    "Inbox plus owned custom A folder updated in one import checkpoint: max1 cannotCalculateChanges, max2 exactly both IDs",
+    "Email child create/destroy yields advancing empty continuing page, next living child recovered; existing Thread updated without relabeling",
+    "Actual empty/full Get, import/set/copy target and initial SSE states accepted; foreign/wrong-kind states resync; raw null/large limits accepted; explicit0/unknown arg rejected",
+    "Read-only peer, cached-session revocation before semantic invalid-cursor result, restoration with old issued cursors; post-ACL pure-read owner baseline preserved",
+    "Mailbox/Email/Thread/target/raw snapshots unchanged across pure reads, exact canonical root byte hash, finally only new tenant disabled"
+  ],
+  "upgrade": {
+    "owner": "Engine author",
+    "runtimeBefore": "505ac3e6785dcd21dd533c1a79e32e33e3512329",
+    "runtimeAfter": "1560fc58b0c9f5ceb7c0030c958a31ebfa52a169",
+    "preexistingTables": 32,
+    "preexistingColumns": 247,
+    "allExistingRowsColumnsAndMigrationRecordsEqual": true,
+    "migrationRecords": 9,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "unchangedConfigHashes": 4,
+    "receiptSha256": "e3f520ba231f0d96f6ba56c31b952e813c6022e4d10920c1a04b679e99b441ef"
+  },
+  "priorProviderReadback": {
+    "records": 7,
+    "batchRequests": 2,
+    "batchedJobs": 7,
+    "newSends": 0,
+    "allCanonicalHashesThreadsStatusesEqual": true,
+    "delivered": 5,
+    "deliveryIssue": 2,
+    "receiptSha256": "fe476b52a834bc30e0b47e7d91a43e0566d51e7377c8256ad6a9140c4fd2b3ae"
+  },
+  "retainedFailures": [
+    "Initial nonexistent node_modules/.bin/pnpm command did not execute; later direct and final actual pnpm owning script pass",
+    "Initial qualifier type check found two nullable/optional cursor narrowings, corrected with explicit assertions; no changed runtime",
+    "First actualc9 failed177.714791ms/process0.6805975s because Archive is not a default role. Only new tenant/accounts/principals were prepared; finally disabled tenant, before folders/uploads/messages. Corrected615 uses its live synthetic A folder with Inbox for same2-folder atomic oracle. Failed and passed logs retained separately; no engine/runtime fix or provider repeat",
+    "Author initial Session JSON macro recursion failure fixed by assigning two numeric fields after constructing Value; no compiler/global parser/dependency change"
+  ],
+  "privateLogHashes": {
+    "changes-sdk-unit-final.log": "30e91ae96d77ed6a58449b6033073b8467f87c5847c746026d26ada1a2e3cee5",
+    "changes-sdk-types.log": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "changes-web-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "changes-qualifier-types.log": "232280fbb64dd4831f196014b12e89dda94383a083b90a94c8867230ab6a5a36",
+    "changes-qualifier-folder-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "changes-sdk-real-1560-first.log": "616566685f342c367c407e7621e91b0a50fbfe69f021b34ed55d287b3ce35af6",
+    "changes-sdk-real-1560-second.log": "e496e6656acdec24f22733e8267452fccb7f9fcee3099e4d4e1e6f6e4555124a"
+  },
+  "sourceHashes": {
+    "packages/engine-client/src/changes.ts": "fcfa69b6ea21a2bfbbb24edd1caa21b88b5885c3895b9c04c292177f9c25d73f",
+    "packages/engine-client/src/mail.ts": "e97fedb4eb4f8440bedc6a84fd558538efa7582e1ad98024db62115529c86084",
+    "packages/engine-client/src/index.ts": "1531bf8f358700af62670d655fd039d7d87774e9c64258db01a67d675c377ca2",
+    "packages/engine-client/src/method.ts": "9512b14181d6070d4c1563a0f081ce57788d31385dbddf96c0b672a711639670",
+    "packages/engine-client/src/capabilities.ts": "80cc6eacbb98791f1bab0843745a875c2cb152cab85897a24e5a45991a4d01ae",
+    "packages/engine-client/src/types.ts": "0d3a12f909ae4f75efcef578ce18dd8bd836e309902bc148faaf98e370bf68d9",
+    "packages/engine-client/tests/changes.test.ts": "2f6f25d671e0a1c9f07ee6442d34b7d8bf33baaa946570d119abb96acb7bcc8b",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52",
+    "apps/web/tests/mail-changes.test.ts": "8e5ac1ce192b0c9eed4b1a5dfb20ae6b8ae199d58451c1b2b3987db5446d60b3",
+    "package.json": "34c0ebf8f8fa9704af239d965c5f4f0659bb463b3bd697e466316e9a2d6f6328"
+  },
+  "limits": [
+    "Preview journal interval10000, native distinct-touched page1000; no30-day retention/history scale guarantee",
+    "Existing represented-Number precision policy; no original token recovery or global parser change",
+    "No standard Mail advertisement, Identity/Submission changes, external-client auth, native PostgreSQL protocol, UI or production qualification",
+    "No new journal/table/index/store/schema/provider change or existing-tenant grant/maintenance edits; grant setup/revocation/restoration only in the new synthetic tenant;21994 and both frontends untouched",
+    "Engine final documentation/source-equivalence review and normal main integration are complete; final SDK exact-head lineage review/Ready/guarded merge remain PR workflow gates"
+  ],
+  "provenance": {
+    "qualifiedSdkEvidenceCommit": "7fbd08216eeb0b0e774a9e3342a17f535647ff21",
+    "qualifiedSdkArtifactSha256": "3418538b6768d925f71860b79d5dbc01d8d9aa4d25fb6c06e1f2dc384f41150a",
+    "engineMainMerge": "b5342cd4842052aac20e3cc211778445395b13b3",
+    "engineMainParents": [
+      "abc47ed17f09e73dd22c2d13d9005ea2140caca3",
+      "895f76f1bc1ff01328361d6f70f8e371d1c6ced5"
+    ],
+    "engineMainTree": "a1963e6343bf5741a7f6306adb5d6906063a3a73",
+    "normalMainIntegration": "f7fcc624d4ad1cac54f480154dd27ed6b0c25011",
+    "qualificationRuntimeAndInputsUnchanged": true,
+    "repeatedSuitesRequired": false
+  }
+}
