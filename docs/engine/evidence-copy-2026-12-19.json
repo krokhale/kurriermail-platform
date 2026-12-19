@@ -39,8 +39,8 @@
     "Raw standard guarded copy; canonical UUID and UTC/microsecond validation"
   ],
   "sourceSha256": {
-    "apps/engine/src/hosted/copy.rs": "91e22e89a7af763c5460fe3e7af438ef9a44ac2087f9cedc69b13d787f4a9c18",
-    "apps/engine/src/hosted/copy_tests.rs": "909e7463a651e09a5a028f5658c894f4793a6096bd99bc0f73c977ce367c94c1",
+    "apps/engine/src/hosted/copy.rs": "1f7284fb20e25a1acd68bb36681bc84477128866c7af0365589575ec6f67c893",
+    "apps/engine/src/hosted/copy_tests.rs": "a1b8deb516bac9813f0815ca3c06e12c609e6119fcd2f4b570d0d99f202ff749",
     "apps/engine/src/hosted/creation_ids.rs": "1ffce08f578036253be571f659124ab383a49acc59ee0bce6939c2ed2bd6d093",
     "apps/engine/src/hosted/jmap.rs": "8e062ff203d107d4a7a48c53c66e4fb3669a46c97dc17b7419f81315c14230b7",
     "apps/engine/src/hosted/mail.rs": "f3c01d335bb7f3f77b5321329caf8045059af5ab9c80ad3485548b6daddbb5b9",
@@ -57,7 +57,13 @@
     "copy-build-final.log": "2a47e80c3c030b2446b7da327eff17bf3651b4d97f18a73513295cdc547d13bc",
     "copy-http-focused-first.log": "3899c192ca0a27a6538d8b9b5d5015c2e20b6e4bb33c4efb913a02396bd2e300",
     "copy-tls-focused-first.log": "88396ab146e1ca0670fdd6b830d4d9633dc5909b267ad74fe87a1978fd7d4c0d",
-    "copy-test-build.log": "683817e60ff5c1b6e42db626077c9d71f5369af7f189328d90d877bd006c60dd"
+    "copy-test-build.log": "683817e60ff5c1b6e42db626077c9d71f5369af7f189328d90d877bd006c60dd",
+    "copy-build-denied-replay.log": "41b8192d9ca37eb844d7fd5081b8b26c12fbf52a69b4cfe79b0b8e1f4a517dab",
+    "copy-rust-denied-replay.log": "6783a511f383fbfc0e5a6a30ce1dcde67ce9db1f38f12ddfd850af5fc6319c04",
+    "copy-clippy-denied-replay.log": "68895c973634ef0365047b91aca4181bded602b2c4f0804044e0fad0b68336f3",
+    "copy-http-denied-replay.log": "ec1f5bd355332a266c680651f5e3d8634ac804e259dc7573fa9acc8bb9e38b5a",
+    "copy-tls-denied-replay.log": "00893f45ba09ed2a297af7275af57f947d69f727f71c2c1ca4dbafd913f05106",
+    "copy-postgres-denied-replay-final.log": "fea56391e1d98a563472561f60de320e8d86e3fee08141768ebe0afe463277b3"
   },
   "failuresAndCorrections": [
     "Initial test compile needed explicit UUID annotation and audited test-only DDL wrappers for SQLx0.9.",
@@ -70,5 +76,30 @@
     "No new UI mutation control or browser copy claim",
     "External JMAP client authentication/scope and native PG protocols remain unqualified",
     "No new SES sends, AWS/grant/store changes, schema migration, merge or production deployment"
-  ]
+  ],
+  "deniedReplayAmendment": {
+    "baselineSource": "773e1cdbe02daf2812332ca6a91c973c73f36f7b",
+    "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7857200166",
+    "behavior": "A resolved actor denied at replay entry privately closes only their exact same-fingerprint pending copy receipt as cleanup forbidden, without exposing cached metadata or mutating mail. Missing/mismatched/terminal records and pre-actor membership failures remain unchanged.",
+    "rustPassed": 50,
+    "rustSeconds": 2.33,
+    "ordinaryCopyAndProviderIgnored": 9,
+    "focusedHttpPassed": 6,
+    "focusedHttpSeconds": 4.153,
+    "focusedTlsPassed": 6,
+    "focusedTlsSeconds": 4.679,
+    "explicitCopyPostgresPassed": 5,
+    "explicitCopyPostgresSeconds": 1.26,
+    "clippyWarningsDenied": true,
+    "evidenceReuse": "The full78HTTP/78TLS and independent773 source/78HTTP/four-PG review remain baseline evidence for unchanged successful copy/date/reference/storage paths. Final focused checks exercise amended permission-entry handling and all copy wire cases.",
+    "scenarios": [
+      "Crash-pending receipt then source Read or target Modify loss",
+      "Mismatched digest and absent UUID cannot close another intent",
+      "Exact denied retry records complete+forbidden and returns original denial",
+      "Restored rights return terminal result without source deletion or another copy",
+      "Already complete successful receipt remains unchanged",
+      "Inactive membership before actor resolution makes no receipt/mail writes"
+    ],
+    "qualification": "Focused independent recheck and final fixture qualification pending; active runtime remains baseline773."
+  }
 }

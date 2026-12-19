@@ -120,6 +120,13 @@ trusted receipt update and does not restore permission or authorize mail changes
 Only an unexpected database failure or interrupted/cancelled execution leaves
 copyCommitted pending after an attempted cleanup.
 
+For an already resolved actor, replay-entry loss of source Read or target Modify
+privately closes only a same-digest, same application/tenant/principal/target/UUID
+pending receipt as complete with cleanup forbidden. The request still returns its
+original safe denial without copy metadata or mail mutation. Missing, mismatched
+and already-terminal intents are unchanged. Membership/tenant failure before actor
+resolution is a no-write boundary; this is not a universal historical-grant fence.
+
 A pending operation has no background automatic deletion. An explicit identical-UUID
 retry first checks current source Read and target Modify before exposing cached
 metadata, then resumes cleanup without copying again. Each actual deletion phase

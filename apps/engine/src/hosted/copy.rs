@@ -155,20 +155,35 @@ impl Kernel {
         let mut tx = self.pool.begin().await?;
         // Always take the tenant write lock first, avoiding share-to-write
         // upgrades when two copies run in opposite directions.
-        self.lock_account(&mut tx, actor, args.account_id, true)
-            .await?;
-        self.lock_account(&mut tx, actor, args.from_account_id, false)
+        if let Err(error) = self
+            .lock_account(&mut tx, actor, args.account_id, true)
             .await
-            .map_err(|e| {
-                if e.code == "notFound" {
-                    ApiError {
-                        status: 404,
-                        code: "fromAccountNotFound",
-                    }
-                } else {
-                    e
+        {
+            if error.status < 500 {
+                self.copy_deny_pending(&mut tx, actor, intent.as_ref(), args.from_account_id)
+                    .await?;
+                tx.commit().await?;
+            }
+            return Err(error);
+        }
+        if let Err(error) = self
+            .lock_account(&mut tx, actor, args.from_account_id, false)
+            .await
+        {
+            if error.status < 500 {
+                self.copy_deny_pending(&mut tx, actor, intent.as_ref(), args.from_account_id)
+                    .await?;
+                tx.commit().await?;
+            }
+            return Err(if error.code == "notFound" {
+                ApiError {
+                    status: 404,
+                    code: "fromAccountNotFound",
                 }
-            })?;
+            } else {
+                error
+            });
+        }
         if let Some(ref intent) = intent
             && let Some(value) = self.replay_mail(&mut tx, actor, intent).await?
         {
@@ -240,6 +255,56 @@ impl Kernel {
         }
         tx.commit().await?;
         Ok(Work { intent, journal })
+    }
+    async fn copy_deny_pending(
+        &self,
+        tx: &mut Tx<'_>,
+        actor: &Actor,
+        intent: Option<&Intent>,
+        from: Uuid,
+    ) -> ApiResult<()> {
+        let Some(intent) = intent else {
+            return Ok(());
+        };
+        // A verified actor may close their exact pending operation receipt even
+        // without mailbox rights. Never return its metadata or inspect mail.
+        let tenant: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM engine_tenants WHERE id=$1 AND application=$2 FOR UPDATE",
+        )
+        .bind(actor.tenant)
+        .bind(&self.application)
+        .fetch_optional(&mut **tx)
+        .await?;
+        if tenant.is_none() {
+            return Ok(());
+        }
+        let value:Option<Value>=sqlx::query_scalar("SELECT result FROM engine_mail_mutations WHERE account_id=$1 AND tenant_id=$2 AND principal_id=$3 AND mutation_id=$4 AND fingerprint=$5 FOR UPDATE").bind(intent.account).bind(actor.tenant).bind(actor.principal).bind(intent.id).bind(&intent.fingerprint).fetch_optional(&mut **tx).await?;
+        let Some(value) = value else {
+            return Ok(());
+        };
+        let record = unpack(value, from, intent.account)?;
+        if record.phase == Phase::Complete {
+            return Ok(());
+        }
+        let record = Journal {
+            phase: Phase::Complete,
+            implicit: Some(Reply::failure(CleanupError::Forbidden)),
+            ..record
+        };
+        self.copy_store_receipt(tx, actor, intent, &record).await
+    }
+    async fn copy_store_receipt(
+        &self,
+        tx: &mut Tx<'_>,
+        actor: &Actor,
+        intent: &Intent,
+        record: &Journal,
+    ) -> ApiResult<()> {
+        let result=sqlx::query("UPDATE engine_mail_mutations SET result=$1 WHERE account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND mutation_id=$5 AND fingerprint=$6").bind(serde_json::to_value(record).map_err(|_|ApiError::unavailable())?).bind(intent.account).bind(actor.tenant).bind(actor.principal).bind(intent.id).bind(&intent.fingerprint).execute(&mut **tx).await?;
+        if result.rows_affected() != 1 {
+            return Err(ApiError::unavailable());
+        }
+        Ok(())
     }
     async fn copy_one(
         &self,
@@ -421,10 +486,8 @@ impl Kernel {
         });
         record.phase = Phase::Complete;
         if let Some(intent) = &work.intent {
-            let result=sqlx::query("UPDATE engine_mail_mutations SET result=$1 WHERE account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND mutation_id=$5 AND fingerprint=$6").bind(serde_json::to_value(&record).map_err(|_|ApiError::unavailable())?).bind(intent.account).bind(actor.tenant).bind(actor.principal).bind(intent.id).bind(&intent.fingerprint).execute(&mut *tx).await?;
-            if result.rows_affected() != 1 {
-                return Err(ApiError::unavailable());
-            }
+            self.copy_store_receipt(&mut tx, actor, intent, &record)
+                .await?;
         }
         tx.commit().await?;
         Ok(record)
