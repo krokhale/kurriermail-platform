@@ -110,3 +110,13 @@ and bytes remain stable. Hosted large encoded-message ingestion/download now agr
 Author checks, independent review and actual SDK/S3 qualification pass.
 The baseline table above is historical, not an assertion that these later methods
 remain absent. Standard Mail and external-client credential qualification stay open.
+
+The [canonical header projections](header-projections-contract.md) add explicit
+Raw, Text, Addresses, GroupedAddresses, MessageIds, Date and URLs selectors shared
+by Get, Parse and MIME bodyProperties. Header-only Get can recover headers without
+decoding a malformed body; Parse and full MIME reads retain strict validation.
+Author checks, independent engine review and actual SDK/S3 qualification pass.
+The existing provider jobs/hashes/thread survive a no-send final readback.
+Existing cached convenience fields are deliberately unchanged. Their
+versioned reconstruction, query/state reconciliation and historical-thread/provider
+semantics must be agreed and verified before standard Mail advertisement.

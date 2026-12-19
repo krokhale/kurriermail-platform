@@ -83,3 +83,18 @@ independent engine review and actual SDK/S3 qualification pass. Upgrade metadata
 preservation and a no-send seven-job raw-hash/status/thread readback also pass.
 Existing frontends remain unchanged. Native IMAP recursive guards
 are retained; neither native PostgreSQL parity nor full Mail conformance follows.
+
+## Canonical header preview
+
+[Explicit header projections](header-projections-contract.md) share seven parsed
+forms across root Get/Parse and MIME nodes. Root-header-only Get can recover
+headers without decoding an unreadable body; full MIME and Parse stay strict.
+Metadata summaries retain their database fast path and existing cache/state.
+Author Rust/HTTP/verified-TLS, independent reviews and the unchanged actual SDK/S3
+journey pass. The evidence retains two earlier integration failures and their
+reviewed corrections. Every fixture upgrade preserves current metadata/migration
+rows, including failed test records; final readback preserves all seven prior SES
+job statuses, canonical hashes and the original browser thread with zero sends.
+No frontend or native-client qualification is added. Legacy convenience-cache
+versioning/reconstruction, query/state reconciliation, full-body semantics and
+other standard Mail gates remain separate work.
