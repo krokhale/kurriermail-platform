@@ -105,3 +105,8 @@ qualification are pending; no existing data is compacted by the contract.
 remove four unused persisted body fields without changing canonical bytes or
 header semantics. The new-write fence is additive; existing-row compaction is
 explicitly scoped, bounded and separately qualified.
+
+[Canonical header-cache proposal](canonical-header-cache-proposal.md) is the next
+selected design discussion. It separates versioned read conveniences from stable
+thread/provider/job facts; no schema, backfill or runtime change is approved by
+that proposal alone.
