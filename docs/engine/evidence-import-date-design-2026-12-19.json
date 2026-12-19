@@ -1,0 +1,218 @@
+{
+  "phase": "Design evidence only; no Email/import implementation or live fixture change",
+  "date": "2026-12-19",
+  "baseMain": "86cafc7a93e4018b72ec8c374e8e3d9238058f2f",
+  "initialProposal": "f325fcc55ec947d7d60e9f27d35f4d5c72df122e",
+  "scope": "Standalone original-string/Chrono/SQLx PostgreSQL receivedAt boundary plus proposed Received adapter over byte-extracted existing helpers",
+  "versions": {
+    "chrono": "0.4.46",
+    "sqlx": "0.9.1"
+  },
+  "databaseIsolation": "Each SQLx run creates and finally drops only its own new engine_import_date_test_UUID database. No engine schema/migration or application fixture is used. The helper adapter has no database call.",
+  "checks": {
+    "initialRangePersistedRoundtrips": 7,
+    "initialProcessSecondsIncludingBuild": 24.093,
+    "extendedPersistedRoundtrips": 9,
+    "extendedProcessSecondsIncludingBuild": 3.144,
+    "overlap": "The extended nine include the original seven plus two long exact-fraction values; do not sum them as16 unique cases.",
+    "result": "passed",
+    "selectedUtcYearRange": [
+      0,
+      9999
+    ],
+    "normalizedOffsetOutsideRangeRejectedBeforeDatabase": true,
+    "sqlxYearZeroExplanation": "Astronomical year0 roundtrips via SQLx binary timestamp encoding and PostgreSQL BC storage; no claim of year0000 SQL text-literal support."
+  },
+  "dateVectors": [
+    {
+      "input": "0000-01-01T00:00:00Z",
+      "label": "year0_start",
+      "output": "0000-01-01T00:00:00Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "0000-12-31T23:59:59.123456Z",
+      "label": "year0_microseconds",
+      "output": "0000-12-31T23:59:59.123456Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "0001-01-01T00:30:00+01:00",
+      "label": "offset_into_year0",
+      "output": "0000-12-31T23:30:00Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "1970-01-01T00:00:00.000001+00:30",
+      "label": "negative_epoch_fraction",
+      "output": "1969-12-31T23:30:00.000001Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "9999-12-31T23:59:59.999999Z",
+      "label": "year9999_end",
+      "output": "9999-12-31T23:59:59.999999Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "9999-12-31T22:59:59.123456-01:00",
+      "label": "offset_into_year9999",
+      "output": "9999-12-31T23:59:59.123456Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "2000-01-01T00:00:00.000+00:00",
+      "label": "zero_fraction",
+      "output": "2000-01-01T00:00:00Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "2000-01-01T00:00:00.123456000000000000000Z",
+      "label": "long_exact_fraction",
+      "output": "2000-01-01T00:00:00.123456Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "2000-01-01T00:00:00.000000000000000000000Z",
+      "label": "long_zero_fraction",
+      "output": "2000-01-01T00:00:00Z",
+      "sqlxPostgresRoundtrip": true
+    },
+    {
+      "input": "0000-01-01T00:00:00+01:00",
+      "normalizedUtcYear": -1,
+      "selectedContractRejectsBeforeDatabase": true
+    },
+    {
+      "input": "9999-12-31T23:00:00-01:00",
+      "normalizedUtcYear": 10000,
+      "selectedContractRejectsBeforeDatabase": true
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": true,
+      "input": "+002000-01-01T00:00:00Z"
+    },
+    {
+      "decodedOutput": "0000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": true,
+      "input": "+000000-01-01T00:00:00Z"
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "2000-01-01t00:00:00z"
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "2000-01-01 00:00:00Z"
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "2000- 01-01T00: 00:00+0000"
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "2000-1-1 0:0:0UTC"
+    },
+    {
+      "decodedOutput": "0001-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "1-01-01T00:00:00Z"
+    },
+    {
+      "decodedOutput": "2000-01-01T00:00:00Z",
+      "existingChronoDecoderAccepts": true,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": " 2000-01-01T00:00:00Z "
+    },
+    {
+      "decodedOutput": null,
+      "existingChronoDecoderAccepts": false,
+      "expandedYearSpellingRejectedIndependently": false,
+      "input": "2000-01-01T00:00:00,123456Z"
+    },
+    {
+      "input": "2016-12-31T23:59:60Z",
+      "selectedLosslessContractRejects": true
+    },
+    {
+      "input": "2000-01-01T00:00:00.000000001Z",
+      "selectedLosslessContractRejects": true
+    },
+    {
+      "chronoRetainedNanos": 123456000,
+      "input": "2000-01-01T00:00:00.1234560001Z",
+      "originalFractionGuardRejects": true
+    },
+    {
+      "chronoRetainedNanos": 0,
+      "input": "2000-01-01T00:00:00.0000000001Z",
+      "originalFractionGuardRejects": true
+    }
+  ],
+  "receivedHelperAdapter": {
+    "result": "passed",
+    "existingFunctionsReusedWithoutEditing": [
+      "unfold",
+      "without_comments",
+      "date"
+    ],
+    "existingFunctionSha256": {
+      "unfold": "6d9240892435f78e381398484e46be8f80b1885ff5482ae1388463fdf88974cc",
+      "without_comments": "03642ee323ce74f86bba5071086503fe2b87a880b424d9fdf4b9ee23299a6b2a",
+      "date": "1868429c48a01f7e30a02150a1181d768046cb8184947e3acfa5706192fc41a9"
+    },
+    "acceptedCases": [
+      "Folded date after prefix comment containing a semicolon",
+      "Nested trailing comment semicolon removed before choosing final separator",
+      "Quoted prefix semicolon plus nested comments"
+    ],
+    "expectedUtc": "2024-01-02T01:04:05Z",
+    "skippedCases": [
+      "Unclosed comment",
+      "Missing terminal date separator",
+      "Leap-second date not representable in selected timestamp policy"
+    ],
+    "wireOrderSelection": "First valid2024 header selected ahead of a later listed valid2025 header, rather than maximum timestamp",
+    "limits": "This private adapter demonstrates selected wiring of existing helpers; no import Received default implementation is claimed."
+  },
+  "selectedGuards": [
+    "Reject signed/expanded year spelling independently of normalized year; retain other existing Chrono lexical behavior",
+    "Inspect every ORIGINAL fraction digit after position6 for nonzero content, including digits beyond Chrono retained9",
+    "Accept long zero tails; preserve existing offset/zero-fraction compatibility",
+    "No import-specific lexical or fraction guard is applied to copy or other date operations"
+  ],
+  "sourceSha256": {
+    "standaloneManifest": "b678d42470e3ae7f4de0c4730b68893599e191e5326e8c4427d4e0983e36ac3c",
+    "standaloneFinalDateProbe": "8c9825777cfea02951f1872b62b4549517b6b04e795b3a4fe88da07371ea5a0c",
+    "standaloneInitialDateProbe": "deac0280f2c6ea82c3312584e0288c2316403ae56a291f71cae72e26efdd1ef4",
+    "standaloneReceivedAdapter": "5a65dbe6545643b4da77e1f94bde92b44a09b55912dc814e93cdafcebd565af2",
+    "existingHeaderProjectionSource": "a299c19032ecd01bb02c9eb01e414ddf118703e9c8ada852dfb68fa33b73e1b9"
+  },
+  "privateLogSha256": {
+    "import-date-roundtrip-probe.log": "1a01ea90a62f03e4e9982ea2ff60d8040e904a1ef5fc0f04e09a59e106c700e3",
+    "import-date-roundtrip-fraction-probe.log": "f14ba5009435fda5c85ca39c06d0a7b1e370982ccdcd5f33afc26d060ca3ccfc",
+    "import-date-roundtrip-fraction-fixed-probe.log": "044fb78bbf59eefc260a0386d74769f31c67ed14135beed9be66e10db1d9ffe9",
+    "import-received-helper-probe.log": "935ec8594c0539696352f09f2c9b9a07a032dd5a10e597f4f12ac2ca830f0785"
+  },
+  "retainedFailures": [
+    "First extended standalone probe failed compilation on a missing closing brace in the temporary adapter source; its own temporary database was dropped. Corrected source passed into a distinct log. No product/runtime source changed."
+  ],
+  "notClaimed": [
+    "No implemented Email/import behavior or request/item error qualification",
+    "No source/grant/cancellation/budget/rollback qualification yet",
+    "No existing fixture/grant/store/config/runtime/schema/dependency changes",
+    "No copy timestamp-policy change, new send, production operation or standard Mail capability"
+  ]
+}

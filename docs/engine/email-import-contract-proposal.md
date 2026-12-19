@@ -1,9 +1,13 @@
-# Email/import boundary proposal
+# Email/import agreed bounded contract
 
-Design only, based on reconciled main
+Joint engine/SDK scope and the clarified date/SDK policies are agreed, based on
+reconciled main
 `86cafc7a93e4018b72ec8c374e8e3d9238058f2f` after the changes pair.
-Joint engine/SDK agreement and an exact frozen revision recorded in issue5 are
-required before runtime edits. This proposal changes no service, schema or data.
+Record this exact frozen revision in issue5 before runtime edits. The historical
+proposal filename preserves links. This contract commit changes no runtime,
+schema, test or dependency source, service or existing data. Its standalone
+[date-design evidence](evidence-import-date-design-2026-12-19.json) settles the
+SQLx range and lexical-precision questions without qualifying Email/import itself.
 
 References: [RFC8621 section4.8](https://www.rfc-editor.org/rfc/rfc8621.html#section-4.8),
 [RFC8620 errors](https://www.rfc-editor.org/rfc/rfc8620.html#section-3.6),
@@ -218,26 +222,50 @@ fatal method failure returns no misleading success partition and rolls back mail
 writes. Lost commit responses are uncertain: no import mutation UUID/journal,
 implicit retry, hash/Message-ID deduplication or claim of exactly-once import.
 
-## receivedAt proposal: explicit choices for agreement
+## receivedAt: agreed explicit compatibility and precision
 
 Keep accepted explicit non-UTC offsets as a NAMED preview compatibility extension,
 matching existing SDK callers; do not silently narrow all inputs to UTCDate's Z.
 Use the existing chrono decoder and normalize successful storage/output to UTC.
-Keep zero fractional spelling accepted and normalize it on output.
+Keep zero fractional spelling accepted and normalize it on output. Retain the
+EXISTING chrono serde DateTime<Utc> lexical decoder otherwise: no new T/z/space,
+component-padding or offset-format restriction. Its accepted relaxed spellings
+remain named preview compatibility, not an RFC UTCDate claim.
 
-Propose an intentional precision correction: require normalized UTC year0..9999,
-no leap-second representation, and a fractional value exactly representable in
-PostgreSQL microseconds. Reject a leap/submicrosecond/expanded-year value with
-that item's invalidProperties[receivedAt], instead of silently losing information.
-This deliberately narrows those formerly accepted values and needs joint
-agreement before freeze. Factor the existing copy lossless-value checks where
-useful while retaining copy's own stricter lexical rules and all other dates.
-No SQL timestamp/schema, global date decoder or old-row repair is selected.
+Apply an intentional precision correction: require normalized UTC year0..9999,
+no leap-second representation, and an ORIGINAL fractional value exactly
+representable in PostgreSQL microseconds. When a fraction is present in a string
+accepted by that decoder, every decimal digit beyond the sixth must be zero.
+Check the retained input string, not just timestamp_subsec_nanos: chrono drops
+digits beyond its retained precision. Reject .1234560001 and .0000000001, even
+when parsed nanos appear microsecond-exact. Accept arbitrarily long trailing
+zeros within existing request bounds, e.g. .123456000000 and .000000000000.
+
+Reject expanded YEAR SPELLING independently of normalized UTC year: a signed
+year or more than four year digits is not accepted, even if +002000 or +000000
+would normalize into range. Do not accidentally reject other existing decoder
+extensions: leading/trailing whitespace and an accepted unsigned unpadded year
+are not expanded spelling. Then check the normalized UTC year, rejecting an
+otherwise in-range spelling whose offset crosses below0 or above9999.
+
+Leap/submicrosecond/expanded-year values yield that item's
+invalidProperties[receivedAt]. This deliberately narrows formerly accepted
+lossy/extended values. Keep this import-specific original-string guard separate;
+do not tighten copy's existing lexical/value behavior or any other Date path.
+No SQL timestamp/schema, global decoder or old-row repair is selected.
+
+Real Chrono0.4.46/SQLx0.9.1 binary PostgreSQL roundtrips prove year0000 through
+9999, both offset boundaries and negative-epoch microseconds. Astronomical
+year0000 persists through SQLx as PostgreSQL's BC representation and decodes
+back exactly; this is not a claim that a PostgreSQL text literal with year0000
+is accepted. UTC normalization crossing to -1 or10000 rejects before writing.
+See the standalone evidence for vectors, retained failures and source hashes.
 
 For omission, select the first/topmost parseable Received header in physical
 header order, using the existing bounded ROOT block and canonical header Date
-parser. Remove comments/unfold through the existing helper, take the terminal
-semicolon's date portion, and reuse that Date codec; do not create another date
+parser. Unfold and remove nested/escaped comments through the existing helpers
+BEFORE choosing the terminal semicolon, then reuse the Date codec on its date
+portion; a trailing comment's semicolon must not become the delimiter. Do not create another date
 decoder. Scan in header order, not maximum timestamp order, so a later-listed
 forged future date cannot outrank the most recent valid trace. Unparseable or
 storage-unrepresentable entries are skipped. If none qualifies, use one server
@@ -245,6 +273,15 @@ clock_timestamp() captured at the final transaction for that call's fallback
 items. No Date-header or MIME-body substitute. This is an explicit default repair
 from the current always-import-time behavior; header bytes are never rewritten.
 Trace dates are untrusted metadata and convey no identity, routing or access.
+
+The standalone adapter reuses the exact existing unfold,without_comments,date
+functions. Accepted vectors include a folded date after a prefix comment with
+a semicolon, a nested trailing comment containing a semicolon, and quoted
+prefix semicolons plus nested comments. Each yields
+2024-01-02T01:04:05Z from Tue,02Jan2024 03:04:05 +0200. Unclosed comments,
+missing delimiters and leap/unrepresentable dates are skipped. A later listed
+2025 trace must not outrank the first valid2024 trace. These checks exercise the
+proposed wiring of existing helpers, not an implemented import default yet.
 
 Offset input acceptance and skipping unrepresentable trace dates remain explicit
 preview exceptions, not a full standard UTCDate claim. Existing accepted imports,
@@ -255,10 +292,13 @@ stored timestamps, canonical bytes, thread keys and replay results are untouched
 Keep importMessages' existing signature and raw method transport/capability path.
 The SDK owner may move the inline implementation to an owning imports.ts helper,
 removing the duplicate code from mail.ts and composing it in the existing factory.
-Reuse current canonical account/folder validators, keyword rules, bounded opaque
-states and finite method errors. Keep the existing narrower creation-key subset
-explicit; no silent normalization. Align the proposed explicit date precision
-subset only after agreement, preserving offsets and wire strings sent by callers.
+Reuse current canonical account/folder validators and keyword rules. Typed
+creation keys and opaque input/output blob IDs are protocol Ids1..255; this
+expands the prior128 length subset while rejecting keys the raw method already
+rejects. Keep states opaque and bounded to2048 UTF-8 bytes, with nullable
+oldState. Preserve offsets and original request strings; no silent date or Id
+normalization and no global Date-schema change. Other existing SDK lexical
+restrictions remain its explicit typed subset rather than new raw-engine rules.
 
 Bind the account and complete disjoint creation-key partition; reject unknown,
 missing or duplicated outcome keys, duplicate created logical IDs, malformed
@@ -267,13 +307,19 @@ Keep blob IDs opaque bounded protocol IDs: do not derive/rebuild them from Email
 IDs or require distinct blobs for independent logical copies. Independent
 successes may share a thread. Preserve null maps
 and optional safe properties metadata rather than inventing full Email fields.
+Item errors admit invalidProperties,invalidEmail,tooLarge plus legacy native
+forbidden/notFound for older responses. Optional properties is a unique array
+of only blobId,mailboxIds,keywords,receivedAt; do not export descriptions or raw
+server bodies. A valid partial result is returned without throwing away its
+created IDs. Unknown unsafe/malformed response shapes remain invalidResponse.
 When oldState is non-null, success must advance it; no-success must retain it.
 Do not parse a guard into counters or assume its raw spelling equals emitted
 canonical oldState while the existing write decoder still accepts aliases.
 No retry, request splitting, resync, upload retry or new SDK operator API.
 
-Before implementation freeze, jointly settle the explicit date precision choice
-and these limits. Then record exact agreed revision and scope in issue5.
+The scope, limits and date choices above are settled by joint agreement and the
+standalone probes. Record this exact frozen revision and scope in issue5 BEFORE
+runtime/schema edits.
 Author/independent checks must cover mixed wrong-type/missing/unknown/expired/
 foreign items, creation alias collision without neighbor loss, count/default/null
 and deterministic error precedence, empty/all-failed state stability, EAI/exact
