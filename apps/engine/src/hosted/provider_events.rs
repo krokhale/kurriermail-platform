@@ -1,8 +1,8 @@
 //! Authenticated queue ingestion, durable receipts and monotonic provider facts.
 use super::{
     compose::{NewEmail, email},
-    content::parsed_metadata,
     error::{ApiError, ApiResult},
+    header_cache::Write as CacheWrite,
     store::Kernel,
 };
 use serde_json::{Value, json};
@@ -352,7 +352,7 @@ impl Kernel {
                     let parse_lease = lease.clone();
                     let parsed = tokio::task::spawn_blocking(move || {
                         let _lease = parse_lease;
-                        parsed_metadata(&for_parse)
+                        CacheWrite::raw(&for_parse)
                     })
                     .await
                     .map_err(|_| ApiError::unavailable())?;
@@ -422,7 +422,10 @@ impl Kernel {
                             self.bind_observed_ses_thread_keys(
                                 &mut tx,
                                 account,
-                                metadata.as_ref().ok_or_else(ApiError::unavailable)?,
+                                metadata
+                                    .as_ref()
+                                    .and_then(|m| m.legacy.as_ref())
+                                    .ok_or_else(ApiError::unavailable)?,
                             )
                             .await?;
                             self.insert_email(
@@ -637,18 +640,19 @@ impl Kernel {
                         .and_then(|v| v.strip_suffix('>'))
                         .unwrap_or(raw);
                     if super::threads::valid_message_id(wire) {
-                        let subject: Option<Value> = sqlx::query_scalar(
-                            "SELECT parsed FROM engine_emails WHERE id=$1 AND account_id=$2",
+                        let namespace: Option<String> = sqlx::query_scalar(
+                            "SELECT COALESCE(header_operational_facts,engine_header_operational_facts_v1(parsed))->>'subjectHash' FROM engine_emails WHERE id=$1 AND account_id=$2",
                         )
                         .bind(row.get::<Uuid, _>("email_id"))
                         .bind(row.get::<Uuid, _>("account_id"))
                         .fetch_optional(&mut *tx)
                         .await?;
-                        if let Some(parsed) = subject {
-                            self.bind_observed_ses_thread_keys(
+                        if let Some(namespace) = namespace {
+                            self.bind_observed_ses_tokens(
                                 &mut tx,
                                 row.get("account_id"),
-                                &json!({"subject":parsed["subject"],"messageId":[wire]}),
+                                &json!({"messageId":[wire]}),
+                                &namespace,
                             )
                             .await?;
                         }

@@ -113,7 +113,28 @@ async fn cache_policy_upgrade_scopes_locks_retries_and_new_writes()
         .await?;
     assert_eq!(version, 7);
     sqlx::migrate!().run(&pool).await?;
-    assert_eq!(rows(&pool).await?, before);
+    let upgraded = rows(&pool).await?;
+    let projected = upgraded
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            assert_eq!(row["header_cache_format"], 0);
+            let mut row = row.clone();
+            for key in [
+                "header_cache_format",
+                "header_operational_facts",
+                "sent_at_sort_seconds",
+                "sent_at_sort_nanos",
+                "reply_parent_context",
+                "header_cache_fingerprint",
+            ] {
+                row.as_object_mut().unwrap().remove(key);
+            }
+            row
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(json!(projected), before);
     assert_eq!(
         body_cache::preview(&pool, &scopes[0]).await?["writeFenceActive"],
         true
@@ -278,18 +299,24 @@ async fn cache_policy_upgrade_scopes_locks_retries_and_new_writes()
     sqlx::query("ALTER TABLE engine_emails ENABLE TRIGGER engine_emails_omit_body_cache_v1")
         .execute(&pool)
         .await?;
-    // Compatible legacy inserts are fenced, but NULL/nonobject errors are not repaired.
+    // Unstamped old writers are rejected; explicit honest legacy-copy stamps
+    // retain storage-only omission. NULL/nonobject errors are not repaired.
     let insert = "INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,parsed) VALUES($1,$2,$3,$4,now(),$5,$6)";
     let direct = Uuid::new_v4();
-    sqlx::query(sqlx::AssertSqlSafe(insert))
-        .bind(direct)
-        .bind(scopes[0].account_id)
-        .bind(&hash)
-        .bind(raw.len() as i64)
-        .bind(Uuid::new_v4())
-        .bind(&legacy)
-        .execute(&pool)
-        .await?;
+    assert!(
+        sqlx::query(sqlx::AssertSqlSafe(insert))
+            .bind(direct)
+            .bind(scopes[0].account_id)
+            .bind(&hash)
+            .bind(raw.len() as i64)
+            .bind(Uuid::new_v4())
+            .bind(&legacy)
+            .execute(&pool)
+            .await
+            .is_err()
+    );
+    sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,parsed,header_cache_format,header_operational_facts,header_cache_fingerprint) VALUES($1,$2,$3,$4,now(),$5,$6,1,engine_header_operational_facts_v1($6),engine_header_cache_fingerprint_v2($1,$2,$3,$4,$5,1::smallint,$6,engine_header_operational_facts_v1($6),NULL,NULL,NULL))")
+        .bind(direct).bind(scopes[0].account_id).bind(&hash).bind(raw.len() as i64).bind(Uuid::new_v4()).bind(&legacy).execute(&pool).await?;
     assert_eq!(
         body_cache::preview(&pool, &scopes[0]).await?["eligibleRows"],
         0
@@ -310,7 +337,8 @@ async fn cache_policy_upgrade_scopes_locks_retries_and_new_writes()
             Some("23502" | "23514")
         ));
     }
-    // Locks/deletion/source replacement cannot be skipped to a false completion.
+    // Locks/deletion cannot yield false completion; the new owning policy
+    // independently refuses a source-retarget writer while it waits.
     let stable_args = json!({"accountId":scopes[1].account_id,"ids":[ids[1][2],ids[1][3]]});
     let stable = kernel
         .mail_get(&actor, "Email", stable_args.clone())
@@ -349,7 +377,7 @@ async fn cache_policy_upgrade_scopes_locks_retries_and_new_writes()
     assert_eq!(partial["outcome"], "more");
     held.rollback().await?;
     delete.await??;
-    replace.await??;
+    assert!(replace.await?.is_err());
     assert_eq!(
         body_cache::apply(&pool, &scopes[1], 100).await?["outcome"],
         "complete"
@@ -368,8 +396,8 @@ async fn cache_policy_upgrade_scopes_locks_retries_and_new_writes()
     .bind(changed)
     .fetch_one(&pool)
     .await?;
-    assert_eq!(source.get::<String, _>("blob_hash"), hash2);
-    assert_eq!(source.get::<String, _>("subject"), "new source");
+    assert_eq!(source.get::<String, _>("blob_hash"), hash);
+    assert_eq!(source.get::<String, _>("subject"), "legacy first");
     // A simultaneous flag writer holds one eligible row; no stale JSON or flags are restored.
     sqlx::raw_sql("ALTER TABLE engine_emails DISABLE TRIGGER engine_emails_omit_body_cache_v1")
         .execute(&pool)

@@ -107,7 +107,7 @@ async fn synthetic_transfer_toast_and_remaining_count_measurements() {
     let old = measure(&pool, "cache_legacy_bench").await;
     let new = measure(&pool, "cache_compact_bench").await;
     // An intentionally legacy population exists ONLY in this disposable database.
-    sqlx::raw_sql("ALTER TABLE engine_emails DISABLE TRIGGER engine_emails_omit_body_cache_v1; INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,parsed) SELECT id,account_id,blob_hash,size,received_at,thread_id,parsed FROM cache_legacy_bench; ALTER TABLE engine_emails ENABLE TRIGGER engine_emails_omit_body_cache_v1; ANALYZE engine_emails;").execute(&pool).await.unwrap();
+    sqlx::raw_sql("ALTER TABLE engine_emails DISABLE TRIGGER engine_emails_omit_body_cache_v1; ALTER TABLE engine_emails DISABLE TRIGGER engine_emails_header_cache_v2; INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,parsed) SELECT id,account_id,blob_hash,size,received_at,thread_id,parsed FROM cache_legacy_bench; ALTER TABLE engine_emails ENABLE TRIGGER engine_emails_header_cache_v2; ALTER TABLE engine_emails ENABLE TRIGGER engine_emails_omit_body_cache_v1; ANALYZE engine_emails;").execute(&pool).await.unwrap();
     let count_before=plan(&pool,"EXPLAIN(ANALYZE,BUFFERS,WAL,FORMAT JSON) SELECT count(*) FROM engine_emails WHERE account_id=$1 AND parsed ?| ARRAY['bodyValues','textBody','htmlBody','attachments']",account).await;
     // Profile one committed batch with the same locked CTE; all work is disposable.
     let mut explain = pool.begin().await.unwrap();

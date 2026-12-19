@@ -26,7 +26,7 @@ fn project(
     let fields = args.properties.clone().unwrap_or_else(|| {
         EMAIL_PROPERTIES
             .iter()
-            .filter(|s| !matches!(**s, "bodyStructure" | "headers"))
+            .filter(|s| !matches!(**s, "bodyStructure" | "headers" | "kurrierReplyContext"))
             .map(|s| (*s).to_string())
             .collect()
     });
@@ -153,6 +153,22 @@ impl Kernel {
                 .ok()
                 .is_some_and(|id| live.get(&id) == references.get(&id))
         });
+        if args
+            .properties
+            .as_ref()
+            .is_some_and(|p| p.iter().any(|s| s == "kurrierReplyContext"))
+        {
+            let contexts = self
+                .draft_context_projections(&mut tx, account, &parsed_ids)
+                .await?;
+            for (id, value) in &mut objects {
+                value["kurrierReplyContext"] = Uuid::parse_str(id)
+                    .ok()
+                    .and_then(|id| contexts.get(&id))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+            }
+        }
         let mut emitted = BTreeSet::new();
         let mut list = Vec::new();
         let mut not_found = Vec::new();

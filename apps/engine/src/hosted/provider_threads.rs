@@ -24,6 +24,22 @@ impl Kernel {
         account: Uuid,
         parsed: &Value,
     ) -> ApiResult<()> {
+        let namespace: String = sqlx::query_scalar(
+            "SELECT encode(sha256(convert_to(engine_thread_subject($1),'UTF8')),'hex')",
+        )
+        .bind(parsed["subject"].as_str().unwrap_or_default())
+        .fetch_one(&mut **tx)
+        .await?;
+        self.bind_observed_ses_tokens(tx, account, parsed, &namespace)
+            .await
+    }
+    pub(super) async fn bind_observed_ses_tokens(
+        &self,
+        tx: &mut Tx<'_>,
+        account: Uuid,
+        parsed: &Value,
+        namespace: &str,
+    ) -> ApiResult<()> {
         let Some(p) = &self.provider else {
             return Ok(());
         };
@@ -48,9 +64,8 @@ impl Kernel {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect::<Vec<_>>();
-        let subject = parsed["subject"].as_str().unwrap_or_default();
-        let rows=sqlx::query("SELECT a.provider_message_id,s.thread_id FROM engine_provider_attempts a JOIN engine_submissions s ON s.id=a.submission_id AND s.tenant_id=a.tenant_id WHERE a.instance_id=$1 AND a.status='accepted' AND a.provider_message_id=ANY($2) AND s.account_id=$3 AND s.tenant_id=$4 AND EXISTS(SELECT 1 FROM engine_emails e WHERE e.account_id=s.account_id AND e.thread_id=s.thread_id AND engine_thread_subject(COALESCE(e.parsed->>'subject',''))=engine_thread_subject($5))")
-            .bind(p.id).bind(ids).bind(account).bind(p.adapter.config.tenant_id).bind(subject).fetch_all(&mut **tx).await?;
+        let rows=sqlx::query("SELECT a.provider_message_id,s.thread_id FROM engine_provider_attempts a JOIN engine_submissions s ON s.id=a.submission_id AND s.tenant_id=a.tenant_id WHERE a.instance_id=$1 AND a.status='accepted' AND a.provider_message_id=ANY($2) AND s.account_id=$3 AND s.tenant_id=$4 AND EXISTS(SELECT 1 FROM engine_emails e WHERE e.account_id=s.account_id AND e.thread_id=s.thread_id AND COALESCE(e.header_operational_facts,engine_header_operational_facts_v1(e.parsed))->>'subjectHash'=$5)")
+            .bind(p.id).bind(ids).bind(account).bind(p.adapter.config.tenant_id).bind(namespace).fetch_all(&mut **tx).await?;
         let mut candidates: BTreeMap<String, Vec<Uuid>> = BTreeMap::new();
         for row in rows {
             candidates
@@ -58,12 +73,6 @@ impl Kernel {
                 .or_default()
                 .push(row.get("thread_id"));
         }
-        let namespace: String = sqlx::query_scalar(
-            "SELECT encode(sha256(convert_to(engine_thread_subject($1),'UTF8')),'hex')",
-        )
-        .bind(subject)
-        .fetch_one(&mut **tx)
-        .await?;
         for token in tokens {
             let Some(threads) = observed_token(token).and_then(|id| candidates.get(id)) else {
                 continue;
@@ -72,7 +81,7 @@ impl Kernel {
                 continue;
             }
             sqlx::query("INSERT INTO engine_thread_keys(account_id,subject_hash,message_hash,thread_id) VALUES($1,$2,$3,$4) ON CONFLICT(account_id,subject_hash,message_hash) DO NOTHING")
-                .bind(account).bind(&namespace).bind(format!("{:x}",Sha256::digest(token.as_bytes()))).bind(threads[0]).execute(&mut **tx).await?;
+                .bind(account).bind(namespace).bind(format!("{:x}",Sha256::digest(token.as_bytes()))).bind(threads[0]).execute(&mut **tx).await?;
         }
         Ok(())
     }

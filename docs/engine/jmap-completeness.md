@@ -117,6 +117,24 @@ by Get, Parse and MIME bodyProperties. Header-only Get can recover headers witho
 decoding a malformed body; Parse and full MIME reads retain strict validation.
 Author checks, independent engine review and actual SDK/S3 qualification pass.
 The existing provider jobs/hashes/thread survive a no-send final readback.
-Existing cached convenience fields are deliberately unchanged. Their
-versioned reconstruction, query/state reconciliation and historical-thread/provider
-semantics must be agreed and verified before standard Mail advertisement.
+That explicit-selector checkpoint left cached convenience fields unchanged. The
+subsequent cache milestone below records their separately versioned repair.
+
+## Canonical convenience-cache preview
+
+The [agreed cache contract](canonical-header-cache-contract-draft.md) versions the
+eleven convenience fields separately from frozen grouping/draft facts. New raw
+mail uses canonical2; unreconstructed legacy0/1 reads remain honest, and only the
+explicit bounded operator repairs selected rows. The additive migration performs
+no startup rewrite. Canonical UTC Date tuples reconcile query order, with Email
+updates only for observable fields or effective sort changes. Optional local
+parent reply context preserves current-authorized canonical-parent preference;
+existing thread IDs/keys, raw bytes and accepted replay results remain immutable.
+
+[Author and independent checks plus phased SDK/S3 evidence](evidence-canonical-header-cache-2026-12-19.json)
+pass for the selected development scopes, including seven prior provider proofs
+with zero sends. This is not general account reconciliation. Remote canonical/v1
+subject namespace differences remain possible for both historical and future raw
+inputs. Ordinary Get/default/argument/error completion is the next proposed bounded
+read slice; full-body/search/MIME creation, external-client authentication and all
+remaining standard capability gates stay open.
