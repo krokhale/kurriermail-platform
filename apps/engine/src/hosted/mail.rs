@@ -5,7 +5,7 @@ use super::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sqlx::{Postgres, Row, Transaction};
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
@@ -42,32 +42,6 @@ impl GetArgs {
             })
         })
     }
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ImportArgs {
-    account_id: Uuid,
-    emails: BTreeMap<String, ImportEmail>,
-    if_in_state: Option<String>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ImportEmail {
-    blob_id: String,
-    mailbox_ids: BTreeMap<Uuid, bool>,
-    #[serde(default)]
-    keywords: BTreeMap<String, bool>,
-    received_at: Option<chrono::DateTime<chrono::Utc>>,
-}
-struct PreparedImport {
-    item: ImportEmail,
-    upload: Uuid,
-    hash: String,
-    size: i64,
-    metadata: super::header_cache::Write,
-}
-fn import_error(error: &ApiError) -> Value {
-    json!({"type":match error.code {"invalidEmail"=>"invalidEmail","forbidden"=>"forbidden","notFound"=>"notFound",_=>"invalidProperties"}})
 }
 pub fn state(account: Uuid, kind: &str, value: i64) -> String {
     URL_SAFE_NO_PAD.encode(format!("v1:{account}:{kind}:{value}"))
@@ -396,143 +370,5 @@ impl Kernel {
         Ok(
             json!({"accountId":args.account_id,"state":state(args.account_id,kind,at),"list":list,"notFound":not_found}),
         )
-    }
-    pub async fn mail_import(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
-        let args: ImportArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        if args.emails.len() > 100 {
-            return Err(ApiError::invalid());
-        }
-        let mut initial = self.pool.begin().await?;
-        self.lock_account(&mut initial, actor, args.account_id, true)
-            .await?;
-        initial.commit().await?;
-        let mut prepared = Vec::new();
-        let mut not_created = Map::new();
-        for (creation, item) in args.emails {
-            match self.prepare_import(actor, args.account_id, item).await {
-                Ok(item) => prepared.push((creation, item)),
-                Err(error) if error.status < 500 => {
-                    not_created.insert(creation, import_error(&error));
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        // Blob work is outside the write transaction. Recheck state/access once at
-        // the actual serialized mutation boundary, then commit the complete batch.
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, args.account_id, true)
-            .await?;
-        let before = current(&mut tx, args.account_id, "Email").await?;
-        if args
-            .if_in_state
-            .as_ref()
-            .is_some_and(|s| decode_state(s, args.account_id, "Email").ok() != Some(before))
-        {
-            return Err(ApiError {
-                status: 409,
-                code: "stateMismatch",
-            });
-        }
-        let mut created = Map::new();
-        for (creation, item) in prepared {
-            match self
-                .import_prepared(&mut tx, actor, args.account_id, item)
-                .await
-            {
-                Ok(value) => {
-                    created.insert(creation, value);
-                }
-                Err(error) if error.status < 500 => {
-                    not_created.insert(creation, import_error(&error));
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        let after = current(&mut tx, args.account_id, "Email").await?;
-        tx.commit().await?;
-        Ok(
-            json!({"accountId":args.account_id,"oldState":state(args.account_id,"Email",before),"newState":state(args.account_id,"Email",after),"created":created,"notCreated":not_created}),
-        )
-    }
-    async fn prepare_import(
-        &self,
-        actor: &Actor,
-        account: Uuid,
-        item: ImportEmail,
-    ) -> ApiResult<PreparedImport> {
-        keywords(&item.keywords)?;
-        if item.mailbox_ids.is_empty()
-            || item.mailbox_ids.len() > 100
-            || item.mailbox_ids.values().any(|v| !*v)
-        {
-            return Err(ApiError::invalid());
-        }
-        let upload = Uuid::parse_str(
-            item.blob_id
-                .strip_prefix("u_")
-                .ok_or_else(ApiError::not_found)?,
-        )
-        .map_err(|_| ApiError::not_found())?;
-        let (hash, size, metadata) = self.upload_metadata(actor, account, upload).await?;
-        Ok(PreparedImport {
-            item,
-            upload,
-            hash,
-            size,
-            metadata,
-        })
-    }
-    async fn import_prepared(
-        &self,
-        tx: &mut Transaction<'_, Postgres>,
-        actor: &Actor,
-        account: Uuid,
-        prepared: PreparedImport,
-    ) -> ApiResult<Value> {
-        let PreparedImport {
-            item,
-            upload,
-            hash,
-            size,
-            metadata,
-        } = prepared;
-        sqlx::query("SELECT id FROM engine_uploads WHERE id=$1 AND account_id=$2 AND principal_id=$3 AND expires_at>now() FOR SHARE").bind(upload).bind(account).bind(actor.principal).fetch_one(&mut **tx).await?;
-        let folders = item.mailbox_ids.keys().copied().collect::<Vec<_>>();
-        let count: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM engine_folders WHERE id=ANY($1) AND account_id=$2",
-        )
-        .bind(&folders)
-        .bind(account)
-        .fetch_one(&mut **tx)
-        .await?;
-        if count != folders.len() as i64 {
-            return Err(ApiError::not_found());
-        }
-        let id = Uuid::new_v4();
-        let thread = self
-            .insert_email(
-                tx,
-                account,
-                super::compose::NewEmail {
-                    id,
-                    thread: None,
-                    hash,
-                    size,
-                    parsed: metadata,
-                    keywords: json!(item.keywords),
-                    folders,
-                },
-            )
-            .await?;
-        let received = item.received_at.unwrap_or_else(chrono::Utc::now);
-        sqlx::query("UPDATE engine_emails SET received_at=$1 WHERE id=$2 AND account_id=$3")
-            .bind(received)
-            .bind(id)
-            .bind(account)
-            .execute(&mut **tx)
-            .await?;
-        self.record_mail_audit(tx, actor, "email.import", id)
-            .await?;
-        Ok(json!({"id":id,"blobId":raw_blob_id(id),"threadId":thread,"size":size}))
     }
 }

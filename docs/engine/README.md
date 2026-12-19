@@ -146,3 +146,18 @@ bounded checkpoint pagination and the unchanged writer/SSE codecs. Its
 independent checks, the preserving development restart, actual SDK/S3
 qualification and unchanged seven-provider-record proof with zero sends.
 No new history/schema, standard capability or production rollout is selected.
+
+The next [agreed Email/import contract](email-import-contract-proposal.md)
+audits existing request/item errors, private upload fencing, bounded preparation,
+date defaults and SDK outcome binding. Standalone [date-design evidence](evidence-import-date-design-2026-12-19.json)
+settles SQLx range and original-string precision; it is not method qualification.
+The exact issue record must precede runtime changes. The contract commit itself
+changes no service, schema, runtime source or existing data.
+
+The [Email/import preview](mail-import-preview.md) implements that bounded
+request/item boundary, source fencing, timestamp policy and same-journal commit
+semantics. Independent engine review, the preserving development restart, actual
+SDK/S3 qualification and the separate seven-provider-record zero-send proof pass.
+[Final evidence](evidence-mail-import-2026-12-19.json) separates author/reviewer
+checks and immutable source/receipt hashes. No new storage or schema was added;
+production rollout and full standard Mail remain separate.

@@ -127,8 +127,27 @@ pub(super) fn charge(work: &mut WorkBudget, bytes: usize) -> ApiResult<()> {
 }
 /// Charge the exact formatted entry, including keys, escapes and nested arrays.
 pub(super) fn charge_entry(work: &mut WorkBudget, key: &str, value: &Value) -> ApiResult<()> {
-    let bytes = serde_json::to_vec(&(key, value)).map_err(|_| ApiError::unavailable())?;
-    charge(work, bytes.len())
+    charge_serialized(&(key, value), work)
+}
+/// Count serialized variable data without first allocating a JSON buffer.
+pub(super) fn charge_serialized(
+    value: &impl serde::Serialize,
+    work: &mut WorkBudget,
+) -> ApiResult<()> {
+    struct Meter<'a>(&'a mut WorkBudget);
+    impl std::io::Write for Meter<'_> {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.charge(bytes.len()).map_err(std::io::Error::other)?;
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    serde_json::to_writer(Meter(work), value).map_err(|_| ApiError {
+        status: 413,
+        code: "tooLarge",
+    })
 }
 pub(super) fn charge_embedded(value: &Value, work: &mut WorkBudget) -> ApiResult<()> {
     if let Some(object) = value.as_object() {
@@ -200,6 +219,43 @@ impl Block {
             fields: object,
             date: tuple,
         })
+    }
+    pub(super) fn received_date(
+        &self,
+        work: &mut WorkBudget,
+    ) -> ApiResult<Option<chrono::DateTime<chrono::Utc>>> {
+        for field in self
+            .fields
+            .iter()
+            .filter(|f| f.name.eq_ignore_ascii_case("Received"))
+        {
+            // Existing unfolding/comment helpers allocate bounded temporary
+            // strings. Reserve their conservative copy work BEFORE doing so.
+            charge(
+                work,
+                field
+                    .value
+                    .len()
+                    .checked_mul(8)
+                    .ok_or_else(ApiError::unavailable)?,
+            )?;
+            let Some(clean) = without_comments(&unfold(&field.value), false) else {
+                continue;
+            };
+            let Some((_, suffix)) = clean.rsplit_once(';') else {
+                continue;
+            };
+            let Some(date) = date(suffix).map(|d| d.with_timezone(&chrono::Utc)) else {
+                continue;
+            };
+            if (0..=9999).contains(&date.year())
+                && date.timestamp_subsec_nanos() < 1_000_000_000
+                && date.timestamp_subsec_nanos() % 1000 == 0
+            {
+                return Ok(Some(date));
+            }
+        }
+        Ok(None)
     }
     pub fn parse(raw: &[u8], work: &mut WorkBudget) -> ApiResult<Self> {
         // Reuse the existing root bounds/parser; recover values from consumed

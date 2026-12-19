@@ -1,5 +1,14 @@
 # Hosted engine rollout status
 
+The [Email/import boundary preview](mail-import-preview.md) implements the frozen
+request/item/source/date/commit contract with no migration or storage retarget.
+Independent source review, a preserving development restart from 1560 to 89f77c0
+and the actual no-send SDK/S3 journey pass. Every preexisting row/column and nine
+migration records remained equal, four runtime configurations plus tenant binding
+are unchanged, and all seven prior provider records/hashes/threads/statuses pass
+separate readback. [Evidence](evidence-mail-import-2026-12-19.json) records checks
+and limits. No production deployment or existing-tenant maintenance occurred.
+
 The [changes boundary preview](mail-changes-preview.md) implements the frozen
 Mailbox/Email/Thread argument, cursor and atomic-page contract over the existing
 journal. Author/independent checks, the preserving development restart and actual

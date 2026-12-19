@@ -62,7 +62,8 @@ pub(super) fn arguments(
 ) -> Result<(), ()> {
     // Mailbox/set resolves inside its serialized dependency loop, including this
     // call's own creates. Resolving it early would shadow reused local names.
-    if method == "Mailbox/set" {
+    // Import owns mailbox-key failures per item, rather than failing neighbors.
+    if matches!(method, "Mailbox/set" | "Email/import") {
         return Ok(());
     }
     if matches!(

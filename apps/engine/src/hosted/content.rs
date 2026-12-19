@@ -19,8 +19,40 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
         status: 400,
         code: "invalidEmail",
     })?;
-    let mut metadata = parsed_headers(&mail);
-    let mut pending = vec![(&mail, "1".to_string())];
+    metadata(&mail, None)
+}
+pub(super) fn import_metadata(raw: &[u8], work: &mut crate::mime::WorkBudget) -> ApiResult<Value> {
+    let mail = crate::mime::parse_import_budgeted(raw, work).map_err(|e| {
+        if e.is::<crate::mime::WorkLimit>() {
+            ApiError {
+                status: 413,
+                code: "tooLarge",
+            }
+        } else {
+            ApiError {
+                status: 400,
+                code: "invalidEmail",
+            }
+        }
+    })?;
+    metadata(&mail, Some(work))
+}
+fn metadata_charge(work: &mut Option<&mut crate::mime::WorkBudget>, bytes: usize) -> ApiResult<()> {
+    if let Some(work) = work.as_deref_mut() {
+        work.charge(bytes).map_err(super::mime_parts::parse_error)?;
+    }
+    Ok(())
+}
+fn metadata(
+    mail: &mailparse::ParsedMail<'_>,
+    mut work: Option<&mut crate::mime::WorkBudget>,
+) -> ApiResult<Value> {
+    if let Some(work) = work.as_deref_mut() {
+        work.ensure(crate::mime::split(mail.raw_bytes).0.len() * 64 + 1024)
+            .map_err(super::mime_parts::parse_error)?;
+    }
+    let mut metadata = parsed_headers(mail);
+    let mut pending = vec![(mail, "1".to_string())];
     let mut text = Vec::new();
     let mut html = Vec::new();
     let mut values = Map::new();
@@ -29,9 +61,14 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
     while let Some((part, id)) = pending.pop() {
         if !part.subparts.is_empty() {
             for (i, child) in part.subparts.iter().enumerate().rev() {
+                metadata_charge(&mut work, id.len() + 5)?;
                 pending.push((child, format!("{id}.{}", i + 1)));
             }
             continue;
+        }
+        if let Some(work) = work.as_deref_mut() {
+            work.ensure(crate::mime::split(part.raw_bytes).0.len() * 64 + 1024)
+                .map_err(super::mime_parts::parse_error)?;
         }
         let disposition = part.get_content_disposition();
         let content_type = part.ctype.mimetype.to_ascii_lowercase();
@@ -40,10 +77,49 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
             .get("filename")
             .or_else(|| part.ctype.params.get("name"))
             .cloned();
+        use mailparse::body::Body;
+        let encoded_body = if work.is_some() {
+            let (raw, decode, text) = match part.get_body_encoded() {
+                Body::Base64(v) => (v.get_raw(), 2, 5),
+                // Robust QP keeps a filtered copy and normalizes LF to CRLF:
+                // decoded bytes can be twice the encoded input, not merely n.
+                Body::QuotedPrintable(v) => (v.get_raw(), 3, 9),
+                Body::SevenBit(v) | Body::EightBit(v) => (v.get_raw(), 1, 0),
+                Body::Binary(v) => (v.get_raw(), 1, 0),
+            };
+            // Keep the library's existing robust body semantics. Meter decoder
+            // buffers BEFORE allocation, only on the selected import path.
+            metadata_charge(&mut work, raw.len() * decode)?;
+            Some((raw, text))
+        } else {
+            None
+        };
         let body_part = json!({"partId":id,"type":content_type,"name":name,"charset":part.ctype.charset,"size":part.get_body_raw().map(|b|b.len()).unwrap_or(0)});
+        if let Some(work) = work.as_deref_mut() {
+            super::header_projection::charge_serialized(&body_part, work)?;
+        }
         if disposition.disposition != mailparse::DispositionType::Attachment
             && matches!(content_type.as_str(), "text/plain" | "text/html")
         {
+            if let Some((raw, encoded_text_bound)) = encoded_body {
+                let charset = charset::Charset::for_label(part.ctype.charset.as_bytes());
+                let plain_bound = encoded_text_bound == 0
+                    && (charset.map_or(raw.is_ascii(), |c| {
+                        c.is_ascii_compatible() && raw.is_ascii()
+                            || c.name() == "UTF-8" && std::str::from_utf8(raw).is_ok()
+                    }));
+                metadata_charge(
+                    &mut work,
+                    raw.len()
+                        * if plain_bound {
+                            1
+                        } else if encoded_text_bound != 0 {
+                            encoded_text_bound
+                        } else {
+                            3
+                        },
+                )?;
+            }
             let decoded = part.get_body();
             let encoding_problem = decoded.is_err();
             let mut value = decoded.unwrap_or_default();
@@ -54,6 +130,7 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
             let truncated = cutoff < value.len();
             value.truncate(cutoff);
             remaining -= cutoff;
+            metadata_charge(&mut work, id.len() + value.len())?;
             values.insert(
                 id.clone(),
                 json!({"value":value,"isEncodingProblem":encoding_problem,"isTruncated":truncated}),
@@ -67,6 +144,7 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
             attachments.push(body_part);
         }
     }
+    metadata_charge(&mut work, 1024)?;
     let preview = values
         .values()
         .filter_map(|v| v["value"].as_str())
@@ -81,6 +159,9 @@ pub(super) fn parsed_metadata(raw: &[u8]) -> ApiResult<Value> {
     metadata.insert("hasAttachment".into(), json!(!attachments.is_empty()));
     metadata.insert("attachments".into(), json!(attachments));
     metadata.insert("bodyValues".into(), Value::Object(values));
+    if let Some(work) = work {
+        super::header_projection::charge_serialized(&metadata, work)?;
+    }
     Ok(Value::Object(metadata))
 }
 pub(super) fn parsed_headers(mail: &mailparse::ParsedMail<'_>) -> Map<String, Value> {
@@ -279,38 +360,5 @@ impl Kernel {
                 .fetch_one(&mut **tx)
                 .await?;
         Ok((hash, "message/rfc822".into(), path))
-    }
-    pub(super) async fn upload_metadata(
-        &self,
-        actor: &Actor,
-        account: Uuid,
-        upload: Uuid,
-    ) -> ApiResult<(String, i64, super::header_cache::Write)> {
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, account, true).await?;
-        let row=sqlx::query("SELECT blob_hash,size FROM engine_uploads WHERE id=$1 AND account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND expires_at>now()").bind(upload).bind(account).bind(actor.tenant).bind(actor.principal).fetch_one(&mut *tx).await?;
-        let hash: String = row.get("blob_hash");
-        let size: i64 = row.get("size");
-        tx.commit().await?;
-        let permit = self
-            .object_slots
-            .clone()
-            .acquire_owned()
-            .await
-            .map_err(|_| ApiError::unavailable())?;
-        let permit = std::sync::Arc::new(permit);
-        let bytes = self
-            .blobs
-            .load(&hash, permit.clone())
-            .await
-            .map_err(|_| ApiError::unavailable())?
-            .ok_or_else(ApiError::unavailable)?;
-        let metadata = tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            super::header_cache::Write::raw(&bytes)
-        })
-        .await
-        .map_err(|_| ApiError::unavailable())??;
-        Ok((hash, size, metadata))
     }
 }

@@ -23,6 +23,10 @@ impl WorkBudget {
     pub(crate) fn new() -> Self {
         Self(MAX_SHAPE_WORK)
     }
+    pub(crate) fn ensure(&self, bytes: usize) -> Result<()> {
+        ensure!(bytes <= self.0, WorkLimit);
+        Ok(())
+    }
     pub(crate) fn charge(&mut self, bytes: usize) -> Result<()> {
         self.0 = self.0.checked_sub(bytes).ok_or(WorkLimit)?;
         Ok(())
@@ -59,10 +63,15 @@ fn before_boundary(raw: &[u8], start: usize, end: usize) -> usize {
 }
 /// Iterative preflight must precede mailparse's recursive allocation. Delimiter
 /// traversal intentionally includes its 0.16.1 line-prefix matching semantics.
-fn shape_bounded(raw: &[u8], budget: &mut WorkBudget, follow_messages: bool) -> Result<()> {
+fn shape_bounded(
+    raw: &[u8],
+    budget: &mut WorkBudget,
+    follow_messages: bool,
+) -> Result<(usize, usize)> {
     let mut pending = vec![(raw, 0usize, false)];
     let mut parts = 0usize;
     let mut work = 0usize;
+    let mut header_bytes = 0usize;
     while let Some((part, depth, digest)) = pending.pop() {
         budget.charge(part.len())?;
         parts += 1;
@@ -74,6 +83,9 @@ fn shape_bounded(raw: &[u8], budget: &mut WorkBudget, follow_messages: bool) -> 
             "MIME complexity limit"
         );
         headers_bounded(part)?;
+        header_bytes = header_bytes
+            .checked_add(split(part).0.len())
+            .ok_or(WorkLimit)?;
         let (headers, body_start) = mailparse::parse_headers(part)?;
         let content_type = mailparse::parse_content_type(
             &headers.get_first_value("Content-Type").unwrap_or_else(|| {
@@ -121,7 +133,7 @@ fn shape_bounded(raw: &[u8], budget: &mut WorkBudget, follow_messages: bool) -> 
             }
         }
     }
-    Ok(())
+    Ok((header_bytes, parts))
 }
 pub fn parse(raw: &[u8]) -> Result<ParsedMail<'_>> {
     // Preserve published/native section preflight semantics.
@@ -135,6 +147,22 @@ pub(crate) fn parse_budgeted<'a>(raw: &'a [u8], budget: &mut WorkBudget) -> Resu
     // mailparse recursively allocates multipart children only. Attached messages
     // stay opaque until an explicit derived boundary, with one shared budget.
     shape_bounded(raw, budget, false)?;
+    Ok(mailparse::parse_mail(raw)?)
+}
+pub(crate) fn parse_import_budgeted<'a>(
+    raw: &'a [u8],
+    budget: &mut WorkBudget,
+) -> Result<ParsedMail<'a>> {
+    let (headers, parts) = shape_bounded(raw, budget, false)?;
+    // Conservative admission for variable header/parameter buffers before the
+    // established recursive parser allocates them. Actual metadata is metered
+    // by the owning import path; no budget reset and no native parser change.
+    budget.ensure(
+        headers
+            .checked_mul(64)
+            .and_then(|n| n.checked_add(parts * 256))
+            .ok_or(WorkLimit)?,
+    )?;
     Ok(mailparse::parse_mail(raw)?)
 }
 pub fn parse_headers_only(raw: &[u8]) -> Result<ParsedMail<'_>> {
