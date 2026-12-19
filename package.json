@@ -34,6 +34,7 @@
     "test:messages": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/messages.test.ts",
     "test:submission-reads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/submission-reads.test.ts",
     "test:mail-reads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-reads.test.ts",
+    "test:mail-changes": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-changes.test.ts",
     "test:mailbox-query": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mailbox-query.test.ts",
     "test:canonical-cache": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/canonical-cache.test.ts",
     "test:operations": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/operations.test.ts",

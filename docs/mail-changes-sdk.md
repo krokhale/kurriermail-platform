@@ -57,3 +57,10 @@ default limits, account/cursor/progress binding, lifecycle overlaps, bounded
 complete entries, native duplicates, Mailbox metadata, method/call-ID binding,
 finite errors and capability selection. Actual SDK/S3 qualification is pending
 the independently reviewed engine handoff; unit fixtures are not that claim.
+
+The committed `pnpm test:mail-changes` journey is prepared but not yet executed.
+After reviewed engine handoff it requires discovery limits before preparing any
+folders/messages, uses only a fresh synthetic tenant, checks atomic checkpoint
+pages and advancing cancellation, import/set/copy/Get/SSE cursor compatibility,
+read-only/revoked/restored access, and unchanged raw bytes/states around reads.
+Its `finally` disables only its new tenant. It performs no submission or maintenance.
