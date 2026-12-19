@@ -51,6 +51,11 @@ const accountSchema = z.object({
   drafts: z.uuid(),
   rows: z.array(rowSchema).min(1).max(40),
 });
+const accountObservation = z.object({
+  emailState: z.string(),
+  threads: z.json(),
+  mailboxes: z.json(),
+});
 const actorSchema = z.object({ tenantId: z.uuid(), authIssuer: z.url(), authSubject: z.string() });
 const storedDraft = z
   .object({
@@ -92,6 +97,8 @@ const receiptSchema = z.object({
   draftResult: z.json(),
   frozenCopy: storedCopy,
   copyResult: z.json(),
+  sourceBeforeUpgrade: accountObservation,
+  queryStateBeforeUpgrade: z.string(),
 });
 type Receipt = z.infer<typeof receiptSchema>;
 type Account = z.infer<typeof accountSchema>;
@@ -540,6 +547,7 @@ async function prepare(engine: EngineClient, origin: string, file: string) {
       { id: copiedRoot, label: "copied-root" },
       { id: copiedBroken, label: "copied-broken" },
     ]);
+    const source = { id: sourceId, inbox, drafts, rows: sourceRows };
     const receipt = receiptSchema.parse({
       version: 1,
       policy,
@@ -552,12 +560,20 @@ async function prepare(engine: EngineClient, origin: string, file: string) {
       peerPrincipal: peer.principal,
       identity,
       address,
-      source: { id: sourceId, inbox, drafts, rows: sourceRows },
+      source,
       target: { id: targetId, inbox: targetInbox, drafts: targetDrafts, rows: targetRows },
       frozenDraft,
       draftResult: json(draftResult),
       frozenCopy,
       copyResult: json(copyResult),
+      sourceBeforeUpgrade: await immutableAccount(engine, owner.actor, session, source),
+      queryStateBeforeUpgrade: (
+        await engine.mail.queryMessages(owner.actor, session, sourceId, {
+          filter: { inMailbox: inbox, subject: "Date-order cache" },
+          sort: [{ property: "sentAt", isAscending: true }],
+          limit: 100,
+        })
+      ).queryState,
     });
     await writePrivate(file, receipt);
     for (const [name, account] of [
@@ -590,8 +606,8 @@ const mixedSchema = z.object({
     source: z.number().int().positive(),
     target: z.number().int().positive(),
   }),
-  sourceBeforeApply: z.object({ emailState: z.string(), threads: z.json(), mailboxes: z.json() }),
-  targetBeforeApply: z.object({ emailState: z.string(), threads: z.json(), mailboxes: z.json() }),
+  sourceBeforeApply: accountObservation,
+  targetBeforeApply: accountObservation,
 });
 type Mixed = z.infer<typeof mixedSchema>;
 function rootRow(account: Account, name: string) {
@@ -621,6 +637,20 @@ async function mixed(engine: EngineClient, file: string, r: Receipt) {
     tenant: r.tenant,
     phase: "mixed",
   });
+  assert.deepEqual(
+    await immutableAccount(engine, r.actor, session, r.source),
+    r.sourceBeforeUpgrade,
+  );
+  const upgradedQuery = await engine.mail.queryMessages(r.actor, session, r.source.id, {
+    filter: { inMailbox: r.source.inbox, subject: "Date-order cache" },
+    sort: [{ property: "sentAt", isAscending: true }],
+    limit: 100,
+  });
+  assert.notEqual(
+    upgradedQuery.queryState,
+    r.queryStateBeforeUpgrade,
+    "Query policy changed without rewriting existing mail state",
+  );
   const original = rootRow(r.source, "root");
   const legacySummary = (
     await engine.mail.getMessageSummaries(r.actor, session, r.source.id, [original.id])
