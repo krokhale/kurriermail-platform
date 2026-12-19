@@ -7,7 +7,7 @@ their evidence into a production or cross-client parity claim.
 | Area | Current evidence | Remaining gate |
 | --- | --- | --- |
 | Accounts and grants | Real PG, SDK, independent source review; explicit shared-account and per-address access, atomic removal/rejoin | Production Auth/key lifecycle and operational configuration |
-| Mail API | Immutable IDs, shared state, durable changes/hints, reference threads/replies, bounded query grammar; MIME/part candidate passes engine checks | Complete standard JMAP, body search and MIME candidate independent SDK/S3/browser qualification |
+| Mail API | Immutable IDs, shared state, durable changes/hints, reference threads/replies, bounded query grammar; MIME/parts have engine, independent SDK/S3 and browser checks | Complete standard JMAP, body search, streaming/capacity and broader MIME semantics |
 | Contacts/Calendar | Canonical RFC bytes, independent collection grants, conditional edits, recurrence/DST/exceptions, SDK/browser checks | Native PG DAV adapter and broader selected editor capabilities |
 | Compose/internal delivery | Immutable drafts, attachments, current Send-as, queue/Sent atomicity, Bcc removal; reviewed SDK and browser journeys | Production operational qualification and remaining standard submission semantics |
 | Native IMAP/SMTP/DAV | Imported standalone behavior and client evidence remain attributed to SQLite | Port adapters to the PG kernel and rerun Apple/Thunderbird/Outlook cases with shared users and revocation |
@@ -53,11 +53,13 @@ rows remain stable; ambiguous late bridges do not merge already published groups
 The [RFC coverage matrix](jmap-completeness.md) lists outstanding standard JMAP
 work. This milestone adds no provider, Internet delivery or native protocol claim.
 
-## MIME candidate
+## MIME preview
 
 The [MIME contract](mime-parts-contract.md) now has engine implementation and
 [behavior evidence](evidence-mime-2026-12-19.json). Metadata summaries avoid object
 reads; selected MIME reads and decoded part downloads use current grants before
-and after bounded I/O/CPU. This checkpoint is pending independent engine review
-and actual SDK/S3/browser qualification. It changes no migrations, stored bytes,
+and after bounded I/O/CPU. Independent engine review and actual SDK/S3/browser qualification passed; the
+fixture upgrade preserved every preexisting metadata and migration row. Final
+readback preserved all seven prior SES job statuses and canonical hashes, with
+zero new sends. This checkpoint changes no migrations, stored bytes,
 existing Email/thread IDs or live provider job outcomes.
