@@ -46,6 +46,9 @@ remain explicit; this is not full standard Mail/submission or client qualificati
   Get deserializer silently accepts irrelevant flags. Validation occurs before
   data projection/I/O; current actor/session validation remains mandatory.
 
+The outer JMAP Request object's forward-compatible unknown-field policy is a
+different boundary. This slice does not tighten or complete that envelope policy.
+
 This defines raw engine behavior. Public typed SDK helpers may deliberately
 retain the narrower canonical-UUID input subset; they must state that choice and
 validate returned account/IDs/partitions. They must not normalize UUID aliases or
@@ -59,7 +62,7 @@ tokens are not valid literal Ids.
 | --- | --- | --- | --- |
 | Mailbox/get | ids, properties | Existing11 Mailbox properties | Read |
 | Thread/get | ids, properties | id,emailIds | Read |
-| Email/get | ids,properties and the six body arguments below | Existing RFC24-property preview projection | Read, with current source/access postchecks for raw work |
+| Email/get | ids,properties and the five body arguments below | Existing RFC24-property preview projection | Read, with current source/access postchecks for raw work |
 | Identity/get | ids,properties | Existing8 Identity properties | Existing Modify plus current explicit Send-as identities |
 | EmailSubmission/get | ids,properties | Existing11-property preview projection including kurrierDelivery | Read |
 
