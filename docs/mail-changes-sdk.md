@@ -64,3 +64,9 @@ folders/messages, uses only a fresh synthetic tenant, checks atomic checkpoint
 pages and advancing cancellation, import/set/copy/Get/SSE cursor compatibility,
 read-only/revoked/restored access, and unchanged raw bytes/states around reads.
 Its `finally` disables only its new tenant. It performs no submission or maintenance.
+
+The first actual attempt stopped on a test-only assumption that Archive was a
+default folder. Its fresh tenant was disabled in finally; no folders/uploads/mail
+were prepared. The corrected fixture uses its newly created A folder alongside
+Inbox for the same unsplittable two-folder checkpoint assertion. Engine and SDK
+runtime are unchanged; the failed log is retained and a distinct rerun is pending.

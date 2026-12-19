@@ -92,9 +92,8 @@ test("real mail changes reconcile checkpoints, cancellation, source states and c
     const initial = await engine.mail.getMailboxes(owner.actor, session, source);
     const other = await engine.mail.getMailboxes(owner.actor, session, target);
     const inbox = initial.list.find((row) => row.role === "inbox"),
-      archive = initial.list.find((row) => row.role === "archive"),
       targetInbox = other.list.find((row) => row.role === "inbox");
-    assert(inbox && archive && targetInbox);
+    assert(inbox && targetInbox);
     const emptyEmail = await engine.mail.getMessageSummaries(owner.actor, session, source, []);
     const emptyThread = await engine.mail.getThreads(owner.actor, session, source, []);
     const rawError = async (
@@ -222,7 +221,7 @@ test("real mail changes reconcile checkpoints, cancellation, source states and c
     );
     const uploaded = await engine.mail.upload(owner.actor, session, source, original);
     const imported = await engine.mail.importMessages(owner.actor, session, source, {
-      root: { blobId: uploaded.blobId, mailboxIds: { [inbox.id]: true, [archive.id]: true } },
+      root: { blobId: uploaded.blobId, mailboxIds: { [inbox.id]: true, [a]: true } },
     });
     const root = imported.created?.root;
     assert(root && imported.oldState);
@@ -232,7 +231,7 @@ test("real mail changes reconcile checkpoints, cancellation, source states and c
       errorCode("cannotCalculateChanges"),
     );
     const whole = await engine.mail.mailboxChanges(owner.actor, session, source, next.newState, 2);
-    sameIds(whole.updated, [inbox.id, archive.id]);
+    sameIds(whole.updated, [inbox.id, a]);
     assert.equal(whole.hasMoreChanges, false);
     sameIds(
       (await engine.mail.messageChanges(owner.actor, session, source, imported.oldState)).created,
