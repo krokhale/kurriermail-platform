@@ -187,5 +187,8 @@ is jointly frozen, with [disposable pre-implementation evidence](evidence-email-
 Its exact revision was recorded in the issue before runtime work; vendor draft
 creation, shared cleanup/submission helpers and raw slash compatibility remain
 explicitly separate. The [implementation checkpoint](email-mutation-preview.md)
-passes author Rust/HTTP/TLS checks and old vendor replay compatibility; independent
-acceptance, actual SDK/S3 and a coordinated preserving handoff remain gates.
+passes author Rust/HTTP/TLS checks and old vendor replay compatibility. Independent
+focused acceptance, the preserving development restart and actual no-send SDK/S3
+pass; [revisioned evidence](evidence-email-mutation-2026-12-19.json) separates broad
+baseline and focused correction checks. All prior rows/history/configuration and
+seven provider records remain preserved. No production rollout follows.

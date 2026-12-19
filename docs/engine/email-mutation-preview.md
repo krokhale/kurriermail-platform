@@ -92,15 +92,33 @@ mailboxIds listed both properties as invalid. The route-only correction retains
 single-root diagnostics and omits the optional list when attribution is ambiguous;
 the shared mutation algorithm is unchanged. The new exact regression fails on
 the original pinned candidate in 2.176 s, then all five affected HTTP cases pass
-in 6.049 s and the same five over verified TLS in 7.223 s. New 85 Rust tests
-pass in 2.13 s (12 ignored), build in 9.17 s and denied Clippy in 4.74 s. The
-earlier full 133 HTTP/TLS and old-process replay evidence is reused only for the
-unchanged paths; the original reviewer reproducer awaits focused independent
-recheck. Both the expected-red and original fixture-failure logs remain retained.
+in 6.049 s and the same five over verified TLS in 7.223 s. On the correction,
+85 ordinary Rust tests pass in 2.13 s (12 ignored), build in 9.17 s and denied
+Clippy in 4.74 s. The earlier full 133 HTTP/TLS and old-process replay evidence is
+reused only for the
+unchanged paths. The original unchanged reviewer probe now passes in 2.379 s,
+and its five affected HTTP cases pass in 5.578 s, with build 9.905 s and denied
+Clippy 5.343 s; the reviewer resolved the P2. Both the expected-red and original
+fixture-failure logs remain retained.
 
-Independent exact-source engine acceptance, preserving development handoff, actual
-reviewed SDK/S3 and separate seven-provider-record zero-send proof remain gates.
-The shared development engine remains ff4; no restart, existing-tenant grant or
+The coordinated development restart from ff4 to reviewed 6436 preserves every row
+across 32 tables/247 columns, all nine migration records, four runtime configuration
+hashes and binding. Exact process/binary/health were read back, no migrations or
+applies ran, and the other engine/frontends are unchanged.
+
+The unchanged reviewed 386-line SDK/S3 journey passes its first actual run in
+2.909145208 s (process 3.230214833 s). Its fresh tenant covers four independent
+Emails from one exact S3 source, mixed atomic neighbors, local references and
+alias distinctions, default/no-op and guard aliases, duplicate deletion/overlap,
+Email/Thread changes, raw bytes and current Read-only/revoked/restored access.
+Only its new tenant is disabled in finally. Separate read-only proof retains all
+seven prior provider records/canonical hashes/thread IDs/statuses, five delivered
+and two deliveryIssue, with zero new sends.
+
+[Revisioned evidence](evidence-email-mutation-2026-12-19.json) attributes initial
+and focused author/reviewer checks, actual SDK execution and exact source/artifact/
+receipt hashes. Final backend documentation/source-equivalence and engine-first
+normal-main SDK integration remain workflow gates. No existing-tenant grant or
 maintenance, send, frontend or production operation occurred. UI is deferred;
 full standard Mail, external client authentication, MIME creation/read-only field
 echo and broader Identity/Submission mutation semantics remain explicit gaps.
