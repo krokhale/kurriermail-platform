@@ -11,13 +11,16 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
-The [Mailbox/query completion candidate](mailbox-query-preview.md) is a later
+The [Mailbox/query completion preview](mailbox-query-preview.md) is a later
 bounded read delta: five standard conditions/Boolean grammar, name/sortOrder,
 independent tree behavior, strict arguments/windows and explicit queryChanges
 resync over existing folders. sortOrder/subscription remain honest constant read
 projections; writes, parent creation-filter references, query history and standard
-capability/client qualification remain open. Passing author checks and assigned
-independent/actual SDK gates are distinct from the historical baseline below.
+capability/client qualification remain open. Author checks, assigned independent
+review, preserving development restart and actual SDK/S3 qualification pass with
+[separate source/evidence attribution](evidence-mailbox-query-2026-12-19.json).
+The historical baseline below is not an assertion that these later reads remain
+incomplete; broader standard Mail and external-client gates remain open.
 
 | RFC surface | Baseline behavior | Remaining work |
 | --- | --- | --- |

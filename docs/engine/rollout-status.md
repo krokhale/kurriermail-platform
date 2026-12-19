@@ -1,10 +1,12 @@
 # Hosted engine rollout status
 
-The [Mailbox/query completion candidate](mailbox-query-preview.md) has passing
+The [Mailbox/query completion preview](mailbox-query-preview.md) has passing
 author Rust/PostgreSQL/HTTP/TLS checks for bounded filters, tree ordering, paging,
-source/work guards and resync. Independent engine review, preserving development
-upgrade and actual SDK qualification are pending. It adds no schema or order/
-subscription persistence; the existing development service remains unchanged.
+source/work guards and resync. Independent engine/SDK review, the preserving
+development restart and actual SDK/S3 qualification also pass; [revisioned evidence](evidence-mailbox-query-2026-12-19.json)
+separates full baseline from focused cleanup. All existing tables/migrations and
+seven provider proofs survived, with zero sends. It adds no schema or order/
+subscription persistence and does not qualify production or standard Mail.
 
 The PostgreSQL hosted runtime is a verified local integration preview. It is not
 the already-qualified standalone SQLite native-client profile. Do not combine

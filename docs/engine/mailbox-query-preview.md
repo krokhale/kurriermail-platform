@@ -3,11 +3,12 @@
 The [frozen contract](mailbox-query-contract-proposal.md) completes the existing
 Mailbox/query read path over current folders and Read grants. The exact agreement
 was [recorded before code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7864673048).
-Author checks pass; independent engine review, preserving development handoff and
-actual SDK/S3 qualification remain separate gates. No schema, store,
+Author checks, independent engine/SDK review, the preserving development handoff
+and actual SDK/S3 qualification pass with [exact revision attribution](evidence-mailbox-query-2026-12-19.json).
+No schema, store,
 order/subscription writes or query-history implementation is added.
 
-Candidate discovery uses preview.features.mailboxQuery. Numeric limits live
+Discovery uses preview.features.mailboxQuery. Numeric limits live
 outside the Boolean feature map: maxMailboxQueryCandidates=10000,
 maxMailboxQueryLimit=1000,maxMailboxQuerySourceBytes=8388608 and
 maxMailboxQueryWorkBytes=67108864. Session state includes the capability change.
@@ -70,14 +71,30 @@ probe requires a new run-owned loopback engine_mailbox_query_test_* database
 through KURRIER_ENGINE_TEST_DATABASE_URL_FILE. It preserves actual schema/index
 constraints while exercising concurrent aggregate text enlargement, suppressed
 payload transfer, Unicode expansion,10000/10001 capacity and current-grant denial.
-It touches no shared fixture, provider job or object store. Author checks pass:
-75 ordinary Rust tests,112 HTTP cases,112 verified-TLS cases, the explicit PG probe
-and warnings-denied Clippy. Other ignored tests are not counted as executed.
+It touches no shared fixture, provider job or object store. Author baseline bce
+passes75 ordinary Rust tests,112 HTTP cases,112 verified-TLS cases, the explicit
+PG probe and warnings-denied Clippy. Focused cleanup505 passes75 Rust,12 affected
+Email/Mailbox HTTP and12 verified-TLS cases plus the extended PG probe. The full
+baseline is reused for unchanged paths; no full112 final-source rerun or addition
+of overlapping counts is claimed. Other ignored tests are not counted executed.
 The first growth fixture hit the real name-index limit before reaching the read
 guard; its retained failure was corrected to many index-safe names without
 relaxing schema constraints. Compilation-only inference/SQL-safe wrapper issues
-were corrected before final checks. Detailed attribution stays in the PR report.
+were corrected before final checks. Detailed attribution is in the evidence and
+single PR report.
+
+The selected development restart to reviewed505 preserved all existing rows and
+247 columns across32 public tables, all nine migration records/checksums and four
+existing runtime configuration hashes. No new migration, apply, grant/config/store
+change, frontend restart or send was made. The other engine remained healthy.
+The unchanged reviewed SDK qualifier passed against actual discovery and S3:
+105-folder paging, filters/tree/windows, pure-read state/byte equality, guarded
+fresh-scope hierarchy changes and current-grant denials. Only its new synthetic
+tenant was disabled finally. A separate read-only verifier preserved the complete
+seven prior provider records, canonical hashes and thread IDs: five delivered,
+two deliveryIssue, zero new sends. This is bounded development qualification.
 
 External-client authentication, standard capability readiness, remaining Mailbox
 writes, body/search/MIME creation and native PG adapters stay separate inventory
-items. No existing development data or service is changed by the author tests.
+items. Author tests use disposable stores; only the separately reviewed preserving
+development restart changed the selected running service.

@@ -131,6 +131,8 @@ provider proofs. Production and remaining standard capability gates stay open.
 The [agreed Mailbox/query contract](mailbox-query-contract-proposal.md)
 inventories the existing partial read path and freezes bounded filters, tree
 ordering, paging and explicit resync over the current folders. Its historical
-proposal filename preserves links. [Candidate implementation](mailbox-query-preview.md)
-documents strict arguments, shared budgets and passing author checks;
-independent engine review and actual SDK qualification remain pending.
+proposal filename preserves links. The [Mailbox query preview](mailbox-query-preview.md)
+documents strict arguments and shared budgets; [revisioned evidence](evidence-mailbox-query-2026-12-19.json)
+records passing author/independent checks, the preserving development restart,
+actual SDK/S3 qualification and unchanged seven-job provider proof. Remaining
+standard capability, external-client, persistence and production gates stay open.
