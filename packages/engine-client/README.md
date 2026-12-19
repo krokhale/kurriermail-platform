@@ -307,8 +307,11 @@ without automatic retry or private parser diagnostics.
 
 Use `mail.call` for dynamic selectors in MIME `bodyProperties` or native protocol
 projections. The ordinary summary and convenience-field DTOs remain unchanged;
-their derived cache is not claimed equivalent to canonical last-occurrence header
-projections. No new UI, send, cache backfill or full standard Mail claim is included.
+on schema9, format2 convenience fields use the canonical last-occurrence projector.
+Legacy0/1 rows retain their earlier values until explicit scoped reconstruction.
+The [canonical-cache qualification](../../docs/reply-context-sdk.md) covers that
+transition separately; a header-projection read does not perform a backfill.
+No new UI, send or full standard Mail claim is included.
 
 `pnpm test:headers` uses the configured private test environment and a fresh
 synthetic tenant. It imports/reads/deletes only test messages and never submits
