@@ -173,13 +173,11 @@ records the preserving restart to 2170534, scoped versus reused checks and exact
 source/receipt hashes. Import/global Date policies and historical data remain
 unchanged; no production rollout follows.
 
-The selected [Email/query boundary contract](email-query-boundary-proposal.md) audits
-the already-dispatched query/resync paths and matching SDK result binding. It is
-agreed and frozen, including the intentional raw omitted/null limit amendment
-and explicit SDK 50 preservation. Its exact revision must be recorded in issue #5
-before code; this documentation checkpoint changes no query/cache/schema/runtime.
-
-The [Email query implementation checkpoint](email-query-preview.md) follows that
-contract over the existing evaluator. Author HTTP/TLS and old-to-new policy probes
-pass; exact-source peer review and actual SDK qualification remain pending. No
-new search/history/schema or shared-runtime change is implied by this checkpoint.
+The [Email/query boundary contract](email-query-boundary-proposal.md) was frozen
+and recorded before code, including raw omitted/null limit 1000 and explicit SDK
+50 preservation. The [implementation checkpoint](email-query-preview.md) retains
+the existing evaluator. Author HTTP/TLS, independent engine review, old-to-new
+policy probe and actual no-send SDK/S3 qualification pass. [Final evidence](evidence-email-query-2026-12-19.json)
+records the preserving restart to ff4aa8f and separate seven-provider-record proof.
+All existing rows/history/configuration and provider hashes/threads/statuses remain
+equal; no new search/history/schema or production rollout is implied.

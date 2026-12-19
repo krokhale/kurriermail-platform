@@ -15,7 +15,9 @@ The [Email/query boundary checkpoint](email-query-preview.md) refines the existi
 query/resync methods without adding predicates or history. It intentionally makes
 raw omitted/null limits both 1000 while the paired SDK retains explicit 50 for
 typed omission; current cached values, ordering and query-v3 stay authoritative.
-Author checks pass; independent review and actual SDK qualification remain pending.
+Author checks, independent engine review and actual no-send SDK/S3 pass.
+[Evidence](evidence-email-query-2026-12-19.json) records the preserving development
+restart and separate seven-record readback, with unchanged rows/history/bytes.
 This is not body search, full Mail or external-client qualification.
 
 The [Copy original-fraction correction](copy-contract.md#original-fraction-correction-checkpoint)

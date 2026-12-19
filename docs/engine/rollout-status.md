@@ -1,10 +1,13 @@
 # Hosted engine rollout status
 
-The [Email/query boundary candidate](email-query-preview.md) passes author checks
+The [Email/query boundary preview](email-query-preview.md) passes author checks
 for strict arguments/numerics/capacity/windows and explicit resync over the same
-query policy. Independent engine review and actual SDK/S3 are pending; no shared
-restart has occurred and development runtime remains at 217. No new schema,
-search/history/store or production rollout is selected.
+query policy. Independent review, the preserving restart from 217 to ff4aa8f and
+actual no-send SDK/S3 pass. All 32 tables/247 columns, nine migration records, four
+configurations plus binding remain equal, and separate readback retains all seven
+provider records/hashes/threads/statuses. [Evidence](evidence-email-query-2026-12-19.json)
+separates ownership and checks. No schema/search/history/store or production
+rollout is selected.
 
 The [Copy original-fraction correction](copy-contract.md#original-fraction-correction-checkpoint)
 is qualified on development runtime 2170534 after independent exact-source review

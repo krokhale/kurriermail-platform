@@ -83,9 +83,31 @@ unchanged. The first compile supplied an obsolete SQLx QueryBuilder lifetime;
 the pinned 0.9 API takes no lifetime, corrected without dependency or behavior
 change. Its failed log remains separate; final-source checks pass.
 
-Independent exact-source engine acceptance, coordinated preserving dev handoff,
-actual reviewed SDK/S3 qualification and separate seven-provider-record zero-send
-readback remain gates. The shared runtime is still 217; no existing-tenant data,
-grant, maintenance, send, frontend or production operation occurred. Full Mail,
-external-client authentication, search/MIME creation and native PostgreSQL protocol
-adapters remain separate inventory items; UI is maintainer-deferred.
+Independent exact-source review at ff4aa8f passes its own 85 ordinary Rust tests
+(12 ignored), full 128 HTTP cases in 111.993 s, build 13.26 s, all-target denied Clippy
+5.65 s, formatting and source audit. Its independent predicate equality check agrees
+with the author audit. Verified TLS and old-to-new process evidence above remain
+separately attributed author checks, not additional reviewer execution.
+
+The coordinated development restart from 217 to ff4aa8f preserves every existing
+row across 32 tables/247 columns, all nine migration records, four runtime configuration
+hashes plus binding. There are no migrations/applies or changes to the other engine
+and frontends. Exact process/binary and health were read back before SDK execution.
+
+The unchanged reviewed 572-line SDK/S3 journey passes its first actual run in
+3.816276208 s (process 4.190687708 s): 61 independent Emails from three exact S3 sources,
+all 17 conditions/six sorts, windows/defaults/collapse/full 55-member Thread flags,
+pure-query state/metadata/raw-byte stability, ordered delete→Get missing selection
+and cached-reader revocation/restoration against post-ACL baselines. Its fresh
+tenant is disabled in finally. Separate read-only verification retains all seven
+prior provider records/canonical hashes/threads/statuses, five delivered and two
+deliveryIssue, with zero new sends. SDK runtime 130-fixture/type checks and qualifier
+source review are engine-author SDK review, not independent review of the Rust.
+
+[Revisioned evidence](evidence-email-query-2026-12-19.json) links exact source,
+review, artifact and private receipt hashes. Final documentation/source-equivalence
+acceptance and engine-first normal-main SDK integration remain workflow gates.
+No existing-tenant grant/maintenance, send, frontend or production operation
+occurred; new synthetic-scope grants/mutations belong only to qualification.
+Full Mail, external-client authentication, search/MIME creation and native
+PostgreSQL protocol adapters remain separate; UI is maintainer-deferred.
