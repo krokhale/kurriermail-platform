@@ -120,6 +120,18 @@
         "remainingRows": 0,
         "receiptSha256": "f4a1a24eb84fa5d19f8bf0de3009bd3636973860eb18b506a23d679c707f28a3"
       }
+    },
+    "postVerifyReadonly": {
+      "result": "passed",
+      "tenantInactive": true,
+      "sourceCanonical2": 16,
+      "targetCanonical2": 4,
+      "legacy0": 0,
+      "legacy1": 0,
+      "remainingRows": 0,
+      "writeFenceActive": true,
+      "additionalApplies": 0,
+      "receiptSha256": "190891e6642d2009aac966fad855ec30bf7bc6e46e0457af15b462bc9b42e330"
     }
   },
   "sourceSha256": {
