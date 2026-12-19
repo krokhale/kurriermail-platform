@@ -11,6 +11,7 @@ export type Failure = (code: string, status?: number) => Error;
 const safeCodes = new Set([
   "forbidden",
   "accountNotFound",
+  "fromAccountNotFound",
   "accountReadOnly",
   "stateMismatch",
   "invalidRecipients",
