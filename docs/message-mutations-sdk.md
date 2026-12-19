@@ -87,3 +87,11 @@ SDK owning fixtures/types and two retained before/after malformed-response probe
 cover this refinement. The earlier 62-fixture and 2.838s journey above describe the
 original checkpoint. Independent review, the reviewed engine handoff and a new
 synthetic SDK/S3 journey remain gates for this later implementation.
+
+The new `pnpm test:message-set` journey is committed for source review and remains
+unexecuted until the reviewed engine handoff. It checks discovery and nullable
+empty operations before uploads, seeds only a fresh synthetic tenant, and covers
+mixed patch errors/atomic neighbors, reference collisions, raw alias distinctions,
+default-clear/no-op states, duplicate deletes/overlap, changes and stable raw bytes.
+Read-only and revoked cached sessions use post-ACL baselines; finally disables
+only the new tenant. No submissions or maintenance are part of the journey.
