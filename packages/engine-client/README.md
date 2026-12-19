@@ -372,3 +372,11 @@ MIME tooLarge. See [the contract and qualification status](../../docs/mail-read-
 86 owning fixtures/types, assigned independent review and the matching actual
 SDK/S3 journey pass. Existing bytes, states and access denials are qualified, with
 all seven previous SES proofs preserved and zero new sends.
+
+`mail.queryMailboxes` and `mail.getMailboxListPage` add typed query access and an
+ordered query/Get batch over the same folders and permissions. They retain separate
+states and complete missing-ID outcomes, without automatic retries or pagination.
+Preview discovery gates the completed query contract; existing Get and mailbox
+mutation APIs keep their shapes. See the [mailbox query contract and pending
+qualification](../../docs/mailbox-query-sdk.md). Owning SDK fixtures/types are
+checked; matching engine, independent review and actual qualification remain gates.

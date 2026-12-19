@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mailboxGetResult } from "./mailboxes";
 import { messagePatch } from "./messages";
 import {
   bindGetResult,
@@ -15,6 +16,7 @@ import { bodyStructure, partBlobId, structureProperties } from "./mime";
 import { replyContext, supportsReplyContext } from "./reply-context";
 import { type Actor, JMAP_MAIL, JMAP_PREVIEW, type JmapSession } from "./types";
 
+export type { Mailbox } from "./mailboxes";
 export type { EmailBodyPart } from "./mime";
 
 const id = z.uuid();
@@ -28,19 +30,6 @@ const part = z.object({
   name: z.string().nullable().optional(),
   charset: z.string().nullable().optional(),
   size: z.number().int().nonnegative().optional(),
-});
-const mailbox = z.object({
-  id,
-  name: z.string(),
-  role: z.string().nullable(),
-  parentId: id.nullable(),
-  sortOrder: z.number().int(),
-  totalEmails: z.number().int().nonnegative(),
-  unreadEmails: z.number().int().nonnegative(),
-  totalThreads: z.number().int().nonnegative(),
-  unreadThreads: z.number().int().nonnegative(),
-  isSubscribed: z.boolean(),
-  myRights: z.record(z.string(), z.boolean()),
 });
 export const emailSchema = z.object({
   id,
@@ -208,7 +197,6 @@ const setResult = z.object({
   destroyed: z.array(id).nullable().optional(),
   notDestroyed: z.record(z.string(), itemError).nullable().optional(),
 });
-export type Mailbox = z.infer<typeof mailbox>;
 export type Email = z.infer<typeof emailSchema>;
 export type MailChanges = z.infer<typeof changes>;
 export type MessageQuery = z.output<typeof queryInput>;
@@ -452,7 +440,7 @@ export function createMailClient(call: Call, failure: Failure) {
       const selected = getIds.nullable().parse(ids);
       return bindGetResult(
         parse(
-          z.object({ accountId: id, state, list: z.array(mailbox), notFound: z.array(z.string()) }),
+          mailboxGetResult,
           await method(actor, session, "Mailbox/get", {
             accountId: target,
             ids: selected,
