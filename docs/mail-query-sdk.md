@@ -57,19 +57,20 @@ members and safe errors without a second request. A retained unchanged-SDK probe
 accepted duplicate query IDs before this fix and now rejects them. The first lint
 check required export ordering only; no runtime assertion was weakened.
 
-Independent exact-source review, the matching checked engine and a fresh no-send
-SDK/S3 journey remain qualification gates. No schema/store/search index/history,
-provider/UI/production change or full standard Mail/external-client claim follows.
+Independent SDK and engine reviews pass. The unchanged572-line
+`pnpm test:mail-query` journey passed its first actual S3 run in3816.276208ms
+(process4190.687708ms). It seeded61 independent Emails from3exact sources/threads,
+exercised all17conditions/six sorts, windows/defaults/collapse/full-thread flags,
+and retained complete metadata/state/bytes across pure queries. Ordered query→
+delete→Get preserves notFound; cached-reader revocation uses a post-ACL baseline.
+Only its fresh tenant is disabled in finally, with no submissions/maintenance.
 
-The committed `pnpm test:mail-query` qualifier is type-checked but unexecuted until
-the reviewed engine handoff. It asserts the dev endpoint and numeric discovery
-limits before mail data, creates only a fresh tenant/two accounts/two principals,
-and seeds61 independent Emails from three exact S3 sources/threads. It covers all
-17 existing conditions, six comparators, Boolean truth, foreign-folder predicates,
-UUID ties, raw default/null/clamp versus typed50, windows/collapse/thread flags,
-and complete metadata/byte stability across pure reads. An ordered raw batch
-deletes one known synthetic selection between query and Get, retaining notFound;
-cached-reader revocation is checked against a fresh post-ACL baseline. Finally
-disables only that tenant. No submission, maintenance or old fixture change.
-A first type check needed an explicit JSON-record annotation for the raw-limit
-fixture union; no assertion was relaxed. Import ordering was corrected by lint.
+The preserving dev restart retained all32tables/247columns, nine migration records,
+four configurations and binding. Separate read-only proof retained all7 prior
+provider statuses/canonical hashes/threads, with zero new sends. [Public evidence](evidence/mail-query-integration.json)
+separates author, independent and actual checks, including native raw lexical-number
+cases versus SDK JSON.stringify coverage. A first qualifier type check needed a
+JSON-record annotation for raw-limit union fixtures; import ordering was fixed,
+without weakening assertions. Final backend docs/source-equivalence and normal
+engine-first integration remain PR workflow gates. No schema/search/history,
+provider/UI/production or full standard-Mail/client claim follows.
