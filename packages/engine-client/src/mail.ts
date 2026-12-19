@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { messagePatch } from "./messages";
 import {
+  bindGetResult,
   type Call,
+  canonicalUuid,
   createMethodCaller,
   type Failure,
+  getIds,
   methodError,
   methodResult,
   read,
@@ -390,17 +393,22 @@ export function createMailClient(call: Call, failure: Failure) {
         ),
       };
     },
-    getThreads: async (actor: Actor, session: JmapSession, accountId: string, ids: string[]) =>
-      resultAccount(
+    getThreads: async (actor: Actor, session: JmapSession, accountId: string, ids: string[]) => {
+      const target = canonicalUuid.parse(accountId);
+      const selected = getIds.parse(ids);
+      return bindGetResult(
         parse(
           z.object({ accountId: id, state, list: z.array(thread), notFound: z.array(id) }),
           await method(actor, session, "Thread/get", {
-            accountId: account(accountId),
-            ids: z.array(id).max(100).parse(ids),
+            accountId: target,
+            ids: selected,
           }),
         ),
-        accountId,
-      ),
+        target,
+        selected,
+        failure,
+      );
+    },
     threadChanges: (
       actor: Actor,
       session: JmapSession,
@@ -439,17 +447,22 @@ export function createMailClient(call: Call, failure: Failure) {
       session: JmapSession,
       accountId: string,
       ids: string[] | null = null,
-    ) =>
-      resultAccount(
+    ) => {
+      const target = canonicalUuid.parse(accountId);
+      const selected = getIds.nullable().parse(ids);
+      return bindGetResult(
         parse(
           z.object({ accountId: id, state, list: z.array(mailbox), notFound: z.array(z.string()) }),
           await method(actor, session, "Mailbox/get", {
-            accountId: account(accountId),
-            ids: z.array(id).max(100).nullable().parse(ids),
+            accountId: target,
+            ids: selected,
           }),
         ),
-        accountId,
-      ),
+        target,
+        selected,
+        failure,
+      );
+    },
     queryMessages: async (
       actor: Actor,
       session: JmapSession,
@@ -471,18 +484,23 @@ export function createMailClient(call: Call, failure: Failure) {
       session: JmapSession,
       accountId: string,
       ids: string[],
-    ) =>
-      resultAccount(
+    ) => {
+      const target = canonicalUuid.parse(accountId);
+      const selected = getIds.parse(ids);
+      return bindGetResult(
         parse(
           z.object({ accountId: id, state, list: z.array(summary), notFound: z.array(z.string()) }),
           await method(actor, session, "Email/get", {
-            accountId: account(accountId),
-            ids: z.array(id).max(100).parse(ids),
+            accountId: target,
+            ids: selected,
             properties: summaryProperties,
           }),
         ),
-        accountId,
-      ),
+        target,
+        selected,
+        failure,
+      );
+    },
     getMessages: async (
       actor: Actor,
       session: JmapSession,
@@ -504,7 +522,9 @@ export function createMailClient(call: Call, failure: Failure) {
         })
         .strict()
         .parse(options);
-      return resultAccount(
+      const target = canonicalUuid.parse(accountId);
+      const selected = getIds.parse(ids);
+      return bindGetResult(
         parse(
           z.object({
             accountId: id,
@@ -513,12 +533,14 @@ export function createMailClient(call: Call, failure: Failure) {
             notFound: z.array(z.string()),
           }),
           await method(actor, session, "Email/get", {
-            accountId: account(accountId),
-            ids: z.array(id).max(100).parse(ids),
+            accountId: target,
+            ids: selected,
             ...fields,
           }),
         ),
-        accountId,
+        target,
+        selected,
+        failure,
       );
     },
     getMessageStructure: async (
@@ -535,7 +557,9 @@ export function createMailClient(call: Call, failure: Failure) {
           .safeParse(session.capabilities[JMAP_PREVIEW]).success
       )
         throw failure("unsupportedCapability");
-      const result = resultAccount(
+      const target = canonicalUuid.parse(accountId);
+      const selected = [canonicalUuid.parse(emailId)];
+      return bindGetResult(
         parse(
           z.object({
             accountId: id,
@@ -544,8 +568,8 @@ export function createMailClient(call: Call, failure: Failure) {
             notFound: z.array(id),
           }),
           await method(actor, session, "Email/get", {
-            accountId: account(accountId),
-            ids: [id.parse(emailId)],
+            accountId: target,
+            ids: selected,
             properties: ["id", "bodyStructure"],
             bodyProperties: [
               ...structureProperties,
@@ -553,14 +577,10 @@ export function createMailClient(call: Call, failure: Failure) {
             ],
           }),
         ),
-        accountId,
+        target,
+        selected,
+        failure,
       );
-      if (
-        result.list.some((email) => email.id !== emailId) ||
-        result.notFound.some((value) => value !== emailId)
-      )
-        throw failure("invalidResponse");
-      return result;
     },
     messageChanges: (
       actor: Actor,

@@ -98,8 +98,9 @@ return shapes and now validate exact account/ID binding.
 The current engine requires Modify for Identity/get, filters by active Send-as
 grants and hashes the actor-visible identity list for its state. More than 100
 authorized identities yields `tooManyIdentities` even for a filtered request.
-Submission/get requires Read and reports `tooManyObjects` for an all-object result
-above 100. Neither facade adds pagination, changes endpoints or notifications;
+Submission/get requires Read and reports `requestTooLarge` for an all-object result
+above 100 on the matching bounded-Get engine; `tooManyObjects` remains a safe legacy
+code. Neither facade adds pagination, changes endpoints or notifications;
 keep delivery polling bounded. These finite errors are preserved without private
 diagnostics. See [read qualification](../../docs/submission-reads-sdk.md).
 
@@ -357,3 +358,17 @@ actual SDK/S3 journey passed in 1.723s after cache integration: hierarchy and
 partial results, stale guards, safe deletion, current permissions, stable message
 IDs and exact bytes. The seven earlier provider proofs remain equal with zero
 sends. See [source-attributed evidence](../../docs/evidence/mailbox-integration.json).
+
+## Bound mail reads
+
+Existing Mailbox, Thread, full/summary Email and MIME-structure Get helpers now
+share the complete ID/result guard already used for Identity/Submission reads.
+Typed accounts/targets use lowercase canonical UUIDs. Explicit arrays are limited
+to100 before first-order deduplication; responses must bind to the account and
+provide exactly one found-or-missing outcome per selected ID. Existing null/all
+forms require unique lists and empty notFound. No signature, projection, retry or
+typed null/all Email/Thread API is added. requestTooLarge remains distinct from
+MIME tooLarge. See [the contract and qualification status](../../docs/mail-read-bindings-sdk.md);
+86 owning fixtures/types, assigned independent review and the matching actual
+SDK/S3 journey pass. Existing bytes, states and access denials are qualified, with
+all seven previous SES proofs preserved and zero new sends.
