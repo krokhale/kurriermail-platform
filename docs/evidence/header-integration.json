@@ -9,7 +9,9 @@
     "contractCommits": [
       "81d8cabdd73cfab70d57ec4a3038eb9df28b28cc",
       "712c3abf65edf65d2964ad78a399243da648f4e9"
-    ]
+    ],
+    "engineDocumentation": "9ecd5463a2f6d084674a7fc274d1a2cb9f938894",
+    "engineDocumentationImport": "79fb9c958673cb351817a8ab761b6e215b21146f"
   },
   "pullRequests": {
     "sdk": "https://github.com/krokhale/kurriermail-platform/pull/18",
@@ -57,6 +59,12 @@
       "owner": "SDK author",
       "check": "Final read-only provider verifier",
       "result": "All 7 records exactly equal the prior parse-qualified receipt: same outcomes, canonical hashes and original browser thread; 0 new sends"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Final aggregate source/evidence coverage at2184ef9",
+      "result": "SDK runtime/tests/manifest remain83c; strengthened integration fixture077 and exact owner engine2c0c imports inspected; all4 public source fingerprints and attribution checked; no new SDK finding; actual results separately attributed",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/18#pullrequestreview-6421381064"
     }
   ],
   "realSdkScenarios": [
