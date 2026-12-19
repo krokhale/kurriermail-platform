@@ -32,28 +32,29 @@ fn unescape(s: &str) -> String {
     }
     result
 }
+pub(crate) fn unicode_casemap(s: &str) -> impl Iterator<Item = char> + '_ {
+    s.chars()
+        .flat_map(|c| {
+            let mapped = unicode_case_mapping::to_titlecase(c);
+            if mapped[0] == 0 {
+                vec![c]
+            } else {
+                mapped
+                    .into_iter()
+                    .filter_map(char::from_u32)
+                    .filter(|c| *c != '\0')
+                    .collect()
+            }
+        })
+        .nfkd()
+}
 pub(crate) fn fold(s: &str, collation: &str) -> String {
     if collation == "i;octet" {
         s.into()
     } else if collation == "i;ascii-casemap" {
         s.to_ascii_uppercase()
     } else {
-        s.chars()
-            .flat_map(|c| {
-                let mapped = unicode_case_mapping::to_titlecase(c);
-                if mapped[0] == 0 {
-                    vec![c]
-                } else {
-                    mapped
-                        .into_iter()
-                        .filter_map(char::from_u32)
-                        .filter(|c| *c != '\0')
-                        .collect()
-                }
-            })
-            .collect::<String>()
-            .nfkd()
-            .collect()
+        unicode_casemap(s).collect()
     }
 }
 fn text(n: Node<'_, '_>, values: &[String], ns: &str) -> Result<bool> {

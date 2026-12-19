@@ -127,3 +127,12 @@ existing MIME and Identity preview exceptions remain. [Implementation behavior](
 records the bounded preview; [revisioned evidence](evidence-get-2026-12-19.json)
 records passing author/independent checks, actual SDK/S3 qualification and preserved
 provider proofs. Production and remaining standard capability gates stay open.
+
+The [agreed Mailbox/query contract](mailbox-query-contract-proposal.md)
+inventories the existing partial read path and freezes bounded filters, tree
+ordering, paging and explicit resync over the current folders. Its historical
+proposal filename preserves links. The [Mailbox query preview](mailbox-query-preview.md)
+documents strict arguments and shared budgets; [revisioned evidence](evidence-mailbox-query-2026-12-19.json)
+records passing author/independent checks, the preserving development restart,
+actual SDK/S3 qualification and unchanged seven-job provider proof. Remaining
+standard capability, external-client, persistence and production gates stay open.

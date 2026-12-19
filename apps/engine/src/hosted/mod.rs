@@ -15,6 +15,7 @@ mod get;
 pub mod http;
 pub mod jmap;
 pub mod mail;
+mod mailbox_query;
 pub mod models;
 pub mod mutations;
 mod query;
