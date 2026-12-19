@@ -47,6 +47,24 @@ are reduced to safe codes. `cannotCalculateChanges` is explicit so hosts can per
 a full resynchronization. No helper silently retries a mutation. The raw `mail.call`
 remains available for protocol batches and operations outside the typed facade.
 
+`mail.setMessages(actor, session, accountId, {ifInState, update, destroy})`
+adapts guarded bulk flag/folder changes and permanent deletion. It accepts at most
+100 combined operations, canonical lowercase UUID targets, and the caller's frozen
+Email state. It returns complete per-ID `updated/notUpdated/destroyed/notDestroyed`
+outcomes; inspect every outcome because successful neighbors survive an item failure.
+It never refreshes the guard, retries a request or generates an idempotency UUID.
+An uncertain response requires reconciliation before another user intent.
+
+Both `setMessages` and `updateMessage` validate whole `keywords`/`mailboxIds` maps
+or single-child JSON Pointer patches, including `~0`/`~1`, and reject root/child
+collisions. Keyword maps have at most 64 true-valued IMAP atoms; mailbox maps contain
+1..100 true-valued UUID memberships. Removing a flag or membership uses a child
+patch with null. The engine still validates resulting memberships and current grants.
+The typed SDK requires escaping a keyword slash (`keywords/work~1urgent`); the raw
+preview's literal unescaped-suffix behavior remains available only through `mail.call`.
+This tighter validation also applies to existing `updateMessage` callers.
+See [bulk mail qualification](../../docs/message-mutations-sdk.md) for actual checks.
+
 `pnpm --filter @kurrier/engine check` and `test` cover signing separation, actor
 binding, transport uncertainty, secret-free diagnostics and capability/destination
 checks. These fixtures do not prove real engine or external-client interoperability;
