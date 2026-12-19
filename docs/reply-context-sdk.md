@@ -1,0 +1,49 @@
+# Local reply context SDK
+
+This SDK slice targets the [agreed canonical-header cache contract](https://github.com/krokhale/kurriermail-platform/blob/1c70c04e28a5964a4ee6d85dff11ca69f03661d2/docs/engine/canonical-header-cache-contract-draft.md),
+recorded [before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219).
+The engine implementation and actual SDK/S3 qualification are separate pending
+gates; mock tests do not establish a live capability or completed reconstruction.
+
+`PreparedReply.replyContext` maps the engine's `kurrierReplyContext` property to
+the public SDK name. With `preview.features.replyParentContext` enabled it is
+either `{parentEmailId}` or null. Older engines omit it and retain the existing
+prepared-reply result shape. Nonnull context must bind to the requested parent;
+internal thread/hash facts are not part of the public context.
+
+`DraftInput.replyContext` is optional. An object or explicit null maps exactly to
+`Email/set.create[creationId].kurrierReplyContext`, including the original intent
+digest. Omission preserves existing creation/inheritance behavior; null explicitly
+clears context on the new draft. Both explicit forms require the advertised feature
+and preview capability, including when standard Mail is also available. There is
+no automatic retry or regeneration from current parent data.
+
+`mail.getDraftReplyContext` requests only id and the vendor property through
+Email/get. It returns an account/state/list/notFound envelope with a public
+`replyContext` field, bound to one requested Email ID. It invents no body fields or
+full Email object and does not request MIME. A null context is distinct from a
+missing Email. A null reload value can mean there is no currently usable explicit
+parent; ordinary replacement callers should omit the input to inherit server
+provenance unless they intend to clear it.
+
+The engine remains responsible for current account grants, canonical-parent
+version, exact ancestry and immutable source association. Legacy0/1 parents yield
+null during preparation; fresh explicit context for them is invalidReplyContext
+until reconstructed. Canonical2 parents support the local bridge, including a
+parent without a supported Message-ID. No parent header is invented. Different
+subjects fork normally while retaining valid context provenance; clearing context
+does not force a fork when ordinary headers group naturally.
+
+This bridge preserves local conversation continuity when canonical NFC/last-header
+read fields differ from frozen operational grouping facts. Historical and future
+remote receivers can still use differing v1 namespaces; no remote normalization
+bridge, fabricated provider alias or old-thread regroup is claimed. UI transport
+wiring and visual work are deferred in this initial SDK slice.
+
+Owning checks cover old omission, advertised null/object responses, strict parent
+binding, internal-field rejection, immutable request presence/null semantics,
+metadata-only reload, feature negotiation beside standard Mail and finite errors.
+Actual phased qualification will first freeze new synthetic legacy rows on schema8,
+then exercise mixed versions after a reviewed schema9 upgrade, then verify only
+the explicitly selected reconstruction scopes. It creates no submissions and
+preserves all seven previous SES proofs with a separate read-only check.

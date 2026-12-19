@@ -9,6 +9,7 @@ import {
   read,
 } from "./method";
 import { bodyStructure, partBlobId, structureProperties } from "./mime";
+import { replyContext, supportsReplyContext } from "./reply-context";
 import { type Actor, JMAP_MAIL, JMAP_PREVIEW, type JmapSession } from "./types";
 
 export type { EmailBodyPart } from "./mime";
@@ -212,15 +213,21 @@ export type MessageFilter = z.output<typeof filter>;
 export type MessagePatch = z.input<typeof messagePatch>;
 const thread = z.object({ id, emailIds: z.array(id) });
 export type Thread = z.infer<typeof thread>;
-const reply = z.object({
-  accountId: id,
-  emailId: id,
-  to: z.array(address),
-  cc: z.array(address),
-  subject: z.string(),
-  inReplyTo: z.array(z.string()).max(100),
-  references: z.array(z.string()).max(100),
-});
+const reply = z
+  .object({
+    accountId: id,
+    emailId: id,
+    to: z.array(address),
+    cc: z.array(address),
+    subject: z.string(),
+    inReplyTo: z.array(z.string()).max(100),
+    references: z.array(z.string()).max(100),
+    kurrierReplyContext: replyContext.nullable().optional(),
+  })
+  .transform(({ kurrierReplyContext, ...rest }) => ({
+    ...rest,
+    ...(kurrierReplyContext === undefined ? {} : { replyContext: kurrierReplyContext }),
+  }));
 export type PreparedReply = z.infer<typeof reply>;
 
 export function createMailClient(call: Call, failure: Failure) {
@@ -420,6 +427,11 @@ export function createMailClient(call: Call, failure: Failure) {
         accountId,
       );
       if (result.emailId !== emailId) throw failure("invalidResponse");
+      if (
+        supportsReplyContext(session) !== Object.hasOwn(result, "replyContext") ||
+        (result.replyContext && result.replyContext.parentEmailId !== emailId)
+      )
+        throw failure("invalidResponse");
       return result;
     },
     getMailboxes: async (

@@ -7,6 +7,7 @@ import {
   methodError,
   read as readValue,
 } from "./method";
+import { replyContext, supportsReplyContext } from "./reply-context";
 import type { Actor, JmapSession, Json } from "./types";
 
 const id = z.uuid();
@@ -76,6 +77,7 @@ export const draftInput = z.object({
   replaceId: id.optional(),
   ifInState: z.string().max(2048).optional(),
   ...replyHeaders.shape,
+  replyContext: replyContext.nullable().optional(),
 });
 export type DraftInput = z.input<typeof draftInput>;
 export const submissionSchema = z.object({
@@ -188,6 +190,8 @@ export function createSubmissionClient(call: Call, failure: Failure) {
       (await getIdentities(actor, session, accountId)).list.map((item) => identity.parse(item)),
     saveDraft: async (actor: Actor, session: JmapSession, accountId: string, input: DraftInput) => {
       const value = draftInput.parse(input);
+      if (value.replyContext !== undefined && !supportsReplyContext(session))
+        throw failure("unsupportedCapability");
       // Identity is resolved again by the engine; a caller-provided address grants no Send-as rights.
       const result = await method(actor, session, "Email/set", {
         accountId: id.parse(accountId),
@@ -203,6 +207,9 @@ export function createSubmissionClient(call: Call, failure: Failure) {
             subject: value.subject,
             ...(value.inReplyTo === undefined ? {} : { inReplyTo: value.inReplyTo }),
             ...(value.references === undefined ? {} : { references: value.references }),
+            ...(value.replyContext === undefined
+              ? {}
+              : { kurrierReplyContext: value.replyContext }),
             textBody: [{ partId: "text", type: "text/plain" }],
             bodyValues: { text: { value: value.body } },
             ...(value.attachments ? { attachments: value.attachments } : {}),

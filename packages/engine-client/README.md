@@ -117,6 +117,16 @@ recipients, subject and ancestry, without quoting/sending or Bcc copying. Pass i
 The engine validates and builds MIME headers. Thread IDs and logical Email IDs
 remain immutable; existing singleton conversations are not destructively regrouped.
 
+The selected canonical-cache extension adds optional `PreparedReply.replyContext`
+and `DraftInput.replyContext`, mapping the bounded public parent ID to the engine's
+per-created-Email `kurrierReplyContext`. Explicit null clears context; omission on
+replacement allows server inheritance. `mail.getDraftReplyContext` reloads only the
+ID-bound context/state/notFound metadata without a MIME request. Explicit reads or
+writes require `preview.features.replyParentContext` and preview negotiation even
+beside standard Mail. Keep the entire original intent frozen across uncertain
+retries. This is a local bridge with explicit remote namespace limits, not a
+thread merge or authorization token. See [the SDK contract and pending qualification](../../docs/reply-context-sdk.md).
+
 `mail.call` accepts optional `{createdIds}` as its fourth argument, including an
 empty map to request the updated bindings. It forwards result-reference arguments
 unchanged and retains all response tuples, including implicit responses. Creation

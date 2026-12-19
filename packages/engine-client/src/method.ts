@@ -33,6 +33,7 @@ const safeCodes = new Set([
   "overQuota",
   "tooManyObjects",
   "tooManyIdentities",
+  "invalidReplyContext",
 ]);
 
 export function methodError(failure: Failure, code: unknown): Error {
