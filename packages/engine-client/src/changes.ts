@@ -1,9 +1,14 @@
 import { z } from "zod";
-import { type Call, canonicalUuid, createMethodCaller, type Failure, read } from "./method";
+import {
+  type Call,
+  canonicalUuid,
+  createMethodCaller,
+  type Failure,
+  read,
+  opaqueState as state,
+} from "./method";
 import type { Actor, JmapSession } from "./types";
 
-// Cursors are opaque; byte bounds do not interpret or normalize their contents.
-const state = z.string().refine((value) => Buffer.byteLength(value, "utf8") <= 2048);
 const ids = z
   .array(canonicalUuid)
   .max(1000)

@@ -48,6 +48,27 @@ export function read<T>(schema: z.ZodType<T>, value: unknown, failure: Failure):
   return parsed.data;
 }
 
+export const protocolId = z
+  .string()
+  .min(1)
+  .max(255)
+  .regex(/^[A-Za-z0-9_-]+$/);
+// State strings stay opaque. This bound counts UTF-8 bytes without normalization.
+export const opaqueState = z.string().refine((value) => Buffer.byteLength(value, "utf8") <= 2048);
+
+export function completeItemPartition(
+  requested: readonly string[],
+  successful: string[],
+  failed: string[],
+) {
+  const entries = [...successful, ...failed];
+  return (
+    entries.length === requested.length &&
+    new Set(entries).size === entries.length &&
+    entries.every((key) => requested.includes(key))
+  );
+}
+
 // Typed Get facades use issued UUIDs; raw mail.call retains protocol Id syntax.
 export const canonicalUuid = z.uuid().refine((value) => value === value.toLowerCase());
 export const getIds = z

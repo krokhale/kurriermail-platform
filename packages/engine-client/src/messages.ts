@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Call, createMethodCaller, type Failure, read } from "./method";
+import { type Call, completeItemPartition, createMethodCaller, type Failure, read } from "./method";
 import type { Actor, JmapSession } from "./types";
 
 const uuid = z.uuid();
@@ -19,6 +19,8 @@ const keywords = z
 const mailboxes = z
   .record(uuid, z.literal(true))
   .refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 100);
+
+export { keywords as messageKeywords, mailboxes as messageMailboxes };
 
 function component(path: string) {
   if (!path || /\/|~(?![01])/.test(path)) return null;
@@ -96,15 +98,6 @@ const response = z.object({
 export type MessageSetInput = z.input<typeof input>;
 export type MessageSetResult = z.infer<typeof response>;
 
-function partition(requested: string[], successful: string[], failed: string[]) {
-  const entries = [...successful, ...failed];
-  return (
-    entries.length === requested.length &&
-    new Set(entries).size === entries.length &&
-    entries.every((key) => requested.includes(key))
-  );
-}
-
 export function createMessageMutationClient(call: Call, failure: Failure) {
   const method = createMethodCaller(call, failure);
   return {
@@ -126,12 +119,16 @@ export function createMessageMutationClient(call: Call, failure: Failure) {
       );
       if (
         result.accountId !== account ||
-        !partition(
+        !completeItemPartition(
           Object.keys(value.update),
           Object.keys(result.updated ?? {}),
           Object.keys(result.notUpdated ?? {}),
         ) ||
-        !partition(value.destroy, result.destroyed ?? [], Object.keys(result.notDestroyed ?? {}))
+        !completeItemPartition(
+          value.destroy,
+          result.destroyed ?? [],
+          Object.keys(result.notDestroyed ?? {}),
+        )
       )
         throw failure("invalidResponse");
       return result;

@@ -144,7 +144,7 @@ test("partial import results retain successful IDs and failed items without expo
   );
   const result = await client.importMessages(actor, session, accountId, {
     ok: { blobId: "upload", mailboxIds: { [randomUUID()]: true } },
-    bad: { blobId: "missing", mailboxIds: {} },
+    bad: { blobId: "missing", mailboxIds: { [randomUUID()]: true } },
   });
   assert.equal(result.created?.ok?.id, emailId);
   assert.deepEqual(result.notCreated?.bad, { type: "notFound" });
