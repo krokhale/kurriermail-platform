@@ -6,8 +6,10 @@ bootstrap, fetch changed objects or convert a resync error into an empty page.
 This boundary follows the [agreed engine contract](https://github.com/krokhale/kurriermail-platform/blob/e1ad8ad53fc0d7a75aceece88d5a13eaec35ee10/docs/engine/mail-changes-contract-proposal.md).
 The engine contract is frozen at `e1ad8ad53fc0d7a75aceece88d5a13eaec35ee10`
 and recorded [before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7865504458).
-The contract is on the separate engine branch until its reviewed import; this SDK
-change does not claim that the running engine already implements the refinement.
+The source at `1560fc58b0c9f5ceb7c0030c958a31ebfa52a169` is independently
+reviewed and qualified in the isolated development service. The matching original
+engine branch will be imported after its own final report/merge; this SDK commit
+does not claim standard Mail or external-client conformance.
 
 ```ts
 const delta = await engine.mail.messageChanges(actor, session, accountId, savedState, 100);
@@ -55,18 +57,30 @@ provider send, schema or standard Mail conformance claim follows from this chang
 Owning fixtures cover all three methods, UTF-8/state and UUID preflight, explicit
 default limits, account/cursor/progress binding, lifecycle overlaps, bounded
 complete entries, native duplicates, Mailbox metadata, method/call-ID binding,
-finite errors and capability selection. Actual SDK/S3 qualification is pending
-the independently reviewed engine handoff; unit fixtures are not that claim.
+finite errors and capability selection. Author 105 SDK tests and SDK/application
+types pass. The assigned peer independently passed 105 fixtures and SDK types,
+reviewing the complete qualifier plus its focused correction.
 
-The committed `pnpm test:mail-changes` journey is prepared but not yet executed.
-After reviewed engine handoff it requires discovery limits before preparing any
-folders/messages, uses only a fresh synthetic tenant, checks atomic checkpoint
-pages and advancing cancellation, import/set/copy/Get/SSE cursor compatibility,
-read-only/revoked/restored access, and unchanged raw bytes/states around reads.
-Its `finally` disables only its new tenant. It performs no submission or maintenance.
+The [public qualification artifact](evidence/mail-changes-integration.json) records
+exact source hashes, reviews, timings and attribution. The committed
+`pnpm test:mail-changes` journey passed in3980.515208ms at the reviewed engine:
+new UUID tenant, two accounts/two principals, discovery before folders/uploads,
+Mailbox and Email cancellation/continuation, an unsplittable two-folder checkpoint,
+Thread updates, Get/import/set/copy/initial-SSE cursor compatibility, raw limits,
+read-only/revoked/restored access and exact raw/state snapshots. Finally disabled
+only its new tenant. No submission or maintenance occurred.
 
 The first actual attempt stopped on a test-only assumption that Archive was a
-default folder. Its fresh tenant was disabled in finally; no folders/uploads/mail
-were prepared. The corrected fixture uses its newly created A folder alongside
-Inbox for the same unsplittable two-folder checkpoint assertion. Engine and SDK
-runtime are unchanged; the failed log is retained and a distinct rerun is pending.
+default folder. It disabled its fresh tenant in finally before any folder/upload/
+message preparation. The corrected fixture uses its newly created A folder with
+Inbox for the **same** max1-refusal/max2-exact-two checkpoint assertion. Engine
+and SDK runtime were unchanged. Failed and successful logs are retained separately;
+this was a manual test correction and fresh-scope run, not a hidden SDK retry.
+
+The preserving local restart kept all32 tables,247 existing columns/rows, nine
+migration records/checksums and four configuration/binding hashes equal; no new
+migration or apply occurred. A separate read-only verifier found all seven prior
+SES records, statuses, thread IDs and canonical byte hashes unchanged, with zero
+new sends. Original21994 and both frontends were untouched. These results qualify
+the bounded development boundary; retention, production rollout, native protocol
+adapters, external-client authentication and standard Mail gates remain open.

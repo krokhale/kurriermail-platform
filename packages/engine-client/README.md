@@ -391,3 +391,6 @@ The optional 1..1000 limit sends 1000 when omitted. Lifecycle overlaps and list
 order are preserved; Mailbox-specific count metadata has its own exported
 `MailboxChanges` DTO. See [the changes contract and limits](../../docs/mail-changes-sdk.md)
 for empty advancing pages, native uniqueness, resync errors and qualification status.
+The isolated actual SDK/S3 journey and prior-seven-record preservation pass with
+zero sends; [public evidence](../../docs/evidence/mail-changes-integration.json)
+separates author, independent peer and engine checks.

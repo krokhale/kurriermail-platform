@@ -174,5 +174,8 @@ The [changes SDK contract](mail-changes-sdk.md) refines the existing three durab
 changes methods without another journal, cursor parser or transport. Account and
 old cursor bind exactly, returned lifecycle entry counts are bounded, and allowed
 cross-list overlaps remain intact. Mailbox count metadata is retained separately.
-Owning fixtures cover the SDK boundary; actual integration waits for the reviewed
-engine changes handoff. Existing standard Mail/external-client limitations remain.
+Author/peer105 SDK fixtures, independent79Rust/117HTTP/explicitPG checks, actual
+SDK/S3 reconciliation and the separate seven-record read-only proof pass with
+[exact attribution](evidence/mail-changes-integration.json). The local restart
+preserved all existing tables and migration history; zero sends or maintenance
+occurred. Existing standard Mail/external-client limitations remain.
