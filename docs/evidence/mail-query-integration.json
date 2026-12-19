@@ -1,0 +1,126 @@
+{
+  "scope": "Existing Email/query/queryChanges bounded validation and single-owner typed query/page binding; no new search/history/store",
+  "revisions": {
+    "baseMain": "f0675aae292664a02718cfc1f6716e5f138ab330",
+    "sdkRuntime": "0a6a6e5444bd094933d7fa1155b6d024e1d59e42",
+    "actualJourney": "488b91bd5a38997c2aa31c20800fbbdb75b8c233",
+    "engineRuntime": "ff4aa8fdbe7616d2d19707d84a1d140faa01dfd9",
+    "contract": "ba2ac4e4f3e3397b81e2aca5cff840adfcaf223b",
+    "engineDocumentation": "8482c8d9e31d6a061f37d7734352bb27b5f19f92"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/38",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/39",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7868188500",
+  "reviews": {
+    "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424099562",
+    "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424135243",
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/39#pullrequestreview-6424156284",
+    "engineFinal": "https://github.com/krokhale/kurriermail-platform/pull/39#pullrequestreview-6424202860",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/38#pullrequestreview-6424180825"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "130 SDK fixtures887.109083ms; SDK/application types, Biome/format/links/diff pass. Existing116 also pass; overlapping counts not added"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent runtime/qualifier",
+      "result": "130 fixtures/types pass at0a6; complete572-line488 qualifier/rootcommand source reviewed separately, no confirmed finding, no reviewer live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Exactff4 source and disposable tests",
+      "result": "85Rust2.18s/12 library probes ignored;ALL128HTTP111.993s; all-targetClippy denied5.65s/build13.26s/fmt/diff; predicate byte-equality independently checked after selected numeric normalization only"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Own HTTP/TLS and old-to-new policy",
+      "result": "85Rust2.26s/12 ignored;128HTTP114.415s and same128verifiedTLS123.295s;11overlappingfocused11.178s not added; actual old217\u2192candidate process policy/state1.458s; Clippy6.80s/build14.37s/fmt. Separate attribution"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual unchanged488 SDK/S3",
+      "result": "First run pass3816.276208ms/process4190.687708ms atff4;61 independent synthetic Emails/3sources/threads, new tenant finally inactive, no submissions/maintenance"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Previous provider read-only proof",
+      "result": "All7 records/statuses/canonical hashes/thread IDs equal priorb1a4 proof;2bound batches plus single wrappers,5delivered2deliveryIssue,0new sends"
+    }
+  ],
+  "behavior": [
+    "One queries.ts owns existing input/filter/result/helper; all3page query aliases share binder and all3EmailGets/derivedThreadGet require complete unique selected partitions",
+    "Canonical native account; represented integers only selected fields; raw omitted/null limit both1000, SDK omitted/undefined explicit50, explicitnull/safe numbers forwarded unchanged and bound to native cap",
+    "Existing17conditions/6comparators/8depth64units/canonicalDate/UUIDties/filter-before-collapse/query-v3 preserved; no search/history/schema/raw-object I/O expansion",
+    "Fixed id/thread SELECT sentinel10001 enforces10000matching uncollapsed cap with tooManyObjects even collapsed/zero windows; not a PostgreSQL scan/CPU/index scale claim",
+    "Canonical unique ordered query IDs, nonempty well-formed UTF8opaque state2048bytes, safe windows/counts/optional limits and total iffrequested; valid empty beyondtotal and independent states retained",
+    "Exact queryChanges arguments validate and currentRead precedes explicitcannotCalculateChanges; no tokenlookup/fakeemptydiff/typedfailing-onlyhelper/retry"
+  ],
+  "actualScenarios": [
+    "Endpoint and numeric Session limits asserted before folder/upload data; new tenant/two accounts/two principals with readOnlypeer,61Emails from3exact S3sources/threads",
+    "All17conditions and6sorts, Boolean empty/nested truth, foreign-folder predicates, UUIDties, before/after/size boundaries, collapse/representative selection and full55-member Thread flags",
+    "Raw omitted/null/oversize clamp1000 versus typeddefault50; zero/signed/anchor/ignored-offset windows, optional totals/limits, supported error types and explicitresync",
+    "Raw numeric lexical spellings are covered by engine HTTP cases, not claimed through SDK JSON.stringify; safe typed bounds covered by owning fixtures",
+    "Complete metadata/state/raw hashes unchanged across purequeries; orderedquery\u2192knownsyntheticdelete\u2192result-referenceGet returns legitimate notFound and updated count60",
+    "Cached readOnly session revocation/currentRead tested against post-ACL ownerbaseline, restoration works; finally disables only new tenant,0sends"
+  ],
+  "preservation": {
+    "tables": 32,
+    "preexistingColumns": 247,
+    "migrationRecords": 9,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "allPreexistingRowsAndHistoryEqual": true,
+    "configurationsUnchanged": 4,
+    "bindingUnchanged": true,
+    "receiptSha256": "90c0a993abbbddd02ec7a9643d5eb86e46d578e077c2b23c45d9ac62b7b5e6c1",
+    "priorSevenProofSha256": "74e217009f26ccd49f653f69d43158a468d3f5b8a4ea9e52719a74fe3c332cb4",
+    "priorSevenRecords": 7,
+    "newSends": 0,
+    "old21994AndFrontendsUntouched": true
+  },
+  "retainedFailures": [
+    "Unchanged SDK duplicate-ID response probe failed Missing expected rejection before and passes after; new fixtures retain distinct IDs without normalizing malformed output",
+    "Initial SDK lint required export ordering; qualifier raw-limit union needed explicit JSON-record annotation/import ordering, no assertion weakened",
+    "Engine initial obsolete SQLx QueryBuilder lifetime corrected to pinned0.9 API without dependency or behavior change; original111 default assertion intentionally amended50\u21921000 under frozen contract"
+  ],
+  "sourceHashes": {
+    "packages/engine-client/src/queries.ts": "73a1c6474f38aec740a5859ec305f4f5847e93f37558555889b51610daec2ce7",
+    "packages/engine-client/src/mail.ts": "13aef7fad927abc1b535a241251ec5f15add477bedf6cf7503a27eee8bc40a7c",
+    "packages/engine-client/src/method.ts": "48e75594894f792ca3c06e8267695d85d6fd44ef01104893c86e613dd7cf9cda",
+    "packages/engine-client/src/capabilities.ts": "80cc6eacbb98791f1bab0843745a875c2cb152cab85897a24e5a45991a4d01ae",
+    "packages/engine-client/src/types.ts": "0d3a12f909ae4f75efcef578ce18dd8bd836e309902bc148faaf98e370bf68d9",
+    "packages/engine-client/src/index.ts": "4ef930f7877bfc0d6fce2b00f76b917ca054f4a663630aed2050b2a7f443a07a",
+    "packages/engine-client/tests/queries.test.ts": "13e727b3c44f615c69597250b6d9125408b107dd8e05b2a5f8f56c689cdbc331",
+    "packages/engine-client/tests/mail.test.ts": "56795483cb1832af9a0153e847e64c76154b20ed3d232900003c9e18c04cbd89",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52",
+    "package.json": "edfdf82810f0128d8e96bc217079566b84e0f8fba3308e43ed717bb404d21ec5",
+    "apps/web/tests/mail-query.test.ts": "fe5f3d4ea0251d357001beaa6efc8246babceb91d38ebdc0da3fdbf067d2b8c1"
+  },
+  "limits": [
+    "No search index/bodysearch/queryhistory/schema/provider/infrastructure or existing-tenant maintenance; raw candidatecap bounds materialization, not DB latency",
+    "Existing represented-Number precision policy remains; no original JSON-token recovery/global parser/Date/write/digest change",
+    "Query/Get/Thread states and missing selections remain distinct, no atomic batch snapshot/retry/silent page-following",
+    "No full standard Mail/external-client/native PostgreSQL/UI/production qualification; UI deferred",
+    "Final backend source-equivalence passes and original engine39 is merged; normal-main SDK integration preserves all runtime/source hashes. Final lineage review and readiness/merge outcomes are tracked in linked PR reports."
+  ],
+  "provenance": {
+    "immutablePreImportSdkCommit": "b5a11624c7bf3e7c07d301d5681d3f5ad9005c72",
+    "immutablePreImportArtifactSha256": "b6cfb55bf881f77cf61557924d34d0e8f7cf0c0b761ee417188656d7652a9a8f",
+    "engineMainMerge": "87941841da538ccf5d476c9b95aca27032989cf9",
+    "engineMainParents": [
+      "f0675aae292664a02718cfc1f6716e5f138ab330",
+      "8482c8d9e31d6a061f37d7734352bb27b5f19f92"
+    ],
+    "engineMainTree": "a0f53ac8b274ee7339ec67663261b8e2ab84d7d1",
+    "normalMainIntegrationCommit": "37af3a5c1e96135b749a7d4eaaa6e412ebb43eca",
+    "engineProductionTree": "Exactly reviewedff4 through docs-only8482; original engine lineage retained",
+    "sdkRuntimeAndUnitTree": "Exactly0a6",
+    "qualifierAndRootCommand": "Exactly488",
+    "finalReadinessAndMerge": "Tracked in PR38 and PR39 reports; no additional runtime or API operation"
+  }
+}

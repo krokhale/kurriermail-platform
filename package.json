@@ -37,6 +37,7 @@
     "test:mail-import": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-import.test.ts",
     "test:mail-changes": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-changes.test.ts",
     "test:mailbox-query": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mailbox-query.test.ts",
+    "test:mail-query": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mail-query.test.ts",
     "test:canonical-cache": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/canonical-cache.test.ts",
     "test:operations": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/operations.test.ts",
     "dev:seed-pim": "node --env-file=local/web.env --conditions=react-server --import tsx apps/web/scripts/seed-pim.ts",
