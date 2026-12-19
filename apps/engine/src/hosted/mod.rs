@@ -36,6 +36,7 @@ mod provider_tests;
 
 mod provider_threads;
 
+mod email_mutation;
 mod email_parse;
 mod header_cache;
 pub mod header_cache_operator;

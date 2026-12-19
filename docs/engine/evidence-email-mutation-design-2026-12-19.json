@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-19",
+  "phase": "Design-only existing Email/set update/destroy inventory; not frozen and no runtime implementation",
+  "baseMain": "3f140eda865c6f4faee98691555d99fb9a4a1548",
+  "engineRuntimeEquivalentTo": "ff4aa8fdbe7616d2d19707d84a1d140faa01dfd9",
+  "binarySha256": "f33fe1e33aeb71e2c367c8fc1fe9915ca3f8a39e61b0dba84a1dc37ef74e5306",
+  "primaryReferences": [
+    "https://www.rfc-editor.org/rfc/rfc8620.html#section-5.3",
+    "https://www.rfc-editor.org/rfc/rfc8621.html#section-4.6"
+  ],
+  "probe": {
+    "testsPassed": 1,
+    "seconds": 1.308,
+    "scope": "Fresh disposable PostgreSQL UUID database/local processes and three imported synthetic Emails only; no shared fixture, AWS, submissions or maintenance",
+    "observations": {
+      "nullOperationMaps": "invalidArguments",
+      "operations101": "invalidArguments",
+      "compactAccountUuid": "accepted",
+      "compactTargetUuid": "accepted",
+      "updateDestroyOverlap": "whole-method invalidArguments",
+      "malformedTildeEscape": "item invalidProperties",
+      "unknownDestinationFolder": "item notFound",
+      "keywordsNull": "item invalidProperties",
+      "rawUnescapedSlashKeywordSuffix": "accepted as slash data",
+      "duplicateDestroy": "same ID appears in destroyed and notDestroyed:notFound"
+    },
+    "resourcesCleaned": true
+  },
+  "sourceAudit": {
+    "nonemptyCreate": "Existing vendor DraftSet/digest/replay path, separate selected contract",
+    "sharedPatchConsumer": "Submission on-success actions; do not globally change helper policy",
+    "sharedDestroyConsumers": [
+      "Copy cleanup",
+      "Draft replacement"
+    ],
+    "otherSharedOwners": [
+      "Mailbox/set SetArgs/object_error",
+      "Generic creation reference resolver"
+    ],
+    "sdkExistingOwnerGap": "setMessages has concrete binder; updateMessage still has weaker mail.ts setResult; no deleteMessage symbol exists"
+  },
+  "sdkBeforeEvidence": {
+    "owner": "Application lead; private mock-only expected-rejection failure, not independently executed here",
+    "observation": "Current character-count state schema accepts 2050 UTF8 bytes from 1025 accented characters; scoped byte-boundary correction proposed",
+    "noLiveApiCalls": true
+  },
+  "sourceSha256": {
+    "apps/engine/src/hosted/mutations.rs": "795e80243c6053ffe2298e8784cf305fc874334ff8bb179eabfa87a408586bcb",
+    "apps/engine/src/hosted/compose.rs": "679f1f844fb2eb46a2325af63902920d203cad5b2388972a854b23a08e3cb595",
+    "apps/engine/src/hosted/creation_ids.rs": "855fc24012ad1746f5598c7697ce215c7d8797a73d5d9b7e57ecd489ae0f539f",
+    "apps/engine/src/hosted/jmap.rs": "8272824a4936640aad71a44e732a66729a266fde0e03331329db1c8b63397603",
+    "apps/engine/src/hosted/submission.rs": "f6ee6a4ab180b5701ec87f6c11895558f1adea5155c5a7193e8efb9a6d18ee5a",
+    "apps/engine/src/hosted/copy.rs": "7cd163070ad27923eca44a5a5e86c3309c77e33553d852de7b4b489cedfe8b48",
+    "packages/engine-client/src/messages.ts": "928daf761295daee33529be17d292a03a5166dcde7a0112c9e043eb778b8b674",
+    "packages/engine-client/src/mail.ts": "13aef7fad927abc1b535a241251ec5f15add477bedf6cf7503a27eee8bc40a7c",
+    "packages/engine-client/src/index.ts": "4ef930f7877bfc0d6fce2b00f76b917ca054f4a663630aed2050b2a7f443a07a",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9"
+  },
+  "privateLogSha256": {
+    "email-mutation-design-probe.log": "d80aa86123f06eb567a40ec470cbd60c82ddf1d7dea22eadd825c6353a3c7f25"
+  },
+  "runtimeEditsAtCheckpoint": 0,
+  "newSends": 0,
+  "sharedRuntimeRestart": false,
+  "recommendedChoicesNotYetFrozen": [
+    "Nullable noncreate operation maps; requestTooLarge for fully valid original operation count above100",
+    "Canonical native account/record target lookup, explicit prior raw UUID alias compatibility amendment",
+    "Owning noncreate creation resolution with method-level target collision exception and per-item destination collision failures",
+    "Destroy first-order dedup and per-update willDestroy rather than whole-method overlap error",
+    "Route-only invalidPatch/property classification and keyword-null default reset; raw slash behavior/shared consumers preserved",
+    "Same SDK mutation owner for bulk and existing single update, UTF8-byte state and preflight existing counts without global validators change"
+  ]
+}

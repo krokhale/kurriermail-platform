@@ -1,5 +1,13 @@
 # Hosted engine rollout status
 
+The [noncreate Email mutation candidate](email-mutation-preview.md) passes author
+Rust/HTTP/TLS, rollback and old vendor replay checks. Independent focused acceptance,
+the preserving restart from ff4 to 6436 and actual no-send SDK/S3 pass. All existing
+rows/history/configuration and seven prior provider records/bytes/statuses remain
+preserved. [Evidence](evidence-email-mutation-2026-12-19.json) separates the broad
+baseline, corrected field diagnostic and focused checks. No schema/store/send or
+production change is selected.
+
 The [Email/query boundary preview](email-query-preview.md) passes author checks
 for strict arguments/numerics/capacity/windows and explicit resync over the same
 query policy. Independent review, the preserving restart from 217 to ff4aa8f and
