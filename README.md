@@ -40,6 +40,11 @@ Contacts and Calendar use real engine-owned vCard/iCalendar collections, explici
 grants, conditional editors, durable changes, a month grid and phone agenda.
 Native hosted CalDAV/CardDAV and scheduling are not implied by this preview.
 
+The [body-cache policy](docs/body-cache-qualification.md) removes four redundant
+derived fields from new hosted metadata and provides bounded, explicit operator
+compaction for selected existing accounts. Actual SDK/S3 qualification preserves
+mail behavior and prior provider proofs; canonical bytes remain in object storage.
+
 The maintainer has authorized merging reviewed platform/SDK work. The
 [integration report](docs/main-integration.md) records the preserved stack and
 deferred UI evidence. No customer migration or production deployment is included;
