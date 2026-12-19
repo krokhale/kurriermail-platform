@@ -100,3 +100,8 @@ next agreed storage-only policy and explicitly scoped operator compaction. Its
 [read-only baseline measurements](evidence-cache-footprint-baseline-2026-12-19.json)
 separate JSONB value transfer from physical TOAST savings. Implementation and
 qualification are pending; no existing data is compacted by the contract.
+
+[Metadata body-cache policy and operator maintenance](body-cache-maintenance.md)
+remove four unused persisted body fields without changing canonical bytes or
+header semantics. The new-write fence is additive; existing-row compaction is
+explicitly scoped, bounded and separately qualified.
