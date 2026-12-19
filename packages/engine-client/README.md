@@ -211,6 +211,12 @@ rendering, streaming and hosted native-client parity remain outside this slice.
 
 ## Cross-account copy and guarded move
 
+Copy timestamp overrides retain the existing UTC ISO subset and require exact
+microsecond precision in the original string, a nonzero written fraction and at
+most40 characters. Extra zero tails remain valid; invalid input sends nothing.
+See [the precision correction](../../docs/copy-date-precision-sdk.md) for its
+separate qualification status and unchanged import/replay policy.
+
 `mail.copyMessages` follows the [two-phase copy contract](../../docs/engine/copy-contract.md).
 Supply different source/target accounts, explicit target mailbox memberships and a
 stable caller-generated `mutationId`. Moving also requires a frozen

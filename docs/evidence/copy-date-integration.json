@@ -1,0 +1,118 @@
+{
+  "scope": "Copy-only original receivedAt fraction admission; unchanged two-phase copy/cleanup and import/date policies",
+  "revisions": {
+    "baseMain": "a248bb3b946f806b3f92c0539d8d5efa8a4ddb0f",
+    "sdkRuntime": "e7b7e6c680e22bc2a5bd32b08539fc86b4ade84d",
+    "actualJourney": "874b50de15761bfe232eb4000cbcc4df1088556e",
+    "engineRuntime": "2170534efcd2e5ff2f63be24d355a4f23525f3e9",
+    "contract": "a8e9dd384e1a6a0db5084adfb12f81a49021513b",
+    "engineDocumentation": "9330ed63cf67c4e9e8b0c93bb7d398162566417b"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/36",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/37",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990",
+  "reviews": {
+    "sdkRuntimeAndFullQualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423800507",
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423833158",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/37#pullrequestreview-6423891597",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/36#pullrequestreview-6423871767"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "116 fixtures1496.539625ms, SDK/application types, Biome/format/whitespace/local links pass; two focused fixtures added, other114 retained"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent runtime and full385-line qualifier source",
+      "result": "116 fixtures1154.761708ms/types; exact874 combined source reviewed, no confirmed finding; no reviewer live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Exact217 separate checkout/target",
+      "result": "85Rust2.81s/12 library probes ignored;7 affectedCopyHTTP5.766s;5 explicitCopyPG3.15s; Clippy denied5.06s/build11.68s/fmt/diff pass; not a full123suite rerun"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Own scoped checks and historical receipt compatibility",
+      "result": "85Rust2.21s/12 ignored;7 affectedHTTP5.382s and same7verifiedTLS5.573s;5CopyPG1.48s; unchanged reproducer1.051s; old-binary-written COMPLETE/PENDING receipts across disposable restart1.461s; Clippy4.962s/build11.271s/fmt. Separate attribution, overlapping checks not summed"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual unchanged874 SDK/S3",
+      "result": "First run pass3845.934459ms/process4209.545167ms at217; fresh synthetic tenant finally inactive, no sends/maintenance"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Separate previous-provider readonly proof",
+      "result": "All7 statuses/records/canonical hashes/thread IDs equal import proof4091;2 bound batches plus single wrappers,5delivered2deliveryIssue,0new sends"
+    }
+  ],
+  "behavior": [
+    "Original nonzero digits beyond six are rejected before Chrono can discard them; nonzero exact fractions with extra zero tails within40 bytes preserve exact caller strings and stored instants",
+    "Existing Copy T-at10/uppercaseZ/RFC3339/calendar/nanos/leap/zero-fraction and per-item error precedence retained; one local10-line guard, no shared Date abstraction/import/global codec change",
+    "Fresh invalid items return invalidProperties receivedAt alongside valid neighbors; all-failed is state-stable; same-key partial replay/digest conflicts retain original input semantics",
+    "Historical COMPLETE/PENDING receipts remain replay-before-new-validation under current grants, without rewriting stored dates, IDs or bytes; SDK typed invalid input now fails before transport, raw call retains native receipt access",
+    "SDK copy-only Zod refinement keeps signature/error type/frozen UUID/guards/one transport; no automatic retry or string rewrite; invalid precision/zero/length input sends nothing"
+  ],
+  "actualScenarios": [
+    "Existing copy/independent duplicates/malformed raw recovery/guarded move/current rights/cleanup outcome/replay checks unchanged, using new tenant only",
+    "After original5-copy oracle, raw newUUID mixed .1234560001Z and .0000010001Z fail individually while .1234560000Z copies and reads exact.123456Z with identical S3 bytes",
+    "Raw partial replay preserves original stale guard/result, changed date string conflicts, all-failed newUUID keeps Email state and count6",
+    "Typed40-character exact zero tail persists.123456Z, raw bytes/source summary unchanged, explicit replay creates no extra copy and final count7",
+    "Dev endpoint and existing crossAccountCopy discovery asserted; finally disables only test tenant; zero submissions or maintenance"
+  ],
+  "preservation": {
+    "tables": 32,
+    "preexistingColumns": 247,
+    "migrationRecords": 9,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "allPreexistingRowsAndHistoryEqual": true,
+    "configurationHashesUnchanged": 4,
+    "bindingUnchanged": true,
+    "receiptSha256": "60d8549f0b19dbfe0ade35a90c1692dfaf0009ae9eb72f68831fe1000d758ee0",
+    "priorSevenProofSha256": "b1a4076a4ca4e7ddfad86553984adc823795d842e342c6991dc8eba89cfb3c76",
+    "priorSevenRecords": 7,
+    "newSends": 0,
+    "old21994AndFrontendsUntouched": true
+  },
+  "retainedFailures": [
+    "Unchanged native HTTP/PG reproducer accepted and rounded both invalid originals; expected-red1.245s retained, first unsupported-OpenSSL setup ran0tests and is not counted",
+    "Original SDK neutral probe and success-backed fixture reproduce missing rejection; earlier empty mock caused artificial invalidResponse and was corrected before final red, without weakening assertions",
+    "SDK shared fixture membership widened toBoolean during type check; true literal preserved before execution, no oracle changed; first actual journey passed"
+  ],
+  "sourceHashes": {
+    "packages/engine-client/src/copy.ts": "e636c094895ddf7445bb18a751f040d2f5a6fce99b17dacd858ceb7a073ead04",
+    "packages/engine-client/tests/copy.test.ts": "3b0ba3e5a18e3b3236bce4948bc05b7a933326a5d716c52033e06504d8a249b2",
+    "apps/web/tests/copy.test.ts": "cdd5c50ce1f43b283d63d477e2671ea08b0748dfd5afa14e1c4e54a9df981955",
+    "packages/engine-client/src/imports.ts": "944c8640a3d19fc31ba7285c3b2aa26ca7f7af8e952bdd07624606cd55941cd7",
+    "packages/engine-client/tests/imports.test.ts": "008fe82946c89b3f0ed0a586421e434f00acb2cd7cca180a3bbb03c6c318a055",
+    "package.json": "fc9b061f818dbfd376da7cc47a318bd9d6702238b59ee3e158cb7f5d15c7a039",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52"
+  },
+  "limits": [
+    "Selected Copy-only correction, no standard Mail/external-client/native PostgreSQL/UI/production qualification",
+    "No schema/store/provider/infrastructure or existing-tenant maintenance; synthetic permissions only; no sends",
+    "Import offset/zero-tail/lexical policy remains byte-identical; no shared date abstraction or global parser change",
+    "Historical lossy persisted dates are not repaired; replay and exact request fingerprints stay authoritative",
+    "Unchanged89f broad paths reuse prior qualification; no full123-case candidate suite claim",
+    "Engine final source-equivalence and normal main integration are complete; final exact-head SDK lineage/Ready/guarded merge outcomes are recorded in PR36"
+  ],
+  "provenance": {
+    "qualifiedSdkEvidenceCommit": "198af6e1e03f5c2f6022cc50962e33c95deb63ee",
+    "qualifiedSdkArtifactSha256": "dc07e53b3b0581a9a9d472eb4ef4c66420d28c79668519743f77d66c4f2117c1",
+    "engineMainMerge": "beb4576ee819dffc4b26a0b70937f2ff82669717",
+    "engineMainParents": [
+      "a248bb3b946f806b3f92c0539d8d5efa8a4ddb0f",
+      "9330ed63cf67c4e9e8b0c93bb7d398162566417b"
+    ],
+    "engineMainTree": "94e7135bfd64721fa5b0dc8f24a6557d98787593",
+    "normalMainIntegration": "64ea0729383d431d91ceb52eda33156fc420b391",
+    "qualificationRuntimeAndInputsUnchanged": true,
+    "repeatedSuitesRequired": false
+  }
+}
