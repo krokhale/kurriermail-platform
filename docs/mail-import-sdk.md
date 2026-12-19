@@ -9,7 +9,8 @@ There is no second transport, store, registry, feature gate or operator endpoint
 The [frozen engine contract](https://github.com/krokhale/kurriermail-platform/blob/7e8d20881e6bb6e0135056dacf469c4be84eb7d8/docs/engine/email-import-contract-proposal.md)
 was [recorded before code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7866465435).
 The matching engine89f implementation is independently reviewed. Its preserving
-dev upgrade and actual SDK/S3 journey pass; final PR integration remains pending.
+dev upgrade and actual SDK/S3 journey pass. Linked PR reports record final
+readiness and merge outcomes.
 [Public evidence](evidence/mail-import-integration.json) separates author and
 independent checks, exact source revisions and preservation receipts.
 
@@ -115,4 +116,4 @@ read-only proof retained all7 prior SES records/statuses/canonical hashes/thread
 (5delivered,2deliveryIssue) across two bound batches and individual wrappers, with
 zero new sends. No UI, existing-tenant grants, schema, provider, infrastructure,
 standard Mail/external-client or production claim follows. Final backend evidence
-and engine-first normal main integration remain PR workflow gates.
+and engine-first normal main integration are tracked in the linked PR reports.

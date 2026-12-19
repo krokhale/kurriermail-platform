@@ -5,7 +5,8 @@
     "sdkRuntime": "946667e7e8e11dca9fc7459932634978d818c0ec",
     "actualJourney": "0cab739fcbad68615c6edf5c03131638fc3b9e3b",
     "engineRuntime": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
-    "contract": "7e8d20881e6bb6e0135056dacf469c4be84eb7d8"
+    "contract": "7e8d20881e6bb6e0135056dacf469c4be84eb7d8",
+    "engineDocumentation": "6934e0eebe2c4dcf04460624b6c7395fffb01175"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/34",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/35",
@@ -13,7 +14,9 @@
   "reviews": {
     "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423416671",
     "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423469220",
-    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423646577"
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423646577",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423700574",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423679506"
   },
   "checks": [
     {
@@ -105,6 +108,19 @@
     "Existing per-object storage bound, not a new hard remaining-byte transport guarantee; work units are not heap or throughput measurements",
     "Copy/global Date paths unchanged; offset/zero-fraction/native lexical extensions and skipped unrepresentable Received remain explicit preview exceptions",
     "No live schema, store, provider, infrastructure or existing-tenant grant change; synthetic permissions only; no sends/maintenance",
-    "Final engine documentation/source-equivalence review and engine-first normal main integration remain workflow gates"
-  ]
+    "Engine final documentation/source-equivalence and normal main integration are complete; final exact-head SDK lineage/Ready/guarded merge outcomes are recorded in PR34"
+  ],
+  "provenance": {
+    "qualifiedSdkEvidenceCommit": "fb79d66e472ae85682840b1c1356c0381e4b7378",
+    "qualifiedSdkArtifactSha256": "e453a1dbd9f1694d78fdc525920d9c4696304725b38b97a94f4438e2156be8d6",
+    "engineMainMerge": "d3118560ea75329b1b7a0a13544bd58c4d96238c",
+    "engineMainParents": [
+      "86cafc7a93e4018b72ec8c374e8e3d9238058f2f",
+      "6934e0eebe2c4dcf04460624b6c7395fffb01175"
+    ],
+    "engineMainTree": "99779969122b97f774f3b0c9a9c2087f21b62141",
+    "normalMainIntegration": "185d8c5d1b5f836c59a45037ac3acaeaf018314f",
+    "qualificationRuntimeAndInputsUnchanged": true,
+    "repeatedSuitesRequired": false
+  }
 }

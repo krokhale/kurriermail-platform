@@ -188,5 +188,5 @@ rewriting strings. It reuses the existing method/capability path and has no repl
 token or automatic retry. The matching engine review,114 SDK fixtures and actual
 no-send SDK/S3 journey pass. The preserving restart retained all existing records
 and all7 provider proofs; [public evidence](evidence/mail-import-integration.json)
-records exact revisions and separately attributed checks. Final PR integration
-remains pending.
+records exact revisions and separately attributed checks. Linked PR reports
+record final readiness and merge outcomes.
