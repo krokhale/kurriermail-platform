@@ -86,3 +86,12 @@ terminates cleanup without returning mail metadata. Copies reuse immutable bytes
 and source/target access remains engine-owned. No copy UI or external-client
 authentication qualification is implied. The engine coverage matrix continues to
 track the remaining standard methods, header/MIME creation semantics and search.
+
+The [Email/parse checkpoint](evidence/parse-integration.json) adds read-only
+interpretation of raw, private-upload and nested message blobs, with null mailbox
+identity and origin-bound derived parts. Independent engine review and the actual
+SDK/S3 journey cover privacy, current access, exact downloads and no mailbox-state
+changes from parsing. The hosted parser also accepts large opaque encoded EML
+attachments consistently through import, ordinary reads and canonical part
+downloads. Existing native recursive guard semantics remain unchanged. Dynamic
+header forms and the remaining full standard Mail gates stay in the engine matrix.

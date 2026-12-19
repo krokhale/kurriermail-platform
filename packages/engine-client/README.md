@@ -223,8 +223,11 @@ support and never derives a new downloadable token. Uploader privacy, expiry and
 current Read enforcement remain engine responsibilities across I/O and decoding.
 Parsing/downloads do not renew temporary upload lifetimes.
 
-41 SDK fixtures and package/application types pass, including mixed results,
-nullable identities, ordered headers, origin binding, path limits and capability
-gating. The engine implementation and real SDK/S3 parsing journey are pending
-separate review and qualification; no active fixture upgrade or new UI is included
-in this SDK checkpoint.
+The [parsing evidence](../../docs/evidence/parse-integration.json) records 41 SDK
+fixtures, package/application types, assigned independent review, 85 engine HTTP
+regressions and real SDK/S3 nested-message qualification. That journey covers
+private/shared origins, large attached EML, binary/empty/Unicode/CRLF downloads,
+revocation, deletion and unchanged mailbox state from parsing. All seven earlier
+SES jobs retain their outcomes and canonical hashes with zero new sends.
+`pnpm test:parse` creates only new synthetic resources and performs no submission.
+No parsing UI or complete standard Mail capability is claimed.
