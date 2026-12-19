@@ -5,7 +5,8 @@
     "sdkRuntime": "a12693e27ab2fc25c4a2d9056bf87d639585d074",
     "actualJourney": "615cab932a7460d77974ea0181d92ce53721743a",
     "engineRuntime": "1560fc58b0c9f5ceb7c0030c958a31ebfa52a169",
-    "contract": "e1ad8ad53fc0d7a75aceece88d5a13eaec35ee10"
+    "contract": "e1ad8ad53fc0d7a75aceece88d5a13eaec35ee10",
+    "engineDocumentation": "895f76f1bc1ff01328361d6f70f8e371d1c6ced5"
   },
   "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/32",
   "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/33",
@@ -13,7 +14,9 @@
   "reviews": {
     "sdkRuntimeAndQualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423071368",
     "fixtureCorrection": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423136492",
-    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/33#pullrequestreview-6423114164"
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/33#pullrequestreview-6423114164",
+    "engineFinalSourceEquivalence": "https://github.com/krokhale/kurriermail-platform/pull/33#pullrequestreview-6423174195",
+    "sdkPreImportAggregate": "https://github.com/krokhale/kurriermail-platform/pull/32#pullrequestreview-6423158953"
   },
   "checks": [
     {
@@ -122,6 +125,19 @@
     "Existing represented-Number precision policy; no original token recovery or global parser change",
     "No standard Mail advertisement, Identity/Submission changes, external-client auth, native PostgreSQL protocol, UI or production qualification",
     "No new journal/table/index/store/schema/provider change or existing-tenant grant/maintenance edits; grant setup/revocation/restoration only in the new synthetic tenant;21994 and both frontends untouched",
-    "Final engine documentation/source-equivalence review and normal main integration are recorded in later provenance, not claimed here"
-  ]
+    "Engine final documentation/source-equivalence review and normal main integration are complete; final SDK exact-head lineage review/Ready/guarded merge remain PR workflow gates"
+  ],
+  "provenance": {
+    "qualifiedSdkEvidenceCommit": "7fbd08216eeb0b0e774a9e3342a17f535647ff21",
+    "qualifiedSdkArtifactSha256": "3418538b6768d925f71860b79d5dbc01d8d9aa4d25fb6c06e1f2dc384f41150a",
+    "engineMainMerge": "b5342cd4842052aac20e3cc211778445395b13b3",
+    "engineMainParents": [
+      "abc47ed17f09e73dd22c2d13d9005ea2140caca3",
+      "895f76f1bc1ff01328361d6f70f8e371d1c6ced5"
+    ],
+    "engineMainTree": "a1963e6343bf5741a7f6306adb5d6906063a3a73",
+    "normalMainIntegration": "f7fcc624d4ad1cac54f480154dd27ed6b0c25011",
+    "qualificationRuntimeAndInputsUnchanged": true,
+    "repeatedSuitesRequired": false
+  }
 }
