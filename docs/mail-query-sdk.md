@@ -60,3 +60,16 @@ check required export ordering only; no runtime assertion was weakened.
 Independent exact-source review, the matching checked engine and a fresh no-send
 SDK/S3 journey remain qualification gates. No schema/store/search index/history,
 provider/UI/production change or full standard Mail/external-client claim follows.
+
+The committed `pnpm test:mail-query` qualifier is type-checked but unexecuted until
+the reviewed engine handoff. It asserts the dev endpoint and numeric discovery
+limits before mail data, creates only a fresh tenant/two accounts/two principals,
+and seeds61 independent Emails from three exact S3 sources/threads. It covers all
+17 existing conditions, six comparators, Boolean truth, foreign-folder predicates,
+UUID ties, raw default/null/clamp versus typed50, windows/collapse/thread flags,
+and complete metadata/byte stability across pure reads. An ordered raw batch
+deletes one known synthetic selection between query and Get, retaining notFound;
+cached-reader revocation is checked against a fresh post-ACL baseline. Finally
+disables only that tenant. No submission, maintenance or old fixture change.
+A first type check needed an explicit JSON-record annotation for the raw-limit
+fixture union; no assertion was relaxed. Import ordering was corrected by lint.
