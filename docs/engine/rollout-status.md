@@ -2,9 +2,11 @@
 
 The [changes boundary preview](mail-changes-preview.md) implements the frozen
 Mailbox/Email/Thread argument, cursor and atomic-page contract over the existing
-journal. Its implementation checkpoint leaves the current development runtime
-unchanged while independent engine review and actual no-send SDK qualification
-are pending. No schema, history, writer or SSE format change is selected.
+journal. Author/independent checks, the preserving development restart and actual
+no-send SDK/S3 qualification pass with [revisioned evidence](evidence-mail-changes-2026-12-19.json).
+All existing rows/migrations/configuration and seven provider proofs survived.
+The retained failed SDK fixture attempt and its source-only correction are
+separately attributed. No schema, history, writer or SSE format change is added.
 
 The [Mailbox/query completion preview](mailbox-query-preview.md) has passing
 author Rust/PostgreSQL/HTTP/TLS checks for bounded filters, tree ordering, paging,

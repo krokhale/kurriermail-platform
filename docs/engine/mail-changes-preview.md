@@ -3,6 +3,8 @@
 Mailbox/changes, Email/changes and Thread/changes use one bounded reader over the
 existing atomic journal. The [frozen contract](mail-changes-contract-proposal.md)
 was [recorded before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7865504458).
+Author and independent checks, the preserving development restart and actual
+SDK/S3 qualification pass with [separate revision attribution](evidence-mail-changes-2026-12-19.json).
 No migration, writer, shared state codec, replay receipt, SSE behavior or object
 storage operation is added or changed.
 
@@ -74,9 +76,28 @@ exceeded the existing Session JSON macro's recursion budget when adding two
 discovery fields; assigning those fields on the constructed value fixed it
 without changing compiler limits or dependencies. Its failure log is retained.
 
-The implementation checkpoint still requires independent exact-head engine
-review, a coordinated preserving development restart and the reviewed SDK's
-fresh-tenant no-send journey plus seven-provider-record readback. The existing
-development service remains unchanged until that handoff. Production deployment,
-history retention guarantees, Identity/Submission changes, external-client auth,
-full Mail readiness and UI remain separate work.
+Independent exact-source review passes 79 Rust tests, 117 HTTP cases in 103.163s,
+the explicit conservative-Get PostgreSQL probe in 0.28s and warnings-denied
+all-target Clippy, formatting and build. Verified TLS remains separately
+attributed author evidence. No confirmed engine finding remains in this scope.
+
+The coordinated development restart to reviewed1560 preserved all existing rows
+and 247 columns across 32 tables, all nine migration records/checksums and all
+four configuration files. Both engines remained healthy. No migration, apply,
+grant/store/configuration change, frontend restart or send was made.
+
+The first SDK attempt stopped before folder/upload/mail preparation on a test
+assumption that optional Archive was a default folder. That source-review miss
+and failure log are retained. The reviewed fixture correction uses its new live
+custom A folder alongside Inbox, retaining the same strict two-folder checkpoint
+oracle. The corrected actual SDK/S3 journey passed in 3.980515208s against
+reviewed1560, including discovery, atomic/cancelled/continuing pages, actual
+producer states and initial SSE, current Read/revocation/restoration, raw hashes
+and pure-read state equality. Only its fresh synthetic tenant was disabled.
+The SDK runtime remained unchanged. A separate read-only verifier retained all
+seven prior provider records, canonical hashes and thread IDs: five delivered,
+two deliveryIssue, zero new sends. The retained failed attempt is not counted
+as a passing journey, and no engine fix or second restart was needed.
+
+Production deployment, history retention guarantees, Identity/Submission changes,
+external-client authentication, full Mail readiness and UI remain separate work.
