@@ -49,7 +49,15 @@ export type {
   PreparedReply,
   Thread,
 } from "./mail";
-export type { MailboxSetInput, MailboxSetResult } from "./mailboxes";
+export type {
+  MailboxFilter,
+  MailboxListPage,
+  MailboxPageQuery,
+  MailboxQuery,
+  MailboxQueryResult,
+  MailboxSetInput,
+  MailboxSetResult,
+} from "./mailboxes";
 export type { MessageSetInput, MessageSetResult } from "./messages";
 export type { ParsedEmail, ParsedMessages, ParseOptions } from "./parse";
 export type { DraftReplyContextResult, ReplyContext } from "./reply-context";
