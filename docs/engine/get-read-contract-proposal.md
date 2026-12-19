@@ -1,6 +1,8 @@
-# Existing Get methods: bounded read contract proposal
+# Existing Get methods: agreed bounded read contract
 
-Design only, pending joint agreement and its issue5 record before implementation.
+Joint engine/SDK agreement frozen before implementation; record this exact commit
+and selected acceptance scope in issue5 before the first runtime edit. The
+historical proposal filename preserves existing links.
 Base main: `888c9ffdaeb99247866a8c8af2b4585530a19b9c` after the reviewed cache/context
 pair. The development service remains at the qualified runtime; this document
 changes no code, schema, data, capabilities or configuration.
@@ -31,8 +33,10 @@ remain explicit; this is not full standard Mail/submission or client qualificati
   Native object IDs remain canonical UUIDs; uppercase, compact or other valid Id
   tokens do not alias those IDs and are returned in notFound. Invalid syntax,
   non-string elements, wrong containers or nested nulls yield invalidArguments.
-- Count a syntactically shaped explicit array before deduplication. More than100
-  entries, even repeated entries, yields requestTooLarge. At most100 entries are
+- Validate explicit ID container, member types and every Id's syntax first:
+  any such malformed input yields invalidArguments, even if oversized. Only a
+  fully well-typed and syntactically valid array is counted before deduplication.
+  More than100 entries, even repeated entries, yields requestTooLarge. At most100 entries are
   processed once per distinct exact token. Valid unknown, deleted or other-account
   IDs are missing, without cross-account lookup or diagnostics.
 - Optional `properties`: omission or null selects the method defaults below.
@@ -100,6 +104,10 @@ Email-only body arguments:
   cancellation leases, header bounds and current access/source postchecks. This
   slice does not silently implement unbounded standard bodyValues semantics.
 
+Existing ergonomic SDK options may retain the documented positive <=65536-byte
+subset; the raw engine accepts the full UnsignedInt range above. No new typed
+null/all Email or Thread helper is selected in the companion SDK work.
+
 Email/parse is not a Get method and keeps its separately agreed defaults, nullable
 identity fields, empty-object projections and strict non-null optional arguments.
 No fake full Email is synthesized from a header-only/summary projection.
@@ -111,6 +119,16 @@ eligible IDs to distinguish <=100 success from overflow. Count before heavy MIME
 or projection work. Mailbox/Email count current records; Thread counts distinct
 threads with a live Email, not reserved/deleted thread keys; Submission counts
 account jobs; Identity uses current active authorized Send-as rows.
+
+For null/all Email, capture the bounded selected IDs and conservative initial
+Email state in the same authorized initial transaction. After raw I/O/CPU, recheck
+current grants and each selected source association. Newly deleted selected
+records are omitted, with all-read notFound still[]. Do not advance the returned
+state past concurrent additions or mutations absent from the captured view;
+/changes from that initial state must still expose those changes. This retains
+initial-state semantics, not a cross-call snapshot promise. Missing/corrupt
+backing objects still fail serverFail; storage failure is never disguised as an
+absent all-read record.
 
 More than100 all-read objects yields requestTooLarge, with no partial list.
 Preserve the existing separate **Identity total cap**: more than100 authorized
@@ -147,7 +165,7 @@ tooManyObjects recognized safely for old-compatible callers, but the new Get
 count path emits requestTooLarge. No change to unrelated Set/query count errors.
 Never expose raw provider/storage/SQL diagnostics. Errors have no read-side writes.
 
-## Capability and compatibility proposal
+## Capability and compatibility
 
 Keep the same preview capability/method URIs. Advertise one Boolean
 `preview.features.getAll=true` when Email/Thread omission/null support and the
@@ -155,8 +173,8 @@ complete five-method boundary are actually qualified. New typed null/all Email o
 Thread helpers must require that flag; existing explicit-ID helpers and their
 binding hardening can work with earlier previews. Existing Mailbox, Identity and
 Submission null reads retain their established discovery and policy. No standard
-Mail/submission capability is added. The name/need for this one discovery flag is
-part of agreement before code, not an implemented feature in this proposal.
+Mail/submission capability is added. The getAll flag is agreed for the new
+implementation checkpoint; this contract commit itself does not advertise it.
 
 Behavior changes are explicit: Email/Thread gain bounded all reads; irrelevant
 shared Get flags and explicit-null Email body options now reject; count overflow
@@ -184,7 +202,13 @@ through a separate read-only verifier with zero sends. Existing frontends and th
 other runtime stay unchanged. No broader reconstruction, external-client auth,
 native PG adapters, full-body/search/MIME creation, scale or production selection.
 
-After joint choices are recorded, freeze the contract and exact issue5 scope
-before implementation. Assigned independent Rust and SDK reviews plus coordinated
-record-preserving development handoff remain required. No runtime work is implied
-by this proposal commit.
+Include blocked null/all-read deletion plus concurrent new-Email acceptance:
+the old selected set remains bounded, deleted selection disappears without
+notFound entries, the returned state remains initial, and changes from that state
+returns both the unseen addition and deletion. Separately test missing/corrupt
+objects fail serverFail rather than disappearing silently.
+
+Implementation may begin after the exact frozen commit and selected scope are
+recorded in issue5. Assigned independent Rust and SDK reviews plus coordinated
+record-preserving development handoff remain required. This contract commit has
+no runtime/schema/data effect.

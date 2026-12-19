@@ -119,7 +119,8 @@ Only two new synthetic account scopes were reconstructed. Historical-account
 backfill, production migration and standard-Mail/external-client qualification
 remain unselected.
 
-The next [Get read-contract proposal](get-read-contract-proposal.md) is design
-only: strict per-method arguments, complete unique ID results, bounded all reads
-and finite count errors over the existing model. Its choices must be agreed and
-recorded before runtime work; existing MIME and Identity preview exceptions remain.
+The [agreed Get read contract](get-read-contract-proposal.md) selects strict
+per-method arguments, complete unique ID results, bounded all reads and finite
+count errors over the existing model. Its historical filename is retained. The
+exact frozen commit must be recorded before runtime work; existing MIME and
+Identity preview exceptions remain. This documentation checkpoint changes no code.
