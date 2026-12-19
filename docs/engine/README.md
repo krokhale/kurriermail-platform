@@ -87,3 +87,10 @@ The [Email/parse preview](email-parse-contract.md) implements read-only private
 upload/Email interpretation and stable nested-message part IDs. Its
 [revisioned evidence](evidence-parse-2026-12-19.json) records author checks,
 independent engine review, actual SDK/S3 qualification and seven-job preservation.
+
+The [canonical header projections](header-projections-contract.md) implement
+explicit root and MIME-node Get/Parse selectors with shared work limits. The
+[header evidence](evidence-headers-2026-12-19.json) records author checks; independent
+engine review and actual SDK/S3 qualification also pass. All prior provider jobs,
+bytes and states survive the record-preserving upgrades and no-send readback.
+Legacy convenience-cache equivalence remains a separate standard Mail gate.

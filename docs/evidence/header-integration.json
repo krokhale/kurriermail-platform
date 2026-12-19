@@ -1,0 +1,155 @@
+{
+  "scope": "Canonical root/MIME-node header projections and server SDK; synthetic isolated data; no new UI, sending, merge or production deployment",
+  "revisions": {
+    "base": "e52c3744ca6530911df71b97155da4f99dac6e20",
+    "sdkRuntime": "83c96a555ed30da6d3c62cfc178d3656cd57ff8d",
+    "integrationTest": "077f25e2344465b05fd4d582ebd28b44fa15294e",
+    "engine": "2c0c8a546b0fc68deb12a98feda852636d45bdd5",
+    "engineImport": "7174e801506e2fbfa52f8fc7e9004d6dd03fb959",
+    "contractCommits": [
+      "81d8cabdd73cfab70d57ec4a3038eb9df28b28cc",
+      "712c3abf65edf65d2964ad78a399243da648f4e9"
+    ],
+    "engineDocumentation": "9ecd5463a2f6d084674a7fc274d1a2cb9f938894",
+    "engineDocumentationImport": "79fb9c958673cb351817a8ab761b6e215b21146f"
+  },
+  "pullRequests": {
+    "sdk": "https://github.com/krokhale/kurriermail-platform/pull/18",
+    "engine": "https://github.com/krokhale/kurriermail-platform/pull/19"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "SDK fixtures and package/application TypeScript",
+      "result": "48 tests passed in 422.918 ms on Node 24.22.2; types, scoped formatting and whitespace pass; existing createdIds non-null warning unchanged"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Focused SDK Date correction",
+      "result": "48 tests passed in 516.791 ms on Node 24.20.0 and package types pass; leap-second finding resolved",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/18#pullrequestreview-6421144594"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Initial engine 9bf full HTTP/PostgreSQL and real lifecycle suite",
+      "result": "92 HTTP cases passed in 89.042 s; 2 explicit PG cases passed in 4.51 s, including current grant/delete/hash/cancellation and cache/state equality"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Final engine 2c0c build/library/affected HTTP and retained probes",
+      "result": "64 Rust tests passed in 2.25 s; 9 unchanged provider/copy cases ignored. 11 header HTTP cases passed in 6.890 s; unchanged group probe in 1.907 s and Q probe in 1.042 s pass. Earlier unchanged kernel coverage reused explicitly; source fingerprints match",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421335732"
+    },
+    {
+      "owner": "engine author",
+      "check": "Final full HTTP/verified TLS and all-target Clippy",
+      "result": "96 HTTP cases passed in 84.012 s; 96 verified TLS cases passed in 89.232 s; warnings-denied Clippy/build/fmt/diff pass. Separately attributed, not represented as independently rerun"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual SDK/S3 complete header journey",
+      "result": "Passed in 4.221515 s (runner 4.475880 s) on engine 2c0c/app 717; new synthetic tenant deactivated; 0 submissions"
+    },
+    {
+      "owner": "engine author",
+      "check": "Owned fixture upgrades",
+      "result": "Every preexisting row in 32 tables and every migration row/checksum identical across final upgrade; failed-test tenant records, old provider/Mail/DAV/grants and original services/frontends preserved"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Final read-only provider verifier",
+      "result": "All 7 records exactly equal the prior parse-qualified receipt: same outcomes, canonical hashes and original browser thread; 0 new sends"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Final aggregate source/evidence coverage at2184ef9",
+      "result": "SDK runtime/tests/manifest remain83c; strengthened integration fixture077 and exact owner engine2c0c imports inspected; all4 public source fingerprints and attribution checked; no new SDK finding; actual results separately attributed",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/18#pullrequestreview-6421381064"
+    }
+  ],
+  "realSdkScenarios": [
+    "live headerProjections feature and numeric work-limit discovery",
+    "all seven forms; exact key case; last/all/absent/empty and nested nullable values",
+    "root raw leading whitespace/folding and exact canonical raw bytes",
+    "RFC2047/RFC2231 language tags, leading Q escapes, UTF8/NFC and invalid-placement literals",
+    "named groups followed by ungrouped mailboxes, display-name commas and ordered addresses",
+    "obsolete Message-ID CFWS, duplicate identifiers, Date offsets and exact valid leap-second strings",
+    "URL values as data, no fetching or TypeScript normalization",
+    "root-only Get succeeds on malformed body while strict MIME Get rejects and Parse returns notParsable",
+    "own MIME-node selectors and explicit attached-message root interpretation; stable part references",
+    "native Raw default/:all aliases, structured-helper duplicate counting and tagged projections",
+    "uploader-private upload hidden from shared Read user while imported Email origins are readable",
+    "revoked current Read and deleted Email/part sources deny stale Session access",
+    "Unchanged summaries, Email state and bytes; only deliberate setup import/delete changes mailbox state. Direct stored-cache equality is separately covered by the engine PG checks"
+  ],
+  "findingsAndCorrections": [
+    {
+      "component": "SDK",
+      "finding": "Zod rejected a valid second 60 Date",
+      "correction": "validation-only ordinary-second check preserves exact wire leap timestamp; scalar/all/null/offset/fraction regressions pass"
+    },
+    {
+      "component": "engine",
+      "finding": "valid obsolete Message-ID CFWS rejected and defined Resent-Reply-To treated as arbitrary custom field",
+      "correction": "bounded token CFWS and known address-form validation; raw and legacy thread/cache data unchanged"
+    },
+    {
+      "component": "engine",
+      "finding": "known charset with RFC2231 language suffix became replacement characters",
+      "correction": "separate optional language suffix before established charset decoding"
+    },
+    {
+      "component": "engine",
+      "finding": "first actual SDK/S3 run failed in 1.519856 s when valid Q payload started with an escape",
+      "correction": "shared 75-byte framing starts after charset/encoding delimiters; retained failing probe and full Get/Parse regressions"
+    },
+    {
+      "component": "engine",
+      "finding": "second actual SDK/S3 run failed in 1.538633 s on comma attached to mailbox following a group",
+      "correction": "lexical group-delimiter/CFWS adapter protects quoted/local/domain-literal data; no parsed-address trimming or TS repair"
+    },
+    {
+      "component": "local verifier",
+      "finding": "first verifier invocation used the wrong receipt directory and failed ENOENT before API reads",
+      "correction": "pinned runtime and correct private-receipt directory; successful read-only result retained separately"
+    }
+  ],
+  "providerPreservation": {
+    "acceptedIntents": 7,
+    "newSends": 0,
+    "canonicalBytesUnchanged": true,
+    "browserThreadPreserved": true,
+    "allRecordsEqualPriorReceipt": true,
+    "statuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ]
+  },
+  "limits": [
+    "Capability-discovered preview; no full standard Mail claim",
+    "Legacy convenience cache remains first/legacy and is not silently rebuilt to canonical last/RFC forms; version/rebuild/query/state reconciliation is a separate gate",
+    "100 input/property bounds, 64 KiB header blocks, 16 MiB Get sources and 64 MiB cumulative header/MIME/output work; SDK JSON transport retains its 4 MiB response bound",
+    "64 KiB body preview, complete MIME creation/decomposition, text search and remaining method/error gates stay open",
+    "External JMAP credential/client and hosted native PostgreSQL protocol qualification stay open",
+    "API/SDK-only; no new visual control or header browser qualification claimed",
+    "No schema, provider resource, live grant, stored byte/ID or outgoing-mail change; streaming/cleanup/capacity and production provider operational gates remain open"
+  ],
+  "sourceSha256": {
+    "packages/engine-client/src/headers.ts": "ca8b9908b5efd0701b36135f111329517c1743661108a438cdf6b30da7ed3a85",
+    "packages/engine-client/src/index.ts": "a702cad80c7a2e8eab290c505f4826371c6a8ed088d378d1bc9104d1ddb5d7ec",
+    "packages/engine-client/tests/headers.test.ts": "af7b7fffda48ba620229e2d9a073f9bbcf77307fa200c1aebb7f21d42266d843",
+    "apps/web/tests/headers.test.ts": "66c4f475d3930abe62ca61decd893322ff09e487d326e77f67b1ca8187cb0e22"
+  },
+  "privateLogSha256": {
+    "header-sdk-leapsecond-final.log": "49bf1d47ccbd6147caf5b8dc7a62e85367bbe2e0389aefda22f53432ccc20536",
+    "header-sdk-integration.log": "5193898cb481b9c48bf6d4582293ce67f31a6a7a1a5a6ef31d31d72d48ef28e5",
+    "header-sdk-integration-fixed.log": "b28b9dda3ec8b9188833b38f9628c5b7511a9561ac9ef0f1602a3906295dd431",
+    "header-sdk-integration-group-fixed.log": "2dc0b04e5ec321ec5972d585dffa1bdb1b9f3339f8897f12c7fc206724cf2cf9",
+    "provider-headers-readback.log": "68068011991876aa9532daf50cbee495dcaee7e43b426994a3c0dbae71456773"
+  }
+}

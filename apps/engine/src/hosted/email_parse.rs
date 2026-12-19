@@ -152,7 +152,22 @@ fn interpretation(
     work: &mut crate::mime::WorkBudget,
 ) -> ApiResult<Value> {
     let mail = crate::mime::parse_budgeted(raw, work).map_err(mime_parts::parse_error)?;
-    let view = mime_parts::inspect_parsed(
+    let has_body = args.properties.iter().any(|s| {
+        [
+            "bodyStructure",
+            "textBody",
+            "htmlBody",
+            "attachments",
+            "bodyValues",
+        ]
+        .contains(&s.as_str())
+    });
+    let body_fields = if has_body {
+        args.body_properties.as_slice()
+    } else {
+        &[]
+    };
+    let view = mime_parts::inspect_projected(
         &mail,
         route,
         Fetch {
@@ -161,7 +176,8 @@ fn interpretation(
             all: args.fetch_all_body_values,
             max: args.max_body_value_bytes.min(65536) as usize,
         },
-        Some(work),
+        Some(body_fields),
+        work,
     )?;
     let mut object = super::content::parsed_headers(&mail);
     if args.properties.iter().any(|s| s == "preview") {
@@ -176,25 +192,17 @@ fn interpretation(
     object.insert("blobId".into(), json!(route.encode()));
     object.insert("size".into(), json!(raw.len()));
     object.insert("hasAttachment".into(), json!(!view.attachments.is_empty()));
-    object.insert("headers".into(),json!(mail.headers.iter().map(|h|json!({"name":h.get_key_ref(),"value":String::from_utf8_lossy(h.get_value_raw())})).collect::<Vec<_>>()));
-    object.insert(
-        "bodyStructure".into(),
-        mime_parts::project(&view.structure, Some(&args.body_properties)),
-    );
+    if super::header_projection::requested(Some(&args.properties)) {
+        let block = super::header_projection::Block::parse(raw, work)?;
+        block.append(&mut object, &args.properties, work)?;
+    }
+    object.insert("bodyStructure".into(), view.structure);
     for (field, parts) in [
         ("textBody", view.text),
         ("htmlBody", view.html),
         ("attachments", view.attachments),
     ] {
-        object.insert(
-            field.into(),
-            json!(
-                parts
-                    .iter()
-                    .map(|p| mime_parts::project(p, Some(&args.body_properties)))
-                    .collect::<Vec<_>>()
-            ),
-        );
+        object.insert(field.into(), Value::Array(parts));
     }
     object.insert("bodyValues".into(), Value::Object(view.values));
     object.retain(|key, _| args.properties.contains(key));
@@ -229,16 +237,10 @@ fn process(
 impl Kernel {
     pub async fn email_parse(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
         let args: Args = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        if args.blob_ids.len() > 100
-            || args.properties.len() > PROPERTIES.len()
-            || args
-                .properties
-                .iter()
-                .any(|s| !PROPERTIES.contains(&s.as_str()))
-            || args.max_body_value_bytes > 9007199254740991
-        {
+        if args.blob_ids.len() > 100 || args.max_body_value_bytes > 9007199254740991 {
             return Err(ApiError::invalid());
         }
+        super::header_projection::validate(&args.properties, PROPERTIES)?;
         mime_parts::validate_fields(Some(&args.body_properties))?;
         let account = args.account_id;
         let mut tx = self.pool.begin().await?;
@@ -337,9 +339,33 @@ impl Kernel {
                 Outcome::NotFound => not_found.push(id),
             }
         }
-        Ok(
-            json!({"accountId":account,"parsed":if parsed.is_empty(){Value::Null}else{Value::Object(parsed)},"notParsable":if not_parsable.is_empty(){Value::Null}else{json!(not_parsable)},"notFound":if not_found.is_empty(){Value::Null}else{json!(not_found)}}),
-        )
+        Ok(Value::Object(Map::from_iter([
+            ("accountId".into(), json!(account)),
+            (
+                "parsed".into(),
+                if parsed.is_empty() {
+                    Value::Null
+                } else {
+                    Value::Object(parsed)
+                },
+            ),
+            (
+                "notParsable".into(),
+                if not_parsable.is_empty() {
+                    Value::Null
+                } else {
+                    json!(not_parsable)
+                },
+            ),
+            (
+                "notFound".into(),
+                if not_found.is_empty() {
+                    Value::Null
+                } else {
+                    json!(not_found)
+                },
+            ),
+        ])))
     }
     pub(super) async fn download_derived(
         &self,

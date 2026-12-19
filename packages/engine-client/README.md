@@ -231,3 +231,42 @@ revocation, deletion and unchanged mailbox state from parsing. All seven earlier
 SES jobs retain their outcomes and canonical hashes with zero new sends.
 `pnpm test:parse` creates only new synthetic resources and performs no submission.
 No parsing UI or complete standard Mail capability is claimed.
+
+## Canonical header projections
+
+`mail.getMessageHeaders` and `mail.parseMessageHeaders` follow the agreed
+[header projection contract](../../docs/engine/header-projections-contract.md).
+The SDK facade and matching engine pass actual SDK/S3 qualification, recorded in
+the [revisioned evidence](../../docs/evidence/header-integration.json). Both helpers
+require discovered `headerProjections` support or standard Mail and request only explicit root fields.
+They do not request MIME bodies or turn a header projection into a full Email DTO.
+
+Selectors take `{name, form?, all?}` with Raw as the default form. The other forms
+are Text, Addresses, GroupedAddresses, MessageIds, Date and URLs. The SDK emits
+explicit `header:Name:asForm[:all]` properties and preserves name/key casing.
+Returned `fields` retain the requested form and occurrence mode alongside the
+validated value. All-occurrence array forms stay nested; null failures remain in
+place. Date values preserve leap-second strings and offsets without normalization.
+Exact repeated keys produce one DTO field in first-request order, while
+case variants remain distinct. Duplicate selector inputs still count toward the
+100-property wire limit, including the required id/blobId and optional headers.
+The SDK's existing 4MiB JSON response limit still applies; chunk large projections
+instead of treating the engine's 64MiB work budget as an SDK response allowance.
+
+`{includeRaw:true}` opts into ordered root `headers`. Get results retain account,
+state, id and notFound; parse results retain the complete source-bound partition
+across parsed, notParsable and notFound. Values are validated, without decoding,
+normalizing or repairing them in TypeScript. Form/name compatibility and current
+Read/upload privacy remain enforced by the engine. Safe method failures propagate
+without automatic retry or private parser diagnostics.
+
+Use `mail.call` for dynamic selectors in MIME `bodyProperties` or native protocol
+projections. The ordinary summary and convenience-field DTOs remain unchanged;
+their derived cache is not claimed equivalent to canonical last-occurrence header
+projections. No new UI, send, cache backfill or full standard Mail claim is included.
+
+`pnpm test:headers` uses the configured private test environment and a fresh
+synthetic tenant. It imports/reads/deletes only test messages and never submits
+mail. The evidence retains the initially failing leap-date, encoded-word and group
+cases, their focused corrections, and all seven earlier SES hashes/outcomes with
+zero new sends.

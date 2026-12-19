@@ -137,7 +137,7 @@ impl Kernel {
             .provider
             .as_ref()
             .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
-        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxHeaderWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"headerProjections":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
@@ -209,7 +209,11 @@ impl Kernel {
                 continue;
             }
             if method == "Core/echo" {
-                responses.push(json!([method, args, id]));
+                responses.push(Value::Array(vec![
+                    Value::String(method),
+                    args,
+                    Value::String(id),
+                ]));
                 continue;
             }
             if !request.using.iter().any(|s| s == PREVIEW) || !METHODS.contains(&method.as_str()) {
@@ -281,13 +285,20 @@ impl Kernel {
             match result {
                 Ok(value) => {
                     super::creation_ids::collect(&value, &mut created);
-                    responses.push(json!([method, value, id]));
+                    responses.push(Value::Array(vec![
+                        Value::String(method),
+                        value,
+                        Value::String(id),
+                    ]));
                 }
                 Err(error) => responses.push(json!(["error",{"type":method_error(error.code)},id])),
             }
         }
         let state = self.session(verified, origin).await?["state"].clone();
-        let mut result = json!({"methodResponses":responses,"sessionState":state});
+        let mut result = Value::Object(Map::from_iter([
+            ("methodResponses".into(), Value::Array(responses)),
+            ("sessionState".into(), state),
+        ]));
         if return_created {
             result["createdIds"] = Value::Object(created);
         }

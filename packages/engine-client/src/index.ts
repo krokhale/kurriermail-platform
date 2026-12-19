@@ -5,6 +5,7 @@ import { requestCapabilities } from "./capabilities";
 import { createCopyClient } from "./copy";
 import { createDavClient, type RequestOptions } from "./dav";
 import { readStateChanges } from "./events";
+import { createHeaderClient } from "./headers";
 import { createMailClient } from "./mail";
 import { downloadMetadata, partBlobId } from "./mime";
 import { createParseClient } from "./parse";
@@ -24,6 +25,15 @@ import {
 
 export type { CopyCleanup, CopyInput, CopyOutcome, CopyResponse } from "./copy";
 export type { CalendarEvent, Collection, CollectionKind, Contact, DavObject } from "./dav";
+export type {
+  HeaderField,
+  HeaderForm,
+  HeaderOptions,
+  HeaderProjection,
+  HeaderSelector,
+  MessageHeaders,
+  ParsedHeaders,
+} from "./headers";
 export type {
   Email,
   EmailBodyPart,
@@ -617,6 +627,7 @@ export function createEngineClient(config: EngineConfig) {
       ...createMailClient(call, (code, status) => new EngineError(code, status)),
       ...createCopyClient(call, (code, status) => new EngineError(code, status)),
       ...createParseClient(call, (code, status) => new EngineError(code, status)),
+      ...createHeaderClient(call, (code, status) => new EngineError(code, status)),
       ...createSubmissionClient(call, (code, status) => new EngineError(code, status)),
     },
     dav: createDavClient(request),
