@@ -114,6 +114,10 @@ overrides a valid position; a valid anchorOffset is ignored without an anchor.
 Unknown/nonmatching anchor means anchorNotFound. Negative effective positions
 clamp to zero, including positions relative to the total; positions beyond the
 end return an empty list. Keep limit zero and the maximum enforced limit 1000.
+Syntax-valid unknown, compact or uppercase UUID anchors return anchorNotFound
+after current Read. This preserves the existing exact comparison with published
+canonical Email IDs; it is not new UUID alias normalization. Only the account
+boundary is tightened here; mailbox filter-leaf UUID decoding stays unchanged.
 
 Use checked safe-range arithmetic for the response position. Selected preview
 edge: an anchor plus a valid safe offset yielding a positive position above the
