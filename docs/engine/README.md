@@ -181,3 +181,9 @@ policy probe and actual no-send SDK/S3 qualification pass. [Final evidence](evid
 records the preserving restart to ff4aa8f and separate seven-provider-record proof.
 All existing rows/history/configuration and provider hashes/threads/statuses remain
 equal; no new search/history/schema or production rollout is implied.
+
+The next [Email update/destroy boundary proposal](email-mutation-boundary-proposal.md)
+is design-only, with [disposable current-behavior evidence](evidence-email-mutation-design-2026-12-19.json).
+Its compatibility choices require joint freeze and issue recording before runtime
+work; vendor draft creation, shared cleanup/submission helpers and raw slash
+compatibility are explicitly separate.
