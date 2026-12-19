@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-19",
+  "parentCommit": "bdebbe11d4a8cc672dc88b35f810acb291ad18dd",
+  "validation": {
+    "postgres_http": {
+      "passed": 67,
+      "seconds": 52.255,
+      "logSha256": "dab0f634a9b601dad9955804e7623cf75224ea780e0136965818a9082174274e"
+    },
+    "postgres_verified_tls": {
+      "passed": 67,
+      "seconds": 56.87,
+      "logSha256": "7a2e8b628cabd29dbf25fa8ab6f8835007593152997ddac0ca67a8b13fac14b0"
+    },
+    "rust": {
+      "passed": 38,
+      "seconds": 2.36,
+      "logSha256": "cbe1b78ac9947f291e2f0fc4f6f7287f90afedf5fa77477b300f0af4295991fa"
+    },
+    "postgres_explicit": {
+      "passed": 2,
+      "seconds": 3.52,
+      "logSha256": "df89b8546b01fcd41a419ed37206a0e0367cf1ed1e125134523760ab0db50cd7"
+    },
+    "aws_s3_explicit": {
+      "passed": 1,
+      "seconds": 9.47,
+      "logSha256": "c29994364fabf213c0aa9f17504f91ed2d27ae0f128adb646ea9fc217316b988"
+    },
+    "clippy_warnings_denied": {
+      "passed": true,
+      "seconds": null,
+      "logSha256": "c29f1b6028b1bc6814b4485de9eccc991ed759404938f803a0e0339f64921138"
+    }
+  },
+  "sourceSha256": {
+    "Cargo.lock": "4eec233bb5c27d2c75c39164155335c364dc2c9528078a953879bdd1da955a68",
+    "apps/engine/Cargo.toml": "7d8a784323309a8c3de124c985fb409a0fb7485e8712000c1c0578a3cbc3f179",
+    "apps/engine/src/aws_storage.rs": "2da971f2ef0ce468e0f5c51431fe8d70edbd71ada890e257a73f0a50320a7c04",
+    "apps/engine/src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+    "apps/engine/src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "apps/engine/src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "apps/engine/src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "apps/engine/src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "apps/engine/src/dav_query.rs": "959346299404d07dd133b2ba19441d4e6d5d523351c9ed00b66ded4c89d30f53",
+    "apps/engine/src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "apps/engine/src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "apps/engine/src/hosted/auth.rs": "e7fed9b38591dedabb67e13be94fce1775f93cef04ad028435e5389fa37b9427",
+    "apps/engine/src/hosted/client_auth.rs": "195d50fad424f2aeb5dd6c1ec708bc4e08a91d9917d89fc88ef15a8b2d715f0c",
+    "apps/engine/src/hosted/compose.rs": "ea52aec4819d60b47484951a5aefd41b8864586ed61a307a8719b89be0167dde",
+    "apps/engine/src/hosted/content.rs": "f41824d2bf9ae043fda27ff8a8a331f36fbb9207fb79f5ca65a8cec69b6790c2",
+    "apps/engine/src/hosted/creation_ids.rs": "47ab988d152a82846f38623b062268e88a6e8a962c1d40b9b3e3cbb00c1caa0f",
+    "apps/engine/src/hosted/dav.rs": "95a1d3b0a7fca06b89da5c30f971aa21af8b9812fc0085ed910894587aca6518",
+    "apps/engine/src/hosted/dav_content.rs": "d5b174e233d372d5e3443ad72de81af4b4895360cff4a1d3e9fb43ab538a8c37",
+    "apps/engine/src/hosted/error.rs": "d470dbe224a8e9d3bb84f82c62ab057f134efcb5a28f85a677cee3e1d12d6438",
+    "apps/engine/src/hosted/events.rs": "a9ffa119a234dccbaff7bf102e2b8ece3df4f627d19bc1448d6a592b658e1f6f",
+    "apps/engine/src/hosted/http.rs": "560702d6a7a9d806925e00b081aab81c2bdba8e78617a46644b2c82e52e1cc73",
+    "apps/engine/src/hosted/jmap.rs": "3fa8ea037d6acbb0e541824d47cccb45e9e79c6b1f74cec4a59b9057e7c0e7c4",
+    "apps/engine/src/hosted/mail.rs": "e108b692563bd29f379f354cdec54ac034614adc5e7bf2411e1d704c478869ff",
+    "apps/engine/src/hosted/mod.rs": "ffe4596daa6fdfc7482a1763ee36d6c37f016b7bf8c414800978b203f347aa29",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/mutations.rs": "795e80243c6053ffe2298e8784cf305fc874334ff8bb179eabfa87a408586bcb",
+    "apps/engine/src/hosted/query.rs": "fb0b93e58f310ccbb14d42a9fc9a9d408738ba663d237218dadcd084c8cd0223",
+    "apps/engine/src/hosted/references.rs": "de978209b87d448ec47262723fd4818c18075efb81f6eb56e7b49585221b786a",
+    "apps/engine/src/hosted/runtime.rs": "b3d71660cdac0f3a376eea2a49a7dcf827e7cf21547a3e158ab92d4061f0b090",
+    "apps/engine/src/hosted/store.rs": "8c8d51c091b61b99e96c7c3b562ccc6650f2472c182576d844060921f26d5a05",
+    "apps/engine/src/hosted/submission.rs": "4ed09b343100f994fe48288ba92b3a56ac3fd145684736965eea50b508489653",
+    "apps/engine/src/hosted/threads.rs": "484f70348a2f493efbf8e41bbcfccb4bd2d540b07ef2a5b64dd269d205a73054",
+    "apps/engine/src/imap.rs": "212807e7b9b365820f22f3806c72925d3220a93ce690223f3724d40107947a3e",
+    "apps/engine/src/lib.rs": "f26ba93b46ef5a234020a5905339fbe9072017de94ebd433f2520407566acee7",
+    "apps/engine/src/mailbox.rs": "47e1a45b7f5404ee04264a7945a22428adc95f3baaf5eb8ca434a7083563ee99",
+    "apps/engine/src/main.rs": "46863fcef16e058a2ca598542db39267fa205f74551ae8f3b572cea5ca7dc61a",
+    "apps/engine/src/mime.rs": "681fc95e642223daed3cff2580f0cede1b8107c27ceab0c7c31aafb9e139457c",
+    "apps/engine/src/object.rs": "e2286a1938e773bc0a231e7d55ea8fd4d1a31b46264e5acc8be7dcc131519761",
+    "apps/engine/src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+    "apps/engine/src/smtp.rs": "f36d92a66ddf0defa5bb4e61a7eb9e66d5ab8964b2a2ddf2cff8a083e9d97fbc",
+    "apps/engine/src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+    "apps/engine/tests/aws_storage.rs": "064804e53b2cee4eeace253defdf222d50d2cba613c58efddbfd6b0154cb2386",
+    "apps/engine/tests/hosted_pg.rs": "73dda472b8ec013a232d105aed1d5c657a3b1e9a56997e13989d2875245f63b9",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/migrations/0002_hosted_blobs.sql": "b7c25b5b0feee43f0fdaa80953c2a2fe68f3378530bc4ba57889ee4667985e2e",
+    "apps/engine/migrations/0003_mail_mutations.sql": "d8ab990d35b1af9e03ffcaa7968dbbdf8cff31c0ddac4843db32a62bcd5f1ce2",
+    "apps/engine/migrations/0004_hosted_dav.sql": "9da1124b65e25823ef9bf300119c0e283caeeb99984527a4932ba2b29f9d7d02",
+    "apps/engine/migrations/0005_internal_submission.sql": "7f8d76074d7addc52ff80f0bb7ecc727a54ffe9232933a27bca6fb536de745a0",
+    "apps/engine/migrations/0006_thread_keys.sql": "b9bfd9c4062e247a8ed92e58a72d322e3452a8fc3d539f9eae669781431f3bf6"
+  },
+  "resolvedValidationFailure": "Initial ordinary test/Clippy compile found a moved test-only Email ID in the expanded PG probe; clone fixed before final passing runs. Earlier production HTTP/TLS runs used unchanged production source.",
+  "limits": [
+    "Bounded whole-message I/O; no streaming or storage-scale claim",
+    "S3 test uses only the new isolated development bucket namespace",
+    "Ordinary test run ignores the separate two PG and one AWS probes; those were explicitly executed",
+    "No SES worker, provider migration, Internet delivery or native PostgreSQL protocol qualification"
+  ],
+  "cancellationRepair": {
+    "baseCommit": "37102a1d50a163b8610b71a8fdad5a1e735ecb0e",
+    "postgres_http": {
+      "passed": 67,
+      "seconds": 50.577,
+      "logSha256": "53048f0ae010b81a6a386f42051c8b359cc077b9c4d0bf9f1e1a7263e09c6b38"
+    },
+    "postgres_explicit": {
+      "passed": 2,
+      "logSha256": "636144409cd81865ac256bcd928be80351e1d3e05c5ffe2cc51e76b57df63823",
+      "covers": [
+        "cancelled Kernel download",
+        "cancelled blocking put",
+        "cancelled publication readback",
+        "capacity retained until uncancellable work completes"
+      ]
+    },
+    "aws_s3_explicit": {
+      "passed": 1,
+      "seconds": 10.39,
+      "logSha256": "bf2a6838b93a7b3e269b46698aa124ab2ec6943b49d36be2203ea6d37e65d479"
+    },
+    "rust": {
+      "passed": 38,
+      "logSha256": "42919dfffcc78923894faa5a7bd0bac17dd60161c2387ceba34ba0f149779e93"
+    },
+    "clippyWarningsDenied": true,
+    "clippyLogSha256": "277ab6633054fffbe6610434b190dd2296b7948bf6680a0fcfdde263b53872ba"
+  }
+}

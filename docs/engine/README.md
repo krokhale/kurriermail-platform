@@ -66,3 +66,11 @@ preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.
 
 [Expanded query semantics](query-contract.md) cover bounded boolean/header filters,
 thread-wide flags, anchors/negative offsets, sort options and explicit full resync.
+
+[Async AWS storage](aws-storage.md) is independent of SES, with bounded immutable
+object I/O, backend fencing and current-access rechecks after remote reads.
+
+The [isolated SES development transport](ses-dev-contract.md) adds immutable
+provider binding, committed send claims, uncertain outcomes, partial inbound
+routing and durable recipient feedback. Its fault/arrival probes and real-send
+qualification are separate; no general domain hosting or production claim follows.

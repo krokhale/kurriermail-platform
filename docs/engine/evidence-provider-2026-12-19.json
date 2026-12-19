@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-19",
+  "parentCommit": "edc7279",
+  "validation": {
+    "postgres_http": {
+      "passed": 67,
+      "seconds": 53.006,
+      "logSha256": "c11e658e491d7c0d4c4003b60746782436441e3ae4e155dfe603f5356bb378f5"
+    },
+    "postgres_verified_tls": {
+      "passed": 67,
+      "seconds": 55.929,
+      "logSha256": "137ff829c0a3a84c5af5dbca4dab49c4a0c55648a906de603e6016b35c480cba"
+    },
+    "rust": {
+      "passed": 41,
+      "seconds": null,
+      "logSha256": "ed39a25c883088952cffded1540b894404faf8c70ba537ac0d2148275be117e0"
+    },
+    "provider_pg_and_real_aws_arrival": {
+      "passed": 2,
+      "seconds": 11.52,
+      "logSha256": "4518ba62c7b3e81d7ec10236950483ae9345aded9dee0a9ec931df0646ae678d"
+    },
+    "postgres_credentials_import_cancellation": {
+      "passed": 2,
+      "seconds": 3.91,
+      "logSha256": "7265eafe1aaca8fb4384996fb18f45e2476e7aefebac9a909a21c175b30a0267"
+    },
+    "clippy_warnings_denied": {
+      "passed": true,
+      "seconds": null,
+      "logSha256": "7db1e4e9eba8d50a0338b97ea9fbcc628f53d87941f3fc8b92fdfacaa413f90d"
+    }
+  },
+  "sourceSha256": {
+    "Cargo.lock": "15dc5fd7e9b326911b1ba9586a58888646955439f608bcb507ccf796bec9b2f6",
+    "apps/engine/Cargo.toml": "1836b85f40dcabb7ca960f5aca8d92dff337cfeae0234438dc2364c46139224f",
+    "apps/engine/src/aws_mail.rs": "7f29d4d5d6d1c19e56f200139f699d68baac353cea20bd26515a063a454395c1",
+    "apps/engine/src/aws_storage.rs": "2da971f2ef0ce468e0f5c51431fe8d70edbd71ada890e257a73f0a50320a7c04",
+    "apps/engine/src/backup.rs": "f36268768e7355d3a6fc9d121c04876d83d958696a70822bc822b45fd1c7a2bc",
+    "apps/engine/src/blob.rs": "efd867b9fede61fbf22aa9f4fcbd7bd771ff8eceb10faee9d1675096ebd4551c",
+    "apps/engine/src/dav.rs": "b437277fa5eb035cff31c3e031bd7b89bd85a4e939c05d825b69900c114a3733",
+    "apps/engine/src/dav_data.rs": "9e44f5ab7420d7a5c705aa99582d8001423af3b3b68b1f2636a294a953288877",
+    "apps/engine/src/dav_format.rs": "be5442dcc136e363539b691e659e7e11ae92253c21217e9d2f8aac21f451f22c",
+    "apps/engine/src/dav_query.rs": "959346299404d07dd133b2ba19441d4e6d5d523351c9ed00b66ded4c89d30f53",
+    "apps/engine/src/dav_recurrence.rs": "8b2deadc2907ba36cc4411cf32139bc3c9ce9efdf5782d350cf6a04e6976fa52",
+    "apps/engine/src/dav_store.rs": "f5a906221579788006368452b7dee6f50a6e883d8fc344922014e178195473a7",
+    "apps/engine/src/hosted/auth.rs": "e7fed9b38591dedabb67e13be94fce1775f93cef04ad028435e5389fa37b9427",
+    "apps/engine/src/hosted/client_auth.rs": "195d50fad424f2aeb5dd6c1ec708bc4e08a91d9917d89fc88ef15a8b2d715f0c",
+    "apps/engine/src/hosted/compose.rs": "ea52aec4819d60b47484951a5aefd41b8864586ed61a307a8719b89be0167dde",
+    "apps/engine/src/hosted/content.rs": "f41824d2bf9ae043fda27ff8a8a331f36fbb9207fb79f5ca65a8cec69b6790c2",
+    "apps/engine/src/hosted/creation_ids.rs": "47ab988d152a82846f38623b062268e88a6e8a962c1d40b9b3e3cbb00c1caa0f",
+    "apps/engine/src/hosted/dav.rs": "95a1d3b0a7fca06b89da5c30f971aa21af8b9812fc0085ed910894587aca6518",
+    "apps/engine/src/hosted/dav_content.rs": "d5b174e233d372d5e3443ad72de81af4b4895360cff4a1d3e9fb43ab538a8c37",
+    "apps/engine/src/hosted/error.rs": "d470dbe224a8e9d3bb84f82c62ab057f134efcb5a28f85a677cee3e1d12d6438",
+    "apps/engine/src/hosted/events.rs": "a9ffa119a234dccbaff7bf102e2b8ece3df4f627d19bc1448d6a592b658e1f6f",
+    "apps/engine/src/hosted/http.rs": "560702d6a7a9d806925e00b081aab81c2bdba8e78617a46644b2c82e52e1cc73",
+    "apps/engine/src/hosted/jmap.rs": "4ee54fec76bc989716307151eaaee035454aafa3517fca86314d3f921b035754",
+    "apps/engine/src/hosted/mail.rs": "e108b692563bd29f379f354cdec54ac034614adc5e7bf2411e1d704c478869ff",
+    "apps/engine/src/hosted/mod.rs": "f4f1bd31e55a0518938ee11c852835a9385913492071f10ea012f27ccee1ba95",
+    "apps/engine/src/hosted/models.rs": "e71c2f116986ab38370bb9634471fd10ae6e842c8d62bb640206e43aa0f3c6e2",
+    "apps/engine/src/hosted/mutations.rs": "795e80243c6053ffe2298e8784cf305fc874334ff8bb179eabfa87a408586bcb",
+    "apps/engine/src/hosted/provider.rs": "d1565e7101bbb984a17048b8992e2ea0e949c8560a3472b9afb663be87616e84",
+    "apps/engine/src/hosted/provider_events.rs": "e5d1e2008a11380cf1b2255b5563180dd3bddeb1a2fc7f807df4bc6bd785cea1",
+    "apps/engine/src/hosted/provider_tests.rs": "09644e6714f2eb29a59ca06bb05025745391df2645b6d84c873cc4f25bec91da",
+    "apps/engine/src/hosted/provider_threads.rs": "da757c4b52cf356ccf056059bbac5790215ac8cfa01312b2bedabac1b314bb20",
+    "apps/engine/src/hosted/query.rs": "fb0b93e58f310ccbb14d42a9fc9a9d408738ba663d237218dadcd084c8cd0223",
+    "apps/engine/src/hosted/references.rs": "de978209b87d448ec47262723fd4818c18075efb81f6eb56e7b49585221b786a",
+    "apps/engine/src/hosted/runtime.rs": "1ddcd880ffa054d1b09d8f35399f5ffeecff070b3a4beeabdf870c58cdd3704e",
+    "apps/engine/src/hosted/store.rs": "3a1508541e86632d9613e3d076bb37258ec2333553dd0d9fba7aa6934b94f6ec",
+    "apps/engine/src/hosted/submission.rs": "1858e61c5bce6db2406d8411d6c53aea3d218d2eccc95d8883cbcd4ea2665182",
+    "apps/engine/src/hosted/threads.rs": "484f70348a2f493efbf8e41bbcfccb4bd2d540b07ef2a5b64dd269d205a73054",
+    "apps/engine/src/imap.rs": "212807e7b9b365820f22f3806c72925d3220a93ce690223f3724d40107947a3e",
+    "apps/engine/src/lib.rs": "1d9c353039f9c7b651df4cc7c87970e6137a6fcd2de701c5d4db11dd8886d3f3",
+    "apps/engine/src/mailbox.rs": "47e1a45b7f5404ee04264a7945a22428adc95f3baaf5eb8ca434a7083563ee99",
+    "apps/engine/src/main.rs": "46863fcef16e058a2ca598542db39267fa205f74551ae8f3b572cea5ca7dc61a",
+    "apps/engine/src/mime.rs": "681fc95e642223daed3cff2580f0cede1b8107c27ceab0c7c31aafb9e139457c",
+    "apps/engine/src/object.rs": "e2286a1938e773bc0a231e7d55ea8fd4d1a31b46264e5acc8be7dcc131519761",
+    "apps/engine/src/recovery.rs": "a9d98505c261fa98aa950e0f85e136114d54c3fa88d74c0e5bdf334b82f54c14",
+    "apps/engine/src/smtp.rs": "f36d92a66ddf0defa5bb4e61a7eb9e66d5ab8964b2a2ddf2cff8a083e9d97fbc",
+    "apps/engine/src/store.rs": "4e7ca202f234905c71bc7126a6c78fa799b7dcb0bc180c003324f7836b2af47c",
+    "apps/engine/tests/aws_storage.rs": "064804e53b2cee4eeace253defdf222d50d2cba613c58efddbfd6b0154cb2386",
+    "apps/engine/tests/hosted_pg.rs": "73dda472b8ec013a232d105aed1d5c657a3b1e9a56997e13989d2875245f63b9",
+    "apps/engine/migrations/0001_hosted_foundation.sql": "8dd671e319253841a979f42756354830658af51f63356d52291233b387b122e3",
+    "apps/engine/migrations/0002_hosted_blobs.sql": "b7c25b5b0feee43f0fdaa80953c2a2fe68f3378530bc4ba57889ee4667985e2e",
+    "apps/engine/migrations/0003_mail_mutations.sql": "d8ab990d35b1af9e03ffcaa7968dbbdf8cff31c0ddac4843db32a62bcd5f1ce2",
+    "apps/engine/migrations/0004_hosted_dav.sql": "9da1124b65e25823ef9bf300119c0e283caeeb99984527a4932ba2b29f9d7d02",
+    "apps/engine/migrations/0005_internal_submission.sql": "7f8d76074d7addc52ff80f0bb7ecc727a54ffe9232933a27bca6fb536de745a0",
+    "apps/engine/migrations/0006_thread_keys.sql": "b9bfd9c4062e247a8ed92e58a72d322e3452a8fc3d539f9eae669781431f3bf6",
+    "apps/engine/migrations/0007_ses_provider.sql": "c060948e749d378f7d405beca6f91e24222cbd5677b6a9041988944cd5f53ea8"
+  },
+  "ordinaryRustIgnored": [
+    "two explicit provider probes (one real AWS arrival)",
+    "two separate PostgreSQL credential/import/cancellation probes",
+    "one separate AWS object-store probe (storage checkpoint)"
+  ],
+  "resolvedValidationFailures": [
+    "Initial provider fault probe caught a missing non-null system audit actor; corrected before final passing runs.",
+    "SDK1.154 GetEmailIdentity returned HTTP200 but its required MAIL FROM enum could not deserialize the default service response; readiness now uses the official bounded identity list with exact domain/type/sending/status checks. No credentials, AWS permissions or provider responses were changed."
+  ],
+  "limits": [
+    "No actual SES send, feedback round trip or browser claim at this checkpoint",
+    "No automatic send retry; definitive rejections fail, ambiguous acceptance remains uncertain",
+    "No automatic arrival inventory/backfill or operator reprocessing API yet",
+    "Bare provider IDs are never fabricated into RFC wire aliases; actual reply continuity remains to be proven",
+    "Development-only single tenant/domain/recipient policy; no production/general-domain/native-PG protocol qualification"
+  ],
+  "orderedFactsRepair": {
+    "baseCommit": "a9085c7",
+    "rule": "Retain latest timestamp per fact; delayedAt after latest acceptance remains pending, later/equal acceptance resolves the delay. Older events cannot erase newer evidence.",
+    "rustPassed": 41,
+    "postgresFaultProbePassed": true,
+    "clippyWarningsDenied": true,
+    "logSha256": {
+      "rust-tests-provider-facts.log": "39bd5a5cffc2084b65cad2773e2ee15ffc113a4e03446334205190441fbd5688",
+      "postgres-provider-facts-probe.log": "40522c6cbd4d939b737a060ac8f92ec2261e9bb4a11c296519e3128a0e47a878",
+      "clippy-provider-facts.log": "c462a177318659f3e6d6a627c5fba1b2a86b040aa5fd3590ea23300069f93a0a"
+    },
+    "reusedEvidence": "67HTTP/67TLS and real S3 arrival evidence at a9085c7; only pure recipient-fact merge and its regression changed."
+  },
+  "controlledSesBaseline": {
+    "source": "Application lead real SDK qualifier against isolated b4e9cfc fixture; four distinct deliberate intents, no resend",
+    "deliveredAndReplyDelivered": true,
+    "exactCanonicalSentBytes": true,
+    "recipientBccAbsent": true,
+    "replyAncestryPreserved": true,
+    "bounceAndComplaintFacts": true,
+    "canonicalSentThreadContinuity": false,
+    "limitation": "Original proof messages remain split; accepted IDs and evidence preserved. New observed-token resolver requires fresh deliberate qualification."
+  },
+  "correlationAndPinnedReceiptRepair": {
+    "baseCommit": "b4e9cfcc78b0064b08dec55e2613fb0bd0445d4a",
+    "postgresHttp": {
+      "passed": 67,
+      "seconds": 50.435,
+      "logSha256": "81b7e4a5e69317ca516f1379cbda05fd67f8a728912e207acdd9220e8c725fcb"
+    },
+    "rust": {
+      "passed": 42,
+      "logSha256": "c724f0630ce8ee66611ac68a74e98d28f1ecff0711208e13405ed0aa0bb45f88"
+    },
+    "explicitProviderPgAndRealS3": {
+      "passed": 3,
+      "seconds": 12.5,
+      "logSha256": "e17fedeaccc32a743ca5dd09c88115356f8bf607a421f4daed9fad39a9f466eb",
+      "covers": [
+        "Known-proof full observed root/reply token correlation",
+        "Exact domain/account/subject/case scope and ambiguous/dead-thread exclusions",
+        "Proof-late ordinary fallback and no retroactive key/Email/thread reassignment",
+        "Pending crash V1 recovers original bytes after latest becomes V2, preserving anomaly",
+        "Pending identity conflict becomes explicit quarantine before acknowledgement"
+      ]
+    },
+    "clippyWarningsDenied": true,
+    "clippyLogSha256": "a2c82c366fe940b438958f1f957007b35a9bd125a50c755e6facbf6f89517a60",
+    "reusedTls": "67 verified-TLS cases at a9085c7; no TLS, HTTP transport or dependency changes in scoped provider receipt/alias corrections",
+    "migration0007Unchanged": true,
+    "noConfigFingerprintRetarget": true
+  }
+}

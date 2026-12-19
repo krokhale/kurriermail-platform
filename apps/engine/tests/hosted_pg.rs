@@ -253,6 +253,7 @@ async fn client_credentials_and_remove_rejoin_are_current_and_independent()
 
 struct Gate {
     armed: std::sync::atomic::AtomicBool,
+    put_armed: std::sync::atomic::AtomicBool,
     entered: tokio::sync::Notify,
     released: std::sync::Mutex<bool>,
     changed: std::sync::Condvar,
@@ -266,6 +267,17 @@ impl mail_engine::blob::BlobStorage for GateBlobs {
         "owned-test-gate".into()
     }
     fn put(&self, hash: &str, bytes: &[u8]) -> anyhow::Result<()> {
+        if self
+            .gate
+            .put_armed
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            self.gate.entered.notify_one();
+            let mut released = self.gate.released.lock().unwrap();
+            while !*released {
+                released = self.gate.changed.wait(released).unwrap();
+            }
+        }
         self.inner.put(hash, bytes)
     }
     fn load(&self, hash: &str) -> anyhow::Result<Option<Vec<u8>>> {
@@ -302,6 +314,7 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
     let temp = tempfile::tempdir()?;
     let gate = Arc::new(Gate {
         armed: AtomicBool::new(false),
+        put_armed: AtomicBool::new(false),
         entered: tokio::sync::Notify::new(),
         released: std::sync::Mutex::new(false),
         changed: std::sync::Condvar::new(),
@@ -395,7 +408,7 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
     kernel
         .email_set(
             &actor,
-            json!({"accountId":account,"update":{email:{"keywords/$seen":true}}}),
+            json!({"accountId":account,"update":{email.clone():{"keywords/$seen":true}}}),
         )
         .await?;
     drop(release);
@@ -406,6 +419,109 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         .fetch_one(&kernel.pool)
         .await?;
     assert_eq!(count, 1);
+    // A slow object read must not hold tenant locks or return data after revocation.
+    gate.armed.store(false, Ordering::SeqCst);
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let read_release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let owned_kernel = kernel.clone();
+    let owned_actor = actor.clone();
+    let download = tokio::spawn(async move {
+        owned_kernel
+            .download(&owned_actor, account, &format!("e_{email}"))
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        put(
+            &kernel,
+            &management,
+            &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+            json!({"read":false,"modify":false,"sendAsAddressIds":[]}),
+        ),
+    )
+    .await??;
+    drop(read_release);
+    let read_result = tokio::time::timeout(std::time::Duration::from_secs(5), download).await??;
+    assert!(read_result.is_err_and(|e| e.code == "notFound"));
+    put(
+        &kernel,
+        &management,
+        &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+        json!({"read":true,"modify":true,"sendAsAddressIds":[]}),
+    )
+    .await?;
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let cancellation_release = Release(gate.clone());
+    let owned_kernel = kernel.clone();
+    let owned_actor = actor.clone();
+    let download_blob = upload["blobId"].as_str().unwrap().to_owned();
+    let cancelled = tokio::spawn(async move {
+        owned_kernel
+            .download(&owned_actor, account, &download_blob)
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    assert_eq!(kernel.object_slots.available_permits(), 3);
+    cancelled.abort();
+    assert!(cancelled.await.unwrap_err().is_cancelled());
+    assert_eq!(
+        kernel.object_slots.available_permits(),
+        3,
+        "blocking work is still held at the gate; its concurrency slot must remain occupied"
+    );
+    drop(cancellation_release);
+    for _ in 0..100 {
+        if kernel.object_slots.available_permits() == 4 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(kernel.object_slots.available_permits(), 4);
+    // Cancellation during blocking publication and its separate readback also
+    // retains the same job lease until the actual underlying operation finishes.
+    for publication in [true, false] {
+        while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+            .await
+            .is_ok()
+        {}
+        *gate.released.lock().unwrap() = false;
+        gate.armed.store(!publication, Ordering::SeqCst);
+        gate.put_armed.store(publication, Ordering::SeqCst);
+        let release = Release(gate.clone());
+        let owned = kernel.clone();
+        let task = tokio::spawn(async move {
+            owned
+                .put_bytes(format!("Synthetic cancellation {}", Uuid::new_v4()).into_bytes())
+                .await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+        assert_eq!(kernel.object_slots.available_permits(), 3);
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        assert_eq!(
+            kernel.object_slots.available_permits(),
+            3,
+            "blocking publication/readback retains its job lease after caller cancellation"
+        );
+        drop(release);
+        for _ in 0..100 {
+            if kernel.object_slots.available_permits() == 4 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert_eq!(kernel.object_slots.available_permits(), 4);
+    }
     kernel.pool.close().await;
     Ok(())
 }

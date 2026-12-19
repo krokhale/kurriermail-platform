@@ -158,24 +158,28 @@ impl Kernel {
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
-        let blobs = self.blobs.clone();
-        tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            let hash = format!("{:x}", Sha256::digest(&bytes));
-            blobs
-                .put(&hash, &bytes)
-                .map_err(|_| ApiError::unavailable())?;
-            let readback = blobs
-                .load(&hash)
-                .map_err(|_| ApiError::unavailable())?
-                .ok_or_else(ApiError::unavailable)?;
-            if readback != bytes {
-                return Err(ApiError::unavailable());
-            }
-            Ok(hash)
+        let lease = std::sync::Arc::new(permit);
+        let hash_lease = lease.clone();
+        let (hash, bytes) = tokio::task::spawn_blocking(move || {
+            let _lease = hash_lease;
+            (format!("{:x}", Sha256::digest(&bytes)), bytes)
         })
         .await
-        .map_err(|_| ApiError::unavailable())?
+        .map_err(|_| ApiError::unavailable())?;
+        self.blobs
+            .put(&hash, bytes.clone(), lease.clone())
+            .await
+            .map_err(|_| ApiError::unavailable())?;
+        let readback = self
+            .blobs
+            .load(&hash, lease)
+            .await
+            .map_err(|_| ApiError::unavailable())?
+            .ok_or_else(ApiError::unavailable)?;
+        if readback != bytes {
+            return Err(ApiError::unavailable());
+        }
+        Ok(hash)
     }
     pub async fn upload(
         &self,
@@ -219,22 +223,11 @@ impl Kernel {
         } else {
             return Err(ApiError::not_found());
         };
-        let permit = self
-            .object_slots
-            .clone()
-            .acquire_owned()
-            .await
-            .map_err(|_| ApiError::unavailable())?;
-        let blobs = self.blobs.clone();
-        let bytes = tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            blobs
-                .load(&hash)
-                .map_err(|_| ApiError::unavailable())?
-                .ok_or_else(ApiError::unavailable)
-        })
-        .await
-        .map_err(|_| ApiError::unavailable())??;
+        tx.commit().await?;
+        let bytes = self.load_bytes(hash).await?;
+        // Remote I/O must not hold tenant locks or block credential/grant revocation.
+        let mut tx = self.pool.begin().await?;
+        self.lock_account(&mut tx, actor, account, false).await?;
         tx.commit().await?;
         Ok((bytes, kind))
     }
@@ -256,14 +249,15 @@ impl Kernel {
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
-        let blobs = self.blobs.clone();
-        let reference = hash.clone();
+        let permit = std::sync::Arc::new(permit);
+        let bytes = self
+            .blobs
+            .load(&hash, permit.clone())
+            .await
+            .map_err(|_| ApiError::unavailable())?
+            .ok_or_else(ApiError::unavailable)?;
         let metadata = tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            let bytes = blobs
-                .load(&reference)
-                .map_err(|_| ApiError::unavailable())?
-                .ok_or_else(ApiError::unavailable)?;
             parsed_metadata(&bytes)
         })
         .await

@@ -175,16 +175,11 @@ impl Kernel {
             .acquire_owned()
             .await
             .map_err(|_| ApiError::unavailable())?;
-        let blobs = self.blobs.clone();
-        tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            blobs
-                .load(&hash)
-                .map_err(|_| ApiError::unavailable())?
-                .ok_or_else(ApiError::unavailable)
-        })
-        .await
-        .map_err(|_| ApiError::unavailable())?
+        self.blobs
+            .load(&hash, std::sync::Arc::new(permit))
+            .await
+            .map_err(|_| ApiError::unavailable())?
+            .ok_or_else(ApiError::unavailable)
     }
     pub(super) async fn insert_email(
         &self,
