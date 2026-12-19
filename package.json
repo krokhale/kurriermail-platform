@@ -38,6 +38,7 @@
     "test:threads": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/threads.test.ts",
     "test:mime": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/mime.test.ts",
     "test:copy": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/copy.test.ts",
+    "test:parse": "node --env-file=local/test.env --conditions=react-server --import tsx --test apps/web/tests/parse.test.ts",
     "test:mail-reading": "node --conditions=react-server --import tsx --test apps/web/tests/mail-reading.test.ts apps/web/tests/attachment-filename.test.ts"
   },
   "devDependencies": {
