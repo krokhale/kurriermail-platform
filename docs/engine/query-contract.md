@@ -8,8 +8,10 @@ Email/query accepts signed position, anchor and signed anchorOffset. The anchor
 is looked up after filtering/sorting/collapse; if present it overrides position,
 and a missing anchor returns anchorNotFound. Negative positions count from the
 end, clamped at zero. Without an anchor, anchorOffset is ignored. limit defaults
-to50, is clamped to1000 (including explicit null), and zero returns no IDs; the
-enforced limit is returned.
+to50 at this historical checkpoint and explicit null clamps to1000. The later
+[Email/query boundary](email-query-preview.md) deliberately amends raw omission
+and null to the same1000 cap, with typed SDK omission kept as explicit50. Zero
+returns no IDs and the enforced limit is returned.
 The current preview rejects queries above10,000 matching uncollapsed Emails rather
 than silently truncating. The query state version changes with the ordering contract.
 
@@ -32,7 +34,8 @@ complete search index and does not justify a full-text search claim.
 Email sorts accept up to four receivedAt/size/sentAt or hasKeyword/
 allInThreadHaveKeyword/someInThreadHaveKeyword comparators. Keyword comparators
 require keyword. Boolean false sorts before true ascending; null sentAt sorts
-before known dates ascending. Non-string sort collations are ignored. Remaining
+before known dates ascending. Structurally valid string collations are ignored
+for these non-string properties; wrong types are invalidArguments. Remaining
 sorts return unsupportedSort. UUID ties are stable. At this expanded-query
 checkpoint Mailbox/query retained name sorting and an empty filter. The later
 [Mailbox query preview](mailbox-query-preview.md) separately completes that path;

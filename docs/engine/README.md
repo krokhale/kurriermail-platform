@@ -178,3 +178,8 @@ the already-dispatched query/resync paths and matching SDK result binding. It is
 agreed and frozen, including the intentional raw omitted/null limit amendment
 and explicit SDK 50 preservation. Its exact revision must be recorded in issue #5
 before code; this documentation checkpoint changes no query/cache/schema/runtime.
+
+The [Email query implementation checkpoint](email-query-preview.md) follows that
+contract over the existing evaluator. Author HTTP/TLS and old-to-new policy probes
+pass; exact-source peer review and actual SDK qualification remain pending. No
+new search/history/schema or shared-runtime change is implied by this checkpoint.

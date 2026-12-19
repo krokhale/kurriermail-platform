@@ -11,6 +11,13 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [Email/query boundary checkpoint](email-query-preview.md) refines the existing
+query/resync methods without adding predicates or history. It intentionally makes
+raw omitted/null limits both 1000 while the paired SDK retains explicit 50 for
+typed omission; current cached values, ordering and query-v3 stay authoritative.
+Author checks pass; independent review and actual SDK qualification remain pending.
+This is not body search, full Mail or external-client qualification.
+
 The [Copy original-fraction correction](copy-contract.md#original-fraction-correction-checkpoint)
 repairs fresh timestamp admission without changing the operation, two-phase
 replay, Import/global Date or schema. Independent source review, affected scoped

@@ -12,13 +12,14 @@ from hosted_get import GetCases
 from hosted_mailbox_query import MailboxQueryCases
 from hosted_changes import ChangesCases
 from hosted_import import ImportCases
+from hosted_email_query import EmailQueryCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(ImportCases, ChangesCases,MailboxQueryCases,GetCases,HeaderCacheCases,HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
+class Hosted(EmailQueryCases, ImportCases, ChangesCases,MailboxQueryCases,GetCases,HeaderCacheCases,HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex
@@ -357,7 +358,7 @@ class Hosted(ImportCases, ChangesCases,MailboxQueryCases,GetCases,HeaderCacheCas
         for log in cls.logs:log.close()
         privacy_ok=True
         for path in cls.root.glob('server-*.log'):
-            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker','synthetic_creation_fault_marker','Synthetic thread body','Synthetic MIME attachment','résumé.bin','Attached text','Bounded MIME batch','Synthetic copy without decode','Headerless copy body','copy@example.invalid','Synthetic parsed café','Synthetic parse envelope','tiny.bin','Inner café','Legacy header first','Header fixture body','Body remains strict','Header budget','Inner header message','Exact UTF-8 bytes.','Recover unreadable','independent@example.invalid','Unchanged malformed upload'])
+            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker','synthetic_creation_fault_marker','Synthetic thread body','Synthetic MIME attachment','résumé.bin','Attached text','Bounded MIME batch','Synthetic copy without decode','Headerless copy body','copy@example.invalid','Synthetic parsed café','Synthetic parse envelope','tiny.bin','Inner café','Legacy header first','Header fixture body','Body remains strict','Header budget','Inner header message','Exact UTF-8 bytes.','Recover unreadable','independent@example.invalid','Unchanged malformed upload','Query boundary fixture','QUERY_PRIVATE_CURSOR_MARKER'])
         try:
             if cls.database_created:subprocess.run([CONFIG.docker,'exec',CONFIG.container,'dropdb','-U','engine_dev',cls.database],check=True,capture_output=True)
         finally:cls.temp.cleanup()
