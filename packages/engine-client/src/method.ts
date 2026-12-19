@@ -31,6 +31,8 @@ const safeCodes = new Set([
   "unsupportedFilter",
   "unsupportedSort",
   "overQuota",
+  "tooManyObjects",
+  "tooManyIdentities",
 ]);
 
 export function methodError(failure: Failure, code: unknown): Error {

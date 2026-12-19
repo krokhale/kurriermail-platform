@@ -158,6 +158,7 @@ test("SDK status reads retain provider facts and reject unknown status without r
   let reads = 0;
   let delivery = base;
   const submissionId = randomUUID();
+  const accountId = randomUUID();
   const client = createSubmissionClient(
     async (_actor, _session, calls) => {
       reads += 1;
@@ -168,6 +169,9 @@ test("SDK status reads retain provider facts and reject unknown status without r
           [
             "EmailSubmission/get",
             {
+              accountId,
+              state: "submission-state",
+              notFound: [],
               list: [
                 {
                   id: submissionId,
@@ -194,7 +198,7 @@ test("SDK status reads retain provider facts and reject unknown status without r
         authSubject: "fixture",
       },
       {} as JmapSession,
-      randomUUID(),
+      accountId,
       submissionId,
     );
   assert.deepEqual((await read()).kurrierDelivery, base);

@@ -86,6 +86,23 @@ submission preconditions use EmailSubmission state. The SDK never invents a retr
 HTTP200 with `notCreated` is a rejection, not acceptance. Accepted result replay
 returns original metadata; `mail.submission` obtains current delivery status.
 
+`mail.getIdentities` and `mail.getSubmissions` retain `accountId`, opaque `state`,
+`list` and `notFound`. Both accept null for all currently visible objects or up to
+100 explicit canonical lowercase UUIDs; duplicate inputs are removed in first-input
+order after the input limit is checked. Explicit IDs must form a complete, disjoint
+response partition. Identity reads request all eight current fields; submission
+reads request the existing minimal status projection. Result order may differ from
+input-ID order. The existing `identities` and `submission` convenience methods retain their
+return shapes and now validate exact account/ID binding.
+
+The current engine requires Modify for Identity/get, filters by active Send-as
+grants and hashes the actor-visible identity list for its state. More than 100
+authorized identities yields `tooManyIdentities` even for a filtered request.
+Submission/get requires Read and reports `tooManyObjects` for an all-object result
+above 100. Neither facade adds pagination, changes endpoints or notifications;
+keep delivery polling bounded. These finite errors are preserved without private
+diagnostics. See [read qualification](../../docs/submission-reads-sdk.md).
+
 `mail.upload` defaults to `message/rfc822`; its optional final content type accepts
 `application/octet-stream` for attachment bytes. Draft attachments supply their
 media type and filename separately. Canonical MIME, jobs, shared Sent state and

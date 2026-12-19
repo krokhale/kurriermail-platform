@@ -131,3 +131,9 @@ automatic retries. The real shared-account SDK/S3 journey verifies stable IDs an
 bytes, shared flags, stale/read-only/revoked denials and deletion tombstones; all
 seven provider proofs remain unchanged with no sends. Draft creation and
 cross-account copy retain their separate contracts.
+
+The [identity/submission read facades](submission-reads-sdk.md) preserve account,
+state and missing-ID results, validating complete explicit-ID bindings while the
+existing convenience methods keep their return shapes. Current Identity Modify
+and Submission Read permissions/count limits remain explicit. No new submission,
+pagination, changes or push support is inferred from these reads.

@@ -1,0 +1,73 @@
+{
+  "scope": "Typed account/state/list/notFound read envelopes over existing Identity/get and EmailSubmission/get, preserving legacy helper return shapes",
+  "revisions": {
+    "baseMain": "e02b995b97ede47c28a1963d0c3f16aa58c3dfb1",
+    "sdkAndJourney": "cc6069a3b08a8de90d292b9a64edb42b00b39499",
+    "engineRuntime": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "engineDocumentation": "8b619b3b10e78fb6a295e7238599644deb5b596f"
+  },
+  "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862177878",
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/25",
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning SDK fixtures",
+      "result": "69 passed834.082333ms on Node24.22.2; SDK and web type checks passed"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Scoped formatting/whitespace",
+      "result": "Passed; existing unchanged createdIds non-null assertion warning retained"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual synthetic read/identity-grant journey",
+      "result": "Passed284.4595ms, process652.407541ms; no jobs created or mail sent; only fresh tenant disabled finally"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Existing seven SES jobs through new batch and single-status reads",
+      "result": "7 jobs in2 account-bound batches, complete statuses/bytes/thread IDs equal previous bulk-message receipts; zero sends"
+    }
+  ],
+  "behavior": [
+    "Explicit canonical lowercase UUID account/targets; maximum100 input IDs before first-order deduplication",
+    "Complete disjoint explicit list/notFound partition, unique list/empty notFound for null-all, empty-ID state observations",
+    "Full current8-field identities and explicit existing minimal submission status projection; engine result order retained",
+    "Legacy identities stays id/name/email-only; single submission requires exact account/ID and reports notFound",
+    "Existing Modify Identity permission/total-authorized100 guard and Read Submission permission/all-result100 guard remain; finite capacity errors preserved",
+    "No new endpoint/schema/dependency/capability, retries, pagination, changes/push or submission writes"
+  ],
+  "actualScenarios": [
+    "Full/filtered/null/empty/deduplicated/missing identity IDs with state independent of selection",
+    "Actor-visible identities follow current Send-as grants and revocation through previously discovered Session",
+    "Identity Modify versus Submission Read permissions retained",
+    "Empty and missing submission lists, same state across ID selections, legacy single-status404",
+    "Revoked actor denied with readonly peer state preserved",
+    "Separate actual seven-job batch/single readback confirms terminal statuses, canonical hashes and conversations with0sends"
+  ],
+  "sourceSha256": {
+    "packages/engine-client/src/submission.ts": "3cb18dbcd0e1dd1f3de9eba13dc130a73fcd4f90a6cbc12f912ae249e225e4a8",
+    "packages/engine-client/src/method.ts": "9fc30333d2d7636c8a3988cadd2705608fd91cc8fa6dd10844d7ca4981327238",
+    "packages/engine-client/src/index.ts": "14bbe269ddb2b038932d504af96b3928fdc24271978d83bd76a7acdac395dcdb",
+    "packages/engine-client/tests/submission-reads.test.ts": "80abf393b3692be26e7b1ccdf7fb33ee68832ee28acbe8b0f309a867a0d810a7",
+    "packages/engine-client/tests/delivery.test.ts": "0e6751f569f2ec764c688a095650dbaf0887673fe451f9fcbd56f60244cdfa57",
+    "apps/web/tests/submission-reads.test.ts": "453b79eb7a6a25868f499b56e02f2d9fedb04df9bfbd7781d2f0240d60dc3088",
+    "package.json": "db0306d79e38eadefd356b80213770beb65def6e014d7e9281adc37c0da6a7c8"
+  },
+  "privateLogSha256": {
+    "submission-reads-unit-final.log": "56a472ab373a73f0b8e2449c73e85d9bd607eb9850d48434f75b1ea9d93fe43f",
+    "submission-reads-types-final.log": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "submission-reads-web-types.log": "99d7c2179cdd316467c51f37901025a0753453664d741214ba56fc631fa6c0bc",
+    "submission-reads-format.log": "bb01025d724eaa701dad60f274622eea6b3fb4e6c5c828d6f0102570a14a4bb0",
+    "submission-reads-integration.log": "4e047a6f3db4efc035d102db6fcedf0b690d2921ce3f4d9277584e0e1a46f0ea"
+  },
+  "privateProviderReceiptSha256": "bf8fef1d2eb28824500f5ae36cfcc2d6e59cb8cc455302a995f22d3d9ad4fb98",
+  "retainedFailure": "First new unit run compared differently ordered properties arrays. Assertion now checks the same exact8property set because property order is not protocol semantics; production code unchanged for that correction.",
+  "limits": [
+    "Identity/get total-limit applies before ID filtering; no new pagination",
+    "No complete standard Identity/Submission, external-client credential or native-PG qualification",
+    "UI deferred; no deployment/runtime restart",
+    "Assigned peer and exact-head readiness tracked on PR"
+  ]
+}
