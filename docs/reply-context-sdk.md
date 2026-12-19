@@ -2,11 +2,12 @@
 
 This SDK slice targets the [agreed canonical-header cache contract](https://github.com/krokhale/kurriermail-platform/blob/1c70c04e28a5964a4ee6d85dff11ca69f03661d2/docs/engine/canonical-header-cache-contract-draft.md),
 recorded [before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219).
-The engine implementation and actual SDK/S3 qualification are separate pending
-gates; mock tests do not establish a live capability or completed reconstruction.
-The initial prepare phase has now passed on the unchanged schema8 fixture in
-18.14s; mixed, operator reconstruction and final verify remain pending. See the
-[phase-attributed evidence](evidence/canonical-cache-integration.json).
+The implementation passes independent engine review and actual phased SDK/S3
+qualification. Prepare passed on schema8 in18.14s, mixed after the preserved
+schema9 upgrade in8.76s, and final verification after explicit reconstruction
+in25.81s. See the [phase-attributed evidence](evidence/canonical-cache-integration.json).
+Only the two new synthetic accounts were reconstructed; broader reconstruction,
+UI integration and complete standard Mail support remain separate work.
 
 `PreparedReply.replyContext` maps the engine's `kurrierReplyContext` property to
 the public SDK name. With `preview.features.replyParentContext` enabled it is
@@ -46,10 +47,11 @@ wiring and visual work are deferred in this initial SDK slice.
 Owning checks cover old omission, advertised null/object responses, strict parent
 binding, internal-field rejection, immutable request presence/null semantics,
 metadata-only reload, feature negotiation beside standard Mail and finite errors.
-Actual phased qualification will first freeze new synthetic legacy rows on schema8,
-then exercise mixed versions after a reviewed schema9 upgrade, then verify only
-the explicitly selected reconstruction scopes. It creates no submissions and
-preserves all seven previous SES proofs with a separate read-only check.
+Actual phased qualification froze new synthetic legacy rows on schema8, exercised
+mixed versions after a reviewed schema9 upgrade, then verified only the explicitly
+selected reconstruction scopes. It created no submissions. A separate read-only
+check preserved all seven previous SES proofs, their canonical hashes, delivery
+outcomes and conversation IDs with zero new sends.
 
 The committed API-only qualifier is `apps/web/tests/canonical-cache.test.ts`, run
 with `test:canonical-cache`. Set `KURRIER_CANONICAL_TEST_PHASE` to prepare, mixed or
@@ -80,5 +82,8 @@ agreement, immutable bytes/parts/body fields, unchanged Mailbox/Thread state and
 exact Email-only repair deltas. Known leap/offset dates have an explicit expected
 sort order. It exercises local context, subject fork/return, copied-context
 clearing, first frozen draft Message-ID retention and current grant denial, then
-disables only the new tenant. Actual executions and remaining gates belong in the
-PR report; the source and type checks alone do not claim these phases passed.
+disables only the new tenant. Source reconstruction committed11 rows with10
+observable updates in11 bounded calls; target reconstruction committed3 rows with3
+updates in2 calls. Both ended with remaining0 and no errors or uncertain commits.
+The equal-view source cohort stamped without an event. Actual execution evidence
+is separate from the mock/type checks and from broader engine fault/race tests.

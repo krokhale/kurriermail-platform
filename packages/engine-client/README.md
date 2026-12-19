@@ -125,7 +125,7 @@ ID-bound context/state/notFound metadata without a MIME request. Explicit reads 
 writes require `preview.features.replyParentContext` and preview negotiation even
 beside standard Mail. Keep the entire original intent frozen across uncertain
 retries. This is a local bridge with explicit remote namespace limits, not a
-thread merge or authorization token. See [the SDK contract and pending qualification](../../docs/reply-context-sdk.md).
+thread merge or authorization token. See [the qualified SDK contract](../../docs/reply-context-sdk.md).
 
 `mail.call` accepts optional `{createdIds}` as its fourth argument, including an
 empty map to request the updated bindings. It forwards result-reference arguments
