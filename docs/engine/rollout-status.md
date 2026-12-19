@@ -97,6 +97,9 @@ No frontend or native-client qualification is added. Legacy convenience-cache
 versioning/reconstruction, query/state reconciliation, full-body semantics and
 other standard Mail gates remain separate work.
 
-The body-cache implementation checkpoint remains pending independent review and
-its selected SDK before/after development qualification. No running service or
-existing-tenant compaction is implied by the source or synthetic measurements.
+The body-cache policy has independent source/PG/CLI review and an actual SDK/S3
+before/after qualification. The additive isolated-development upgrade preserved
+all preexisting rows/history; only two newly prepared test account scopes were
+compacted. Fresh writers leave no eligible rows, and a no-send readback preserves
+all seven prior provider proofs. Existing product accounts/production compaction
+and capacity rollout remain unselected; see the owning evidence.

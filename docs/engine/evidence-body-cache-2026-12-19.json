@@ -1,6 +1,6 @@
 {
   "date": "2026-12-19",
-  "phase": "implementation checkpoint; independent review and selected SDK/dev upgrade pending",
+  "phase": "Qualified scoped development storage policy; no production deployment",
   "base": "3d81248ea97d6056690a589a2ef4f74dcae5c8da",
   "contractCommit": "b74b930b705d99b33d24a2ae6b2b7fd9bb922ad1",
   "decision": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7860867733",
@@ -71,13 +71,85 @@
     "cache-existing-pg.log": "7398846b0ba9f562252c575cbc05954167e06ddaa1441b5abaf258a0cfeac6a3"
   },
   "limits": [
-    "No existing running service/schema upgraded at this checkpoint",
-    "No selected SDK verify or seven-job readback yet; prepare baseline belongs to application lead PR21",
-    "No compaction against preexisting accounts or production, store retarget, new provider resources or sends",
+    "No compaction of preexisting product accounts or production; no storage retarget, new provider resources or sends",
     "No canonical convenience-cache normalization/version reconstruction, standardMail/external-client/nativePG/streaming or production-scale claim"
   ],
   "setupCorrections": [
     "Initial direct-kernel copy test used SDK mutationId instead of kurrierClientMutationId; corrected test setup, unchanged engine contract",
     "First synthetic benchmark bootstrap omitted mandatory active flags; corrected fixture and reran in new disposable database"
-  ]
+  ],
+  "runtimeCommit": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+  "independentReview": {
+    "url": "https://github.com/krokhale/kurriermail-platform/pull/22#pullrequestreview-6421710059",
+    "reviewedCommit": "db5a6cfbfcd6f8607332b760d321ca2b32e08622",
+    "result": "No confirmed finding",
+    "checks": {
+      "rustPassed": 65,
+      "rustSeconds": 2.17,
+      "httpPassed": 96,
+      "httpSeconds": 84.904,
+      "explicitCachePostgresPassed": 1,
+      "explicitCachePostgresSeconds": 8.29,
+      "additionalCliProbesPassed": 2,
+      "additionalCliProbesSeconds": 3.752,
+      "benchmarkPassed": 1,
+      "benchmarkSeconds": 1.74,
+      "formatBuildClippyWarningsDenied": true
+    },
+    "limits": "Independent verified-TLS/provider/native-client run not claimed; author transport evidence remains attributed"
+  },
+  "sdkQualification": {
+    "owner": "application lead; unchanged reviewed27d test and existing SDKruntime83c",
+    "artifact": "https://github.com/krokhale/kurriermail-platform/blob/b17b2e408f4a8e36dc643a736cfeec2d9d313d88/docs/evidence/body-cache-integration.json",
+    "prepareSeconds": 13.204350833,
+    "verifySeconds": 11.985782542,
+    "scenarios": [
+      "Exact default/full/summary/header/parse/reply/query/thread/mailbox snapshots and Email/Thread/Mailbox states",
+      "Raw, decoded binary and nested d1 hashes; large body and unreadable MIME/raw recovery",
+      "Frozen draft/copy mutation replays; fresh replacement/import/copy full body reads",
+      "Current grants and synthetic tenant deactivation"
+    ],
+    "priorProviderRecords": 7,
+    "priorProviderRecordsHashesThreadsOutcomesEqualPreviousHeaderBaseline": true,
+    "newSends": 0
+  },
+  "developmentUpgrade": {
+    "engine": "db5a6cf",
+    "schemaBefore": 7,
+    "schemaAfter": 8,
+    "allPreexistingRowsAndMigration1To7ChecksumsEqual": true,
+    "onlyNewMigration": 8,
+    "otherEngineAndFrontendsUnchanged": true,
+    "operatorScopes": "Only two newly prepared synthetic qualification accounts",
+    "applyLimit": 100,
+    "applyCalls": 2,
+    "changedRows": [
+      5,
+      2
+    ],
+    "jsonbValueBytesBefore": [
+      73726,
+      1344
+    ],
+    "jsonbValueBytesAfter": [
+      2265,
+      666
+    ],
+    "allRemainingZero": true,
+    "postVerifyInactivePreviews": {
+      "count": 2,
+      "writeFenceActive": true,
+      "eligibleRows": [
+        0,
+        0
+      ],
+      "newApplyCalls": 0
+    }
+  },
+  "privatePreservationReceiptSha256": {
+    "cache-upgrade-preservation.json": "81bf64f37744786716b55716d37ede833d3e25bbcf1ccda3392c875eb2f92817",
+    "cache-before-upgrade-previews.json": "b6c5096ffb1b47bd7d8071d070879798e7da4514845ba24b0fa6ece5b294af3b",
+    "cache-after-upgrade-previews.json": "29f79305ce00d77b5aecb143aa67139ea9bcb9b30f79b77075fd96ad4cd1f8fe",
+    "cache-final-inactive-previews.json": "92fee0388d27d88ba3dce8962edf7332019f0ca9cb334df8b2e978788a77a669"
+  }
 }

@@ -123,17 +123,31 @@ rejection, timeout/error rollback and content-free command results. The broader
 HTTP and verified-TLS regression results and exact source/log fingerprints are
 recorded in the checkpoint evidence after completion.
 
-The selected SDK before/after journey prepares a new synthetic tenant before
-upgrade, applies only its two explicit account scopes, and compares API/state/raw
-and part bytes plus immutable draft/copy replay. That live-dev qualification,
-independent review and the separate seven-job no-send readback are pending this
-implementation checkpoint. Existing tenant compaction and production use are not
-selected. Native protocols, standard Mail capability, streaming, canonical
-convenience-cache versioning/reconstruction and scale remain separate gates.
+The [actual SDK before/after journey](https://github.com/krokhale/kurriermail-platform/blob/b17b2e408f4a8e36dc643a736cfeec2d9d313d88/docs/evidence/body-cache-integration.json),
+owned by the application lead, passes13.204s baseline preparation and11.986s final
+verification using the unchanged reviewed test. It compares default/full/summary/
+header/Parse/reply/query/thread/mailbox results, all durable states, raw/decoded/
+nested-part bytes and frozen draft/copy replay. Fresh replacement/import/copy
+reads and current-grant denial pass. A separate readback preserves all seven
+prior SES records, canonical hashes, threads and outcomes with zero new sends.
+
+The isolated development upgrade preserves every preexisting table row and
+migration1..7 checksum, adding only migration8. Only the two newly prepared
+synthetic account scopes were compacted, with one limit100 call each:5 and2 rows,
+JSONB value bytes73,726→2,265 and1,344→666, both complete. These are logical
+value totals in a deliberately body-heavy fixture, not physical or production
+savings. After fresh writes and tenant deactivation, read-only previews of both
+scopes still report the enabled fence and0 eligible rows; no second apply ran.
+The other engine/frontends stayed unchanged. No preexisting product account or
+production compaction is selected.
 
 [Implementation evidence](evidence-body-cache-2026-12-19.json) records65 ordinary
-Rust checks, the new explicit PostgreSQL policy journey, both existing PostgreSQL
-recovery cases,96 HTTP and96 verified-TLS cases, Clippy and the capacity fixture.
-The API regression runs precede the final operator-only ownership-lock refinement;
-its affected operator checks, benchmark and all Rust/build checks were rerun.
-Independent review and actual selected SDK upgrade/compaction remain pending.
+Rust checks, the new PostgreSQL policy journey, both existing PostgreSQL recovery
+cases,96 HTTP and96 verified-TLS cases, Clippy and the capacity fixture. The author
+API runs precede an operator-only lock refinement; affected operator and Rust/
+build checks were rerun. The [independent exact-runtime review](https://github.com/krokhale/kurriermail-platform/pull/22#pullrequestreview-6421710059)
+adds its own65 Rust/96 HTTP checks, policy PostgreSQL test, two additional CLI/
+schema7/row-lock probes and benchmark, with no confirmed finding. Independent
+TLS/provider/native-client runs are not claimed. Native protocols, standard Mail,
+streaming, canonical convenience-cache reconstruction and production-scale
+operations remain separate gates.
