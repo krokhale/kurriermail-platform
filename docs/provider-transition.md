@@ -46,6 +46,13 @@ exact revisions, independently reviewed boundaries and reused checks. Synthetic
 screenshots are captured outside Git; PR publication remains an application
 readiness requirement.
 
+The later [MIME reader slice](evidence/mime-integration.json) qualifies recursive
+structure and decoded attachment downloads against the same S3 fixture. Desktop
+and 390px browser downloads preserved binary/text/empty-file bytes and Unicode
+filenames. Two additional preview messages were imported directly; they created no
+SES submissions. Final read-only checks preserved the original seven canonical
+hashes and delivery outcomes after the MIME upgrade.
+
 ## Useful old-product sources
 
 Paths below are relative to the sibling `kurrier-hosted` repository. Read them as

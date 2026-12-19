@@ -19,8 +19,9 @@ retains its existing independent locale inventory.
   for product feedback/accessibility, safe telemetry without mail/user content.
 
 Mail data is canonical in the engine. HTML-only messages use the preview fallback;
-HTML rendering/remote images are not implemented. Lists show the newest 50 messages;
-full body search, attachment-part download and pagination UI remain unfinished.
+HTML rendering/remote images are not implemented. Lists show the newest 50 rows,
+with conversation grouping when discovered. Full body search and pagination UI
+remain unfinished. Authorized attachment downloads are available in the reader.
 Conversation collapse, thread reading, reply/reply-all and bounded header filters
 are available through the capability-discovered SDK. Trash does not permanently
 delete mail; Restore to Inbox is available from its reading pane. No account password is shared between users.
@@ -101,7 +102,7 @@ Unicode body/Bcc retention and sending. Unsaved changes disabled Send. Sent and 
 recipient Support Inbox each retained exactly one copy after reload; Drafts was
 empty after sending.
 
-At390px, sending a saved draft without recipients showed the expected rejection
+At 390px, sending a saved draft without recipients showed the expected rejection
 and retained editable fields. Adding a recipient and saving a replacement recovered
 successfully. The phone status screen visibly changed from Queued to Delivered
 through automatic polling, without manual refresh. Both journeys exercised
@@ -146,9 +147,9 @@ PR. See [provider transition](../../docs/provider-transition.md) and the
 [revisioned evidence](../../docs/evidence/provider-integration.json) for scope and
 remaining operational, native-client and standard-JMAP gates.
 
-## Attachment reader work in progress
+## MIME structure and attachments
 
-The stacked MIME slice adds explicit metadata-only list/conversation reads and an
+The MIME slice uses explicit metadata-only list/conversation reads and an
 attachment section in the selected-message reader. Each download goes through a
 server route that verifies the product session/eligibility and delegates current
 engine Read access; mailbox IDs and part IDs alone grant no authority. Downloads
@@ -156,8 +157,23 @@ retain attachment disposition and no-store/nosniff headers. Filenames are treate
 as bounded Unicode basenames, never paths. There is no public object URL or inline
 attachment rendering.
 
-SDK fixtures, filename checks, TypeScript and a separate Webpack build pass. The
-new real-engine MIME test and browser download qualification remain pending the
-engine candidate. `pnpm test:mime` uses the isolated test environment and imports
-synthetic MIME only; it never sends mail. Existing preview behavior is not replaced
-until this boundary is independently checked.
+A malformed/oversized body keeps a freshly authorized summary and list navigation,
+with explicit body-unavailable feedback. Authorization/storage failures do not use
+this fallback. No empty body or attachment fields are invented for summary reads.
+
+27 SDK fixtures, three focused read/filename tests, package/application TypeScript
+and a separate Webpack build pass. The real SDK/S3 journey passed canonical-byte
+integrity, recursive MIME structure, decoded parts, Unicode names, opaque attached
+messages, normalized text versus exact CRLF octets, malformed-body summary/raw
+recovery, shared Read/revocation and stale links after deletion. `pnpm test:mime`
+uses the isolated test environment and imports synthetic MIME only; it never sends.
+
+The genuine browser session downloaded binary, UTF-8 text and genuine zero-byte
+attachments through the app broker; expected hashes and Unicode filenames matched.
+At 390px, the reader fit without horizontal overflow, keyboard activation downloaded
+the same bytes, and Back/list/unreadable-message navigation worked. Light theme was
+exercised; no new dark-theme run is claimed. Default viewport was restored. An
+anonymous broker request returned 403 with no bytes. All seven prior SES submissions
+retained their canonical hashes/statuses after this update, without resending.
+See [MIME evidence](../../docs/evidence/mime-integration.json). Captured screenshots
+remain outside Git and still need PR publication; the application PR remains draft.

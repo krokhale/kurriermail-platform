@@ -1,0 +1,149 @@
+{
+  "scope": "Bounded MIME read/decoded attachment integration; isolated synthetic data; no merge or production deployment",
+  "revisions": {
+    "providerAppBase": "114b72ceb8676f375e1bb9c56c3d168473dd8c84",
+    "applicationRuntime": "4cfcb68d33d059bc98ed0369e2a13cf46b4af49a",
+    "sdkMimeValidation": "2f63b33123d03cbd6d21b8dd10fa1de7c4944e4d",
+    "realIntegrationTest": "95af3310dafdc05e6ab1821994db98065c3773fb",
+    "engine": "fea48f2ec764bfdf7cbbbe453f56a687fd8b1621",
+    "engineImport": "b4299051dce1e841311138072b0ac0d804e02d9e"
+  },
+  "pullRequests": {
+    "application": "https://github.com/krokhale/kurriermail-platform/pull/12",
+    "engine": "https://github.com/krokhale/kurriermail-platform/pull/13"
+  },
+  "checks": [
+    {
+      "owner": "application author",
+      "check": "SDK fixtures",
+      "result": "27 passed at unchanged SDK source; Node 24.22.2"
+    },
+    {
+      "owner": "application author",
+      "check": "Focused reading/filename tests",
+      "result": "3 passed, including no summary fallback after authorization/storage failure"
+    },
+    {
+      "owner": "application author",
+      "check": "Package/application TypeScript, scoped Biome, diff and doc links",
+      "result": "passed; two existing non-null-assertion warnings"
+    },
+    {
+      "owner": "application author",
+      "check": "Webpack production build",
+      "result": "passed at application runtime 4cf; includes new attachment route; later TS source unchanged"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "SDK plus filename source/tests/types",
+      "result": "27 SDK and 1 filename test passed onNode 24.20.0; final fallback 3 tests passed",
+      "reviews": [
+        "https://github.com/krokhale/kurriermail-platform/pull/12#pullrequestreview-6419687598",
+        "https://github.com/krokhale/kurriermail-platform/pull/12#pullrequestreview-6419807224"
+      ]
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Final engine build and ordinary Rust tests",
+      "result": "50 passed,4 provider-specific tests correctly ignored"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Final engine HTTP/PostgreSQL regression",
+      "result": "72 passed in 59.985s on pinned binary/disposable resources"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Original malformed quoted-printable helper probe",
+      "result": "failed at f140; passed unchanged at fea48f2; tracked review source restored clean",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/13#pullrequestreview-6419860956"
+    },
+    {
+      "owner": "application author",
+      "check": "Actual SDK/S3 MIME journey",
+      "result": "passed in 4.194s; import/read only, no submission"
+    },
+    {
+      "owner": "application author",
+      "check": "Live Session",
+      "result": "mimeStructure/attachmentDownload true;16MiB numeric limit outside boolean feature map"
+    },
+    {
+      "owner": "application author",
+      "check": "Anonymous app broker",
+      "result": "403, 0 bytes, no-store"
+    },
+    {
+      "owner": "application author",
+      "check": "Final prior-provider preservation readback",
+      "result": "all 7 canonical hashes/outcomes and original browser conversation preserved; 0 new sends"
+    }
+  ],
+  "realSdkScenarios": [
+    "exact raw MIME preservation",
+    "recursive projection and ordered headers",
+    "Unicode filenames/CID/language/location",
+    "decoded binary and zero-byte parts",
+    "opaque message/global attachment",
+    "LF body values versus exact CRLF part octets",
+    "malformed-body authorized summary and raw recovery",
+    "distinct logical IDs for identical legitimate imports",
+    "wrong account denied",
+    "shared read then revocation",
+    "stale part denied after Email deletion"
+  ],
+  "browser": {
+    "authentication": "existing genuine synthetic Bob product session",
+    "desktop": [
+      "decoded binary download",
+      "UTF-8 text download",
+      "genuine empty download",
+      "unreadable-message navigation"
+    ],
+    "phoneViewport": {
+      "width": 390,
+      "documentScrollWidth": 390,
+      "horizontalOverflow": false,
+      "keyboardBinaryDownload": true,
+      "backListAndUnreadableNavigation": true
+    },
+    "downloads": [
+      {
+        "name": "notes caf\u00e9.bin",
+        "size": 4,
+        "sha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+        "unicodeFilenamePreserved": true
+      },
+      {
+        "name": "notes caf\u00e9.txt",
+        "size": 31,
+        "sha256": "82e3c73dc1e54d7918f6389f225db1fabc1403ab8ac45abe3c363f634bf24618",
+        "unicodeFilenamePreserved": true
+      },
+      {
+        "name": "empty.bin",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "downloadPhaseConsoleErrors": 0,
+    "initialTransientRestartStateClearedByReload": true,
+    "darkThemeRerun": false,
+    "defaultViewportRestored": true,
+    "syntheticPreviewImports": 2,
+    "newSends": 0,
+    "screenshotsCapturedOutsideGit": true,
+    "screenshotsPublishedOnPullRequest": false
+  },
+  "reuse": "Application runtime source remains4cf after engine/test-only imports; actual browser used that pinned build with reviewed engine fea48f2. Engine author TLS/PG evidence is in its owning artifacts; this file separately attributes independent and application checks.",
+  "limits": [
+    "Custom preview capability; no complete standard JMAP Mail/submission claim",
+    "Conservative flat body decomposition; individual parsed header selectors remain incomplete",
+    "64KiB body-value preview and16MiB aggregate raw inspection; bounded buffering, no streaming claim",
+    "No inline/remote resource or HTML rendering",
+    "No new dark-theme MIME run or native-device test;390px is a browser viewport",
+    "No native PostgreSQL IMAP/SMTP/DAV qualification or expanded Internet recipients",
+    "No production deployment, old-store cutover or new AWS resources",
+    "Application remains draft until captured screenshots are published and render-verified on the PR"
+  ]
+}

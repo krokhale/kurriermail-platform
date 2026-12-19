@@ -63,6 +63,17 @@ seed local synthetic messages through actual upload/import. The product stores n
 message copies. The SDK discovers the engine's custom preview capability and never
 claims complete standard JMAP Mail or submission from a partial implementation.
 
+Mailbox lists and conversation navigation request explicit metadata summaries,
+keeping object reads out of those batches. Selected MIME structure and leaf
+attachments are derived from canonical bytes on demand, including older messages;
+no part table or second payload store is introduced. Downloads use the authenticated
+server broker and recheck engine Read plus the live Email/blob association after
+I/O/decoding. Known malformed encodings preserve raw recovery and show a newly
+authorized summary instead of hiding navigation. MIME reads remain bounded to 16MiB
+aggregate raw inspection per get and 64KiB decoded body-value previews. These are
+preview limits, not complete MIME decomposition or streaming claims. See the
+[MIME integration evidence](evidence/mime-integration.json).
+
 Live notifications are small hints through an authenticated server stream. Product
 session/membership is checked initially and during the connection; engine grants
 are checked independently. Reconnect mints a fresh assertion and refreshes canonical

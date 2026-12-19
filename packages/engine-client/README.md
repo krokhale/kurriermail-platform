@@ -35,8 +35,9 @@ is introduced in product PostgreSQL.
 implemented mail contract. Reads retain account/state/notFound and change paging.
 The query ID order is independent of the get response order; hosts must preserve
 the query ordering when composing a list. The web helper does this explicitly.
-`getMessages` accepts at most100 explicit IDs; query results can be larger and
-must be paged/chunked by callers. Separate query/get requests do not promise one
+`getMessages` accepts at most 100 explicit IDs; query results can be larger and
+must be paged/chunked by callers. MIME reads also have a 16MiB aggregate raw-byte
+budget per call; use metadata summaries for lists and chunk full MIME reads. Separate query/get requests do not promise one
 snapshot: messages can disappear between them.
 
 Updates take an explicit Email state and surface method or item rejection rather
@@ -123,8 +124,8 @@ permanent S3 storage. Those require the separate isolated engine/provider journe
 
 ## MIME structure and attachment preview
 
-The next MIME SDK slice follows the agreed engine contract; actual candidate-engine
-and browser download qualification is still pending. `getMessageSummaries` and the
+The MIME SDK follows the [bounded engine contract](../../docs/engine/mime-parts-contract.md)
+and is qualified through real SDK/S3 and browser download journeys. `getMessageSummaries` and the
 mailbox page helper send explicit metadata properties, excluding all MIME/body
 fields. Use this summary DTO for lists and conversation navigation: default
 `Email/get` includes part data and can require canonical object reads.
@@ -146,3 +147,18 @@ The web broker resolves a part from the selected Email rather than trusting a
 submitted filename or type. It derives a bounded Unicode basename and forwards only
 attachment disposition, content type, no-store and nosniff. The reader exposes
 ordinary download links without HTML, inline CID or remote-resource rendering.
+
+The selected-message reader retains a newly authorized summary when a known MIME
+decode/size error prevents body display. It does not substitute cached content on
+authorization or storage errors. Exact original-message recovery remains available
+through the raw SDK download even when a known transfer encoding is malformed.
+Known quoted-printable decoding is strict; unknown transfer encodings retain raw
+part octets. Body-value previews normalize CRLF to LF and retain their 64KiB server
+budget; downloaded parts retain exact decoded octets, including CRLF.
+
+The [MIME integration evidence](../../docs/evidence/mime-integration.json) separates
+27 SDK fixtures, three focused app read/filename tests, real SDK/S3 behavior and
+actual desktop / 390px downloads. Binary, text and genuine empty files were compared
+against expected bytes; Unicode filenames survived actual browser downloads. The
+browser check used the light theme; complete standard MIME decomposition, HTML
+rendering, streaming and hosted native-client parity remain outside this slice.
