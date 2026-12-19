@@ -49,3 +49,20 @@ before acceptance; no provider or Internet delivery is configured by this slice.
 
 [Rollout status](rollout-status.md) separates verified hosted API behavior,
 standalone native-client evidence and the remaining pilot/deployment gates.
+
+The next [JMAP completeness matrix](jmap-completeness.md) inventories RFC8620/8621
+coverage; [thread/reply semantics](thread-reply-contract.md) define the first
+conversation milestone and its deliberate immutable-ID/late-bridge behavior.
+
+[Batch result references](result-reference-contract.md) describe ordered reads and
+strict JSON Pointer/wildcard resolution independently of creation-ID support.
+
+[Creation references](creation-reference-contract.md) define typed bindings,
+Mailbox dependency ordering and the remaining preview validation limits.
+
+[Conversation evidence](evidence-threads-2026-12-18.json): 51 HTTP and 51 verified-TLS
+cases, 34 Rust tests, two explicitly run PostgreSQL probes and an old-binary upgrade
+preserving metadata/IDs/bytes. Application SDK/browser evidence is separate.
+
+[Expanded query semantics](query-contract.md) cover bounded boolean/header filters,
+thread-wide flags, anchors/negative offsets, sort options and explicit full resync.

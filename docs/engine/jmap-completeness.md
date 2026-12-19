@@ -1,0 +1,82 @@
+# JMAP completion plan
+
+Baseline: `eeffa62e9fc98e2bc4d386848e25ab5745ac7ddc`. This is a source-checked
+coverage inventory, not a conformance certificate. The hosted API advertises the
+Kurriermail preview capability, not standard Mail/submission. Existing native
+SQLite client evidence does not qualify these PostgreSQL API methods.
+
+The implementation references [RFC8620](https://www.rfc-editor.org/rfc/rfc8620.html)
+and [RFC8621](https://www.rfc-editor.org/rfc/rfc8621.html). Each partial row needs
+its argument/property/error semantics and behavior tests completed before a
+standard capability can be advertised. “Absent” means not dispatched, not a
+silently successful placeholder.
+
+| RFC surface | Baseline behavior | Remaining work |
+| --- | --- | --- |
+|8620 §2 Session/discovery | Delegated discovery, accounts, current grants, URLs, limits | Standard capability/account limits and complete core semantics audit |
+|8620 §3 binary transfer | Bounded uploads, original-message downloads | Part blobs, complete headers/ranges/content negotiation, streaming/capacity qualification |
+|8620 §3 request/response | Ordered calls, error tuples, Core/echo | Result references, createdIds and cross-call creation references, exact standard error/limit behavior |
+|8620 §4 push | Bounded SSE Email/Mailbox hints, reconnect snapshot, revocation | Thread/Identity/Submission hints, standard event behavior audit; PushSubscription objects absent |
+|8620 §5 /get | Mailbox/Email/Identity/Submission subsets | Standard defaults/null ids, complete projection/argument validation |
+|8620 §5 /changes | Durable Mailbox/Email changes | Thread/Identity/Submission changes; complete boundary/error audit |
+|8620 §5 /set | Mailbox and Email subsets, internal submission | Standard create/reference/patch/partial error semantics and missing writable properties |
+|8620 §5 /copy | Absent | Cross-account authorization, blob preservation, IDs and atomic result semantics |
+|8620 §5 /query | Mailbox/Email narrow filters/sorts/offsets | Anchors/negative positions, filter trees, comparators and text search |
+|8620 §5 /queryChanges | Absent; canCalculateChanges=false | Correct query snapshots/diffs or explicit allowed cannotCalculateChanges behavior |
+|8621 §1 capabilities | Preview only | Mandatory methods/properties/limits proven before standard Mail; submission and vacation separate |
+|8621 §2 Mailbox | get/query/changes/set, hierarchy/counts/rights | Subscription writes, remaining filters/sorts/set options, role/default/error audit |
+|8621 §3 Thread | Singleton IDs; creation/deletion records stored | Reference grouping, get/changes, collapse and stable late-arrival policy |
+|8621 §4.1 Email | Core metadata, parsed headers, flat parts, bounded bodyValues | bodyStructure/part blobIds/cid/language/location; complete header forms and parsed-default semantics |
+|8621 §4.2–4.3 Email/get/changes | Required explicit ids, selected properties, UTF-8 truncation, durable changes | Standard defaults/arguments/projections and error semantics audit |
+|8621 §4.4–4.5 Email/query/queryChanges | inMailbox/hasKeyword/notKeyword, receivedAt | Collapse/anchors/filter trees/text/header/address/date/size/thread filters and comparators |
+|8621 §4.6 Email/set | Keywords/mailbox patches, destroy, custom immutable plain-text draft creation/replacement | Standard MIME creation, HTML/inline parts/headers and comprehensive validation/item errors |
+|8621 §4.7 Email/copy | Absent | Implement shared kernel with per-account grants and exact bytes |
+|8621 §4.8 Email/import | Exact immutable bytes, per-principal upload ownership, guarded batch | RFC argument/result/reference/error audit and explicit duplicate import behavior |
+|8621 §4.9 Email/parse | Absent | Authorized upload/raw blob parsing without import |
+|8621 §5 SearchSnippet/get | Absent | Safe search snippets after actual text search |
+|8621 §6 Identity | Current authorized send-as Identity/get | Standard identity fields/changes/set ownership and policy |
+|8621 §7 EmailSubmission | Custom durable internal set/get, current grants, dedup/recovery | changes/query/queryChanges/cancellation/destruction/standard errors, Internet transport and actual provider status |
+|8621 §8 VacationResponse | Absent | Separate capability; not a blocker to claiming Mail alone |
+
+## Implementation order
+
+1. Reference-based threading, reply preparation/headers, durable Thread state and
+   collapsed queries; test imports/drafts/internal delivery through one kernel.
+2. Core references/creation IDs and standard request/error contracts; complete read,
+   query, MIME/attachment and ordinary Mail mutation operations with matching SDK.
+3. Standard submission/identity behavior and durable transport transitions; preserve
+   uncertain-reply replay and current-grant checks.
+4. Isolated SES sending/receiving and S3 provider/storage journeys, after agreeing
+   explicit development resource ownership. Provider acceptance is not delivery.
+
+The first step does not imply completion of later rows. No production rollout or
+native PostgreSQL protocol parity is implied. Track the current implementation
+in [rollout status](rollout-status.md) and [thread/reply contract](thread-reply-contract.md).
+
+## First milestone delta
+
+The thread/reply milestone implements reference+subject namespaces, ancestor
+reservations, Thread/get/changes, collapsed queries, Thread SSE, prepared reply
+recipients/chains and structured reply draft headers. Migration preserves old
+singleton rows rather than regrouping published IDs. Ordinary draft replacements
+retain MIME Message-ID and group; changed normalized subjects fork. The baseline
+rows above remain an inventory of eeffa62, not claims that those later changes
+are absent. The remaining Core/Mail/Submission rows still gate standard capability
+advertisement.
+
+The subsequent [result-reference milestone](result-reference-contract.md) implements
+ordered previous-result substitution with pointer/wildcard behavior and bounded
+expansions. Creation-ID maps and same-call dependency ordering were separate at
+that checkpoint; the next slice below records their narrower implemented subset.
+
+The later [creation-reference slice](creation-reference-contract.md) accepts and
+returns global creation maps, resolves known record ID fields and orders Mailbox
+parent dependencies. Complete standard per-item errors and general MIME creation
+remain unfinished, so this still does not open the standard capability gate.
+
+The [expanded-query checkpoint](query-contract.md) adds bounded boolean predicates,
+thread-wide flags, complete parsed-header substring conditions, date/size/attachment
+filters, anchors/signed offsets and supported multi-comparators. QueryChanges is
+dispatched with an explicit cannotCalculateChanges/full-resync response. It is not
+a body-search index or a query-history implementation. Full RFC completion is now
+decoupled from the selected SES/S3 vertical slice; the remaining matrix stays open.

@@ -24,34 +24,6 @@ struct GetArgs {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct QueryArgs {
-    account_id: Uuid,
-    filter: Option<Value>,
-    sort: Option<Vec<Comparator>>,
-    position: Option<u64>,
-    limit: Option<u64>,
-    calculate_total: Option<bool>,
-    collapse_threads: Option<bool>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Comparator {
-    property: String,
-    #[serde(default = "yes")]
-    is_ascending: bool,
-}
-fn yes() -> bool {
-    true
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct EmailFilter {
-    in_mailbox: Option<Uuid>,
-    has_keyword: Option<String>,
-    not_keyword: Option<String>,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ChangesArgs {
     account_id: Uuid,
     since_state: String,
@@ -341,76 +313,6 @@ impl Kernel {
             json!({"accountId":args.account_id,"state":state(args.account_id,kind,at),"list":list,"notFound":not_found}),
         )
     }
-    pub async fn mail_query(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
-        let args: QueryArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
-        let position = args.position.unwrap_or(0);
-        let limit = args.limit.unwrap_or(50);
-        if position > 10000 || limit > 1000 || args.collapse_threads == Some(true) {
-            return Err(ApiError::invalid());
-        }
-        let sorts = args.sort.unwrap_or_default();
-        if sorts.len() > 1
-            || sorts.first().is_some_and(|s| {
-                if kind == "Email" {
-                    s.property != "receivedAt"
-                } else {
-                    s.property != "name"
-                }
-            })
-        {
-            return Err(ApiError::invalid());
-        }
-        let ascending = sorts.first().map_or(kind == "Mailbox", |s| s.is_ascending);
-        let mut tx = self.pool.begin().await?;
-        self.lock_account(&mut tx, actor, args.account_id, false)
-            .await?;
-        let at = current(&mut tx, args.account_id, kind).await?;
-        let mut q = sqlx::QueryBuilder::<Postgres>::new(if kind == "Email" {
-            "SELECT e.id,e.received_at AS ordered FROM engine_emails e WHERE e.account_id="
-        } else {
-            "SELECT e.id,e.name AS ordered FROM engine_folders e WHERE e.account_id="
-        });
-        q.push_bind(args.account_id);
-        if kind == "Email" {
-            let filter: EmailFilter = serde_json::from_value(args.filter.unwrap_or(json!({})))
-                .map_err(|_| ApiError::invalid())?;
-            if let Some(folder) = filter.in_mailbox {
-                q.push(" AND EXISTS(SELECT 1 FROM engine_memberships m WHERE m.email_id=e.id AND m.folder_id=").push_bind(folder).push(")");
-            }
-            if let Some(keyword) = filter.has_keyword {
-                q.push(" AND e.keywords ? ").push_bind(keyword);
-            }
-            if let Some(keyword) = filter.not_keyword {
-                q.push(" AND NOT(e.keywords ? ")
-                    .push_bind(keyword)
-                    .push(")");
-            }
-        } else if args.filter.is_some_and(|v| v != json!({})) {
-            return Err(ApiError::invalid());
-        }
-        q.push(if ascending {
-            " ORDER BY ordered ASC,e.id ASC LIMIT 10001"
-        } else {
-            " ORDER BY ordered DESC,e.id DESC LIMIT 10001"
-        });
-        let rows = q.build().fetch_all(&mut *tx).await?;
-        if rows.len() > 10000 {
-            return Err(ApiError::invalid());
-        }
-        let total = rows.len();
-        let ids: Vec<Uuid> = rows
-            .into_iter()
-            .skip(position as usize)
-            .take(limit as usize)
-            .map(|r| r.get("id"))
-            .collect();
-        let mut result = json!({"accountId":args.account_id,"queryState":state(args.account_id,kind,at),"canCalculateChanges":false,"position":position,"ids":ids,"limit":limit});
-        if args.calculate_total == Some(true) {
-            result["total"] = json!(total);
-        }
-        tx.commit().await?;
-        Ok(result)
-    }
     pub async fn mail_changes(&self, actor: &Actor, kind: &str, args: Value) -> ApiResult<Value> {
         let args: ChangesArgs = serde_json::from_value(args).map_err(|_| ApiError::invalid())?;
         let since = decode_state(&args.since_state, args.account_id, kind)?;
@@ -591,10 +493,24 @@ impl Kernel {
             return Err(ApiError::not_found());
         }
         let id = Uuid::new_v4();
-        let thread = Uuid::new_v4();
+        let thread = self.assign_thread(tx, account, &metadata, None).await?;
+        let thread_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM engine_emails WHERE account_id=$1 AND thread_id=$2)",
+        )
+        .bind(account)
+        .bind(thread)
+        .fetch_one(&mut **tx)
+        .await?;
         let received = item.received_at.unwrap_or_else(chrono::Utc::now);
         sqlx::query("INSERT INTO engine_emails(id,account_id,blob_hash,size,received_at,thread_id,keywords,parsed) VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(id).bind(account).bind(hash).bind(size).bind(received).bind(thread).bind(json!(item.keywords)).bind(metadata).execute(&mut **tx).await?;
-        let mut changes = vec![("Email", id, "created"), ("Thread", thread, "created")];
+        let mut changes = vec![
+            ("Email", id, "created"),
+            (
+                "Thread",
+                thread,
+                if thread_exists { "updated" } else { "created" },
+            ),
+        ];
         for folder in folders {
             let uid = Self::allocate_uid(tx, account, folder).await?;
             sqlx::query("INSERT INTO engine_memberships(id,account_id,folder_id,email_id,uid) VALUES($1,$2,$3,$4,$5)").bind(Uuid::new_v4()).bind(account).bind(folder).bind(id).bind(uid).execute(&mut **tx).await?;
