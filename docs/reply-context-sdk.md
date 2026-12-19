@@ -4,6 +4,9 @@ This SDK slice targets the [agreed canonical-header cache contract](https://gith
 recorded [before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7862454219).
 The engine implementation and actual SDK/S3 qualification are separate pending
 gates; mock tests do not establish a live capability or completed reconstruction.
+The initial prepare phase has now passed on the unchanged schema8 fixture in
+18.14s; mixed, operator reconstruction and final verify remain pending. See the
+[phase-attributed evidence](evidence/canonical-cache-integration.json).
 
 `PreparedReply.replyContext` maps the engine's `kurrierReplyContext` property to
 the public SDK name. With `preview.features.replyParentContext` enabled it is
