@@ -23,8 +23,14 @@ invitations, explicit mailbox access assignments, real engine-backed mail readin
 read/star state, moving messages to Trash and authenticated update hints. The engine
 also supports immutable drafts and durable delivery within one workspace, with a
 plain-text compose flow and separate acceptance/delivery status.
-The mail API is explicitly a capability-discovered preview. Internet sending, SES/DNS
-provisioning, production billing and native-client PostgreSQL parity are unfinished.
+The mail API is explicitly a capability-discovered preview. The
+[isolated provider integration](docs/provider-transition.md) has real SES
+sending/receiving and private S3 storage qualified with synthetic development
+addresses. MIME/attachment reads and the server SDK's cross-account copy have
+separate [MIME](docs/evidence/mime-integration.json) and
+[copy](docs/evidence/copy-integration.json) evidence. General domain onboarding,
+production billing, full standard JMAP and hosted native-client PostgreSQL parity
+remain unfinished; the bounded dev integration does not qualify production hosting.
 Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit
 grants, conditional editors, durable changes, a month grid and phone agenda.
 Native hosted CalDAV/CardDAV and scheduling are not implied by this preview.
