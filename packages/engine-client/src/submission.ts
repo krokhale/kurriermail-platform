@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { deliverySchema } from "./delivery";
 import {
+  type Call,
   createMethodCaller,
+  type Failure,
   methodError,
   read as readValue,
-  type Call,
-  type Failure,
 } from "./method";
 import type { Actor, JmapSession, Json } from "./types";
 
@@ -16,6 +16,16 @@ const address = z.object({
 });
 const identity = z.object({ id, email: z.email(), name: z.string() });
 export type Identity = z.infer<typeof identity>;
+const readId = id.refine((value) => value === value.toLowerCase());
+const identityDetails = identity.extend({
+  id: readId,
+  replyTo: z.array(address).nullable(),
+  bcc: z.array(address).nullable(),
+  textSignature: z.string(),
+  htmlSignature: z.string(),
+  mayDelete: z.boolean(),
+});
+export type IdentityDetails = z.infer<typeof identityDetails>;
 export const replyHeaders = z
   .object({
     inReplyTo: z
@@ -76,10 +86,87 @@ export const submissionSchema = z.object({
   kurrierDelivery: deliverySchema,
 });
 export type Submission = z.infer<typeof submissionSchema>;
+const identityResult = z.object({
+  accountId: readId,
+  state: z.string().min(1).max(2048),
+  list: z.array(identityDetails).max(100),
+  notFound: z.array(readId).max(100),
+});
+const submissionResult = z.object({
+  accountId: readId,
+  state: z.string().min(1).max(2048),
+  list: z.array(submissionSchema.extend({ id: readId })).max(100),
+  notFound: z.array(readId).max(100),
+});
+export type IdentityGetResult = z.infer<typeof identityResult>;
+export type SubmissionGetResult = z.infer<typeof submissionResult>;
 
 export function createSubmissionClient(call: Call, failure: Failure) {
   const read = <T>(schema: z.ZodType<T>, value: unknown) => readValue(schema, value, failure);
   const method = createMethodCaller(call, failure);
+  async function getObjects<
+    T extends { accountId: string; list: { id: string }[]; notFound: string[] },
+  >(
+    name: "Identity/get" | "EmailSubmission/get",
+    schema: z.ZodType<T>,
+    properties: string[],
+    actor: Actor,
+    session: JmapSession,
+    accountId: string,
+    ids: string[] | null,
+  ): Promise<T> {
+    const account = readId.parse(accountId);
+    const requested = z.array(readId).max(100).nullable().parse(ids);
+    const selected = requested === null ? null : [...new Set(requested)];
+    const result = read(
+      schema,
+      await method(actor, session, name, {
+        accountId: account,
+        ids: selected,
+        properties,
+      }),
+    );
+    const outcomes = [...result.list.map((item) => item.id), ...result.notFound];
+    if (
+      result.accountId !== account ||
+      new Set(outcomes).size !== outcomes.length ||
+      (selected === null
+        ? result.notFound.length !== 0
+        : outcomes.length !== selected.length || outcomes.some((key) => !selected.includes(key)))
+    )
+      throw failure("invalidResponse");
+    return result;
+  }
+  const getIdentities = (
+    actor: Actor,
+    session: JmapSession,
+    accountId: string,
+    ids: string[] | null = null,
+  ) =>
+    getObjects(
+      "Identity/get",
+      identityResult,
+      Object.keys(identityDetails.shape),
+      actor,
+      session,
+      accountId,
+      ids,
+    );
+  const getSubmissions = (
+    actor: Actor,
+    session: JmapSession,
+    accountId: string,
+    ids: string[] | null = null,
+  ) =>
+    getObjects(
+      "EmailSubmission/get",
+      submissionResult,
+      Object.keys(submissionSchema.shape),
+      actor,
+      session,
+      accountId,
+      ids,
+    );
   function created(result: Record<string, Json>) {
     const parsed = read(
       z.object({
@@ -95,14 +182,10 @@ export function createSubmissionClient(call: Call, failure: Failure) {
     return { id: parsed.created.item.id, state: parsed.newState };
   }
   return {
+    getIdentities,
+    getSubmissions,
     identities: async (actor: Actor, session: JmapSession, accountId: string) =>
-      read(
-        z.object({ list: z.array(identity) }),
-        await method(actor, session, "Identity/get", {
-          accountId: id.parse(accountId),
-          ids: null,
-        }),
-      ).list,
+      (await getIdentities(actor, session, accountId)).list.map((item) => identity.parse(item)),
     saveDraft: async (actor: Actor, session: JmapSession, accountId: string, input: DraftInput) => {
       const value = draftInput.parse(input);
       // Identity is resolved again by the engine; a caller-provided address grants no Send-as rights.
@@ -174,15 +257,10 @@ export function createSubmissionClient(call: Call, failure: Failure) {
       accountId: string,
       submissionId: string,
     ) => {
-      const result = read(
-        z.object({ list: z.array(submissionSchema) }),
-        await method(actor, session, "EmailSubmission/get", {
-          accountId: id.parse(accountId),
-          ids: [id.parse(submissionId)],
-        }),
-      );
-      if (!result.list[0]) throw failure("notFound", 404);
-      return result.list[0];
+      const result = await getSubmissions(actor, session, accountId, [submissionId]);
+      const item = result.list.find((value) => value.id === submissionId);
+      if (!item) throw failure("notFound", 404);
+      return item;
     },
   };
 }
