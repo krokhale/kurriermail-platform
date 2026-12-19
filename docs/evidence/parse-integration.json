@@ -6,23 +6,76 @@
     "integrationTest": "e0caf43dd619399e805c56fe5f81c0f1f372ed42",
     "engine": "5f037673e91a2b5f9b1bbf7c4a6eac59fecac40b",
     "engineImport": "2cfdbd0dc09907f10a9adb3460b2c9f7996ca3b7",
-    "contractCommits": ["e3e2307ae19ed1fea6e5f0d71dc6d66f04ff761c", "6a3ff3f8b59d8af3be6afa14d050c7972d1fde82"]
+    "contractCommits": [
+      "e3e2307ae19ed1fea6e5f0d71dc6d66f04ff761c",
+      "6a3ff3f8b59d8af3be6afa14d050c7972d1fde82"
+    ],
+    "engineDocumentation": "7821bd849e1c373fda7e91cf09c1960fcd1a86b7",
+    "engineDocumentationImport": "af71a6f85afa3f0e0b9f5bd6413ff236a8204edf"
   },
   "pullRequests": {
     "sdk": "https://github.com/krokhale/kurriermail-platform/pull/16",
     "engine": "https://github.com/krokhale/kurriermail-platform/pull/17"
   },
   "checks": [
-    { "owner": "SDK author", "check": "SDK fixtures", "result": "41 passed on Node24.22.2;34 prior cases and7 new parsing cases" },
-    { "owner": "SDK author", "check": "Package/application TypeScript, scoped Biome, diff and doc links", "result": "passed;2 existing non-null-assertion warnings" },
-    { "owner": "independent engine lead", "check": "Exact0535 SDK source/tests/types", "result": "41 tests and types passed on Node24.20.0; no confirmed SDK finding", "review": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420732396" },
-    { "owner": "independent application lead", "check": "Exact5f engine build and ordinary Rust tests", "result": "54 passed;9 provider/copy-specific cases ignored and attributed to earlier phases" },
-    { "owner": "independent application lead", "check": "Full HTTP/PostgreSQL suite", "result": "85 passed in82.746s on own binary and disposable resources" },
-    { "owner": "independent application lead", "check": "Explicit real PostgreSQL lifecycle/import suite", "result": "2 passed in4.07s, including extended gated parse/download expiry, delete, hash, grant/member, shared-origin and cancellation cases", "review": "https://github.com/krokhale/kurriermail-platform/pull/17#pullrequestreview-6420786043" },
-    { "owner": "engine author", "check": "Verified TLS regression", "result": "85 passed in85.316s; independently attributed, not rerun by SDK author" },
-    { "owner": "SDK author", "check": "Actual SDK/S3 parsing journey", "result": "passed in7.392s; new synthetic tenant deactivated;0 submissions" },
-    { "owner": "engine author", "check": "Owned fixture upgrade preservation", "result": "every preexisting table row hash and migration row/checksum equal; original fixture, frontends, provider configuration and grants unchanged" },
-    { "owner": "SDK author", "check": "Final provider read-only verifier", "result": "all7 earlier SES outcomes/canonical hashes and original browser thread unchanged;0 new sends" }
+    {
+      "owner": "SDK author",
+      "check": "SDK fixtures",
+      "result": "41 passed on Node24.22.2;34 prior cases and7 new parsing cases"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Package/application TypeScript, scoped Biome, diff and doc links",
+      "result": "passed;2 existing non-null-assertion warnings"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Exact0535 SDK source/tests/types",
+      "result": "41 tests and types passed on Node24.20.0; no confirmed SDK finding",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420732396"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Exact5f engine build and ordinary Rust tests",
+      "result": "54 passed;9 provider/copy-specific cases ignored and attributed to earlier phases"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Full HTTP/PostgreSQL suite",
+      "result": "85 passed in82.746s on own binary and disposable resources"
+    },
+    {
+      "owner": "independent application lead",
+      "check": "Explicit real PostgreSQL lifecycle/import suite",
+      "result": "2 passed in4.07s, including extended gated parse/download expiry, delete, hash, grant/member, shared-origin and cancellation cases",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/17#pullrequestreview-6420786043"
+    },
+    {
+      "owner": "engine author",
+      "check": "Verified TLS regression",
+      "result": "85 passed in85.316s; independently attributed, not rerun by SDK author"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual SDK/S3 parsing journey",
+      "result": "passed in7.392s; new synthetic tenant deactivated;0 submissions"
+    },
+    {
+      "owner": "engine author",
+      "check": "Owned fixture upgrade preservation",
+      "result": "every preexisting table row hash and migration row/checksum equal; original fixture, frontends, provider configuration and grants unchanged"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Final provider read-only verifier",
+      "result": "all7 earlier SES outcomes/canonical hashes and original browser thread unchanged;0 new sends"
+    },
+    {
+      "owner": "independent engine lead",
+      "check": "Final aggregate source coverage at3bce9a1",
+      "result": "SDK runtime/tests/manifest remain0535; e0 actual-journey/root command and exact owned engine5f import inspected; no confirmed source finding; real S3 results attributed",
+      "review": "https://github.com/krokhale/kurriermail-platform/pull/16#pullrequestreview-6420844673"
+    }
   ],
   "realSdkScenarios": [
     "live emailParse feature discovery",
@@ -45,7 +98,15 @@
     "newSends": 0,
     "canonicalBytesUnchanged": true,
     "browserThreadPreserved": true,
-    "statuses": ["delivered", "delivered", "deliveryIssue", "deliveryIssue", "delivered", "delivered", "delivered"]
+    "statuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ]
   },
   "limits": [
     "Bounded preview only:64KiB body values,16MiB canonical sources,16MiB interpreted inputs and64MiB cumulative byte-work per call",
