@@ -98,7 +98,7 @@ server-delegated assertion contract. External-client app-credential authenticati
 its JMAP scope/discovery/session lifecycle and actual client interoperability must
 be designed and tested separately; SDK/browser evidence does not cover them.
 
-The [cross-account copy candidate](copy-contract.md) adds metadata-only logical
+The [cross-account copy preview](copy-contract.md) adds metadata-only logical
 copies with separate guarded source cleanup and optional durable UUID replay.
-Its author checks pass; independent engine/SDK qualification is still pending.
+Author checks, independent engine review and actual SDK/S3 qualification pass.
 Other standard methods/defaults/header forms and capability gates remain open.

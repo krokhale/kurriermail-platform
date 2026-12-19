@@ -71,11 +71,10 @@
     "A copy runner initially reused the earlier private MIME PG logfile name. Copy output was moved to its own file and runner corrected. The original MIME private logfile is unavailable; its historical published digest/results and tool receipts remain, without pretending the file was restored. No product data affected."
   ],
   "limits": [
-    "Independent engine review pending",
-    "Actual SDK/S3 copy journey pending; fixture remains reviewed MIME source",
     "No new UI mutation control or browser copy claim",
-    "External JMAP client authentication/scope and native PG protocols remain unqualified",
-    "No new SES sends, AWS/grant/store changes, schema migration, merge or production deployment"
+    "External JMAP authentication/credential scope, standard Mail completeness and native PG ports remain open",
+    "No general production capacity/recovery or atomic move claim",
+    "No new SES sends, schema migration, AWS/grant/store change, merge or production deployment"
   ],
   "deniedReplayAmendment": {
     "baselineSource": "773e1cdbe02daf2812332ca6a91c973c73f36f7b",
@@ -100,6 +99,49 @@
       "Already complete successful receipt remains unchanged",
       "Inactive membership before actor resolution makes no receipt/mail writes"
     ],
-    "qualification": "Focused independent recheck and final fixture qualification pending; active runtime remains baseline773."
+    "qualification": "Focused independent review and final actual SDK/S3 plus seven-job readback passed."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "980cf1aa50b1ca8bac0a6d10f0dc2253adbd1bf2",
+    "baselineIndependentReview": "https://github.com/krokhale/kurriermail-platform/pull/15#pullrequestreview-6420412245",
+    "focusedIndependentReview": "https://github.com/krokhale/kurriermail-platform/pull/15#pullrequestreview-6420521907",
+    "independentBaselineRustPassed": 50,
+    "independentBaselineHttpPassed": 78,
+    "independentBaselineHttpSeconds": 63.269,
+    "independentBaselineCopyPostgresPassed": 4,
+    "independentFocusedRustPassed": 50,
+    "independentFocusedHttpPassed": 6,
+    "independentFocusedHttpSeconds": 4.819,
+    "independentFocusedCopyPostgresPassed": 5,
+    "independentFocusedCopyPostgresSeconds": 2.93,
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 3.228,
+    "sdkRuntimeSource": "c3b1842bbc20fa3787c5b27911e3826dbae35948",
+    "applicationEvidenceHead": "f3e04e664a8ba5c418ce308d5fc8569f8deaaa75",
+    "sdkScenarios": [
+      "Exact raw/binary bytes and fresh Email/blob/part/target-local thread IDs",
+      "Duplicate grouping and partial item failures",
+      "Microsecond receivedAt and frozen request replay/conflict",
+      "Readonly cleanup denial remains terminal after Modify restoration",
+      "Stale cleanup guard and malformed-MIME move/raw recovery",
+      "Replay after source deletion and current-target grant revocation"
+    ],
+    "preexistingMetadataAndMigrationRowsEqual": true,
+    "sevenPriorJobHashesPreserved": true,
+    "originalBrowserThreadPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSesSends": 0,
+    "uiChanged": false,
+    "externalJmapClientsQualified": false,
+    "evidenceAttribution": "Independent review/SDK/S3/readback results are application-lead observations; engine author verified published exact-head review, its own tests and complete upgrade preservation receipts. No self-independent or native-client claim.",
+    "applicationEvidenceSha256": "54be22747ae866ef14ad8d47bed7919428b4ab941d0f179a2c2479a401c9bb59"
   }
 }
