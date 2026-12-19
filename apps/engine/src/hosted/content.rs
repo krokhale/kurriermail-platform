@@ -208,28 +208,96 @@ impl Kernel {
     ) -> ApiResult<(Vec<u8>, String)> {
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, false).await?;
-        let (hash, kind): (String, String) = if let Some(id) = blob.strip_prefix("u_") {
-            let row=sqlx::query("SELECT blob_hash,content_type FROM engine_uploads WHERE id=$1 AND account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND expires_at>now()").bind(Uuid::parse_str(id).map_err(|_|ApiError::not_found())?).bind(account).bind(actor.tenant).bind(actor.principal).fetch_one(&mut *tx).await?;
-            (row.get("blob_hash"), row.get("content_type"))
-        } else if let Some(id) = blob.strip_prefix("e_") {
-            let hash: String = sqlx::query_scalar(
-                "SELECT blob_hash FROM engine_emails WHERE id=$1 AND account_id=$2",
-            )
-            .bind(Uuid::parse_str(id).map_err(|_| ApiError::not_found())?)
-            .bind(account)
-            .fetch_one(&mut *tx)
-            .await?;
-            (hash, "message/rfc822".to_string())
-        } else {
-            return Err(ApiError::not_found());
-        };
+        let (hash, kind, path) = Self::download_reference(&mut tx, actor, account, blob).await?;
         tx.commit().await?;
-        let bytes = self.load_bytes(hash).await?;
-        // Remote I/O must not hold tenant locks or block credential/grant revocation.
+        let lease = std::sync::Arc::new(
+            self.object_slots
+                .clone()
+                .acquire_owned()
+                .await
+                .map_err(|_| ApiError::unavailable())?,
+        );
+        let bytes = self
+            .blobs
+            .load(&hash, lease.clone())
+            .await
+            .map_err(|_| ApiError::unavailable())?
+            .ok_or_else(ApiError::unavailable)?;
+        let (bytes, kind) = if let Some(path) = path {
+            tokio::task::spawn_blocking(move || {
+                let _lease = lease;
+                super::mime_parts::extract(&bytes, &path)
+            })
+            .await
+            .map_err(|_| ApiError::unavailable())??
+        } else {
+            drop(lease);
+            (bytes, kind)
+        };
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, account, false).await?;
+        if Self::download_reference(&mut tx, actor, account, blob)
+            .await?
+            .0
+            != hash
+        {
+            return Err(ApiError::not_found());
+        }
         tx.commit().await?;
         Ok((bytes, kind))
+    }
+    async fn download_reference(
+        tx: &mut super::compose::Tx<'_>,
+        actor: &Actor,
+        account: Uuid,
+        blob: &str,
+    ) -> ApiResult<(String, String, Option<String>)> {
+        if let Some(id) = blob.strip_prefix("u_") {
+            let row=sqlx::query("SELECT blob_hash,content_type FROM engine_uploads WHERE id=$1 AND account_id=$2 AND tenant_id=$3 AND principal_id=$4 AND expires_at>now()").bind(Uuid::parse_str(id).map_err(|_|ApiError::not_found())?).bind(account).bind(actor.tenant).bind(actor.principal).fetch_one(&mut **tx).await?;
+            return Ok((row.get("blob_hash"), row.get("content_type"), None));
+        }
+        let (id, path) = if let Some(id) = blob.strip_prefix("e_") {
+            (
+                Uuid::parse_str(id).map_err(|_| ApiError::not_found())?,
+                None,
+            )
+        } else {
+            let (id, path) = super::mime_parts::parse_blob(blob)?;
+            (id, Some(path))
+        };
+        let hash: String =
+            sqlx::query_scalar("SELECT blob_hash FROM engine_emails WHERE id=$1 AND account_id=$2")
+                .bind(id)
+                .bind(account)
+                .fetch_one(&mut **tx)
+                .await?;
+        Ok((hash, "message/rfc822".into(), path))
+    }
+    pub(super) async fn mime_view(
+        &self,
+        hash: &str,
+        email: Uuid,
+        fetch: super::mime_parts::Fetch,
+    ) -> ApiResult<super::mime_parts::View> {
+        let lease = std::sync::Arc::new(
+            self.object_slots
+                .clone()
+                .acquire_owned()
+                .await
+                .map_err(|_| ApiError::unavailable())?,
+        );
+        let bytes = self
+            .blobs
+            .load(hash, lease.clone())
+            .await
+            .map_err(|_| ApiError::unavailable())?
+            .ok_or_else(ApiError::unavailable)?;
+        tokio::task::spawn_blocking(move || {
+            let _lease = lease;
+            super::mime_parts::inspect(&bytes, email, fetch)
+        })
+        .await
+        .map_err(|_| ApiError::unavailable())?
     }
     pub async fn upload_metadata(
         &self,

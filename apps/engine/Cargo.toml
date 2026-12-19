@@ -13,6 +13,8 @@ aws-sdk-sqs = "=1.126.0"
 aws-sdk-sts = "=1.134.0"
 argon2 = "0.5"
 base64 = "0.22"
+charset = "=0.1.5"
+quoted_printable = "=0.5.2"
 chrono = { version = "0.4", features = ["serde"] }
 imap-codec = "=1.0.0"
 mailparse = "0.16"

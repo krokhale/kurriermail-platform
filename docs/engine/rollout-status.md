@@ -7,11 +7,11 @@ their evidence into a production or cross-client parity claim.
 | Area | Current evidence | Remaining gate |
 | --- | --- | --- |
 | Accounts and grants | Real PG, SDK, independent source review; explicit shared-account and per-address access, atomic removal/rejoin | Production Auth/key lifecycle and operational configuration |
-| Mail API | Exact raw bytes, immutable IDs, shared flags/folders, durable changes, expiring hints | Full JMAP mandatory behavior, search/thread grouping/attachment-part APIs as selected |
+| Mail API | Immutable IDs, shared state, durable changes/hints, reference threads/replies, bounded query grammar; MIME/parts have engine, independent SDK/S3 and browser checks | Complete standard JMAP, body search, streaming/capacity and broader MIME semantics |
 | Contacts/Calendar | Canonical RFC bytes, independent collection grants, conditional edits, recurrence/DST/exceptions, SDK/browser checks | Native PG DAV adapter and broader selected editor capabilities |
-| Compose/internal delivery | Immutable drafts, attachments, current Send-as, queue/Sent atomicity, Bcc removal, durable retry and recipient copies | Final-head independent review and application browser qualification |
+| Compose/internal delivery | Immutable drafts, attachments, current Send-as, queue/Sent atomicity, Bcc removal; reviewed SDK and browser journeys | Production operational qualification and remaining standard submission semantics |
 | Native IMAP/SMTP/DAV | Imported standalone behavior and client evidence remain attributed to SQLite | Port adapters to the PG kernel and rerun Apple/Thunderbird/Outlook cases with shared users and revocation |
-| Internet mail | No provider or Internet delivery is enabled | Domain ownership/readiness, selected provider adapter, feedback/retry/uncertain acceptance semantics and actual development transport checks |
+| Internet mail | Isolated SES/S3 dev send/receive, recipient feedback, observed-wire reply continuity; seven deliberate accepted jobs preserved | General domain lifecycle, durable envelope inventory/backfill, outage/DLQ drill and production hosting |
 | Hosting and recovery | Loopback HTTP/TLS fixture, additive migrations, application kill/restart with preserved data | Public-origin/listener/proxy configuration, persistent metadata deployment, backup/restore and operational recovery drill |
 
 Development PostgreSQL uses disposable stores; application restart tests do not
@@ -25,8 +25,9 @@ header/part metadata. Canonical raw MIME and attachment payloads remain in the
 blob store, but the body cache can materially grow metadata storage. Copies in
 different accounts have separate projections; shared users of one account share
 the same Email row. Measure representative row/index sizes and read workloads
-before claiming storage-scale readiness. On-demand decoding or an external
-derived cache are options to evaluate, not implemented alternatives. The current
+before claiming storage-scale readiness. The MIME preview now derives requested body views on demand, but it does not remove
+the existing persisted projection. Removing that cache or using an external derived
+cache remains a separate capacity decision. The current
 blob interface buffers bounded objects (maximum16MiB with concurrency gates);
 streaming storage/attachment interfaces remain part of the target architecture.
 
@@ -51,3 +52,14 @@ results, reply/reply-all preparation and structured reply headers. Existing sing
 rows remain stable; ambiguous late bridges do not merge already published groups.
 The [RFC coverage matrix](jmap-completeness.md) lists outstanding standard JMAP
 work. This milestone adds no provider, Internet delivery or native protocol claim.
+
+## MIME preview
+
+The [MIME contract](mime-parts-contract.md) now has engine implementation and
+[behavior evidence](evidence-mime-2026-12-19.json). Metadata summaries avoid object
+reads; selected MIME reads and decoded part downloads use current grants before
+and after bounded I/O/CPU. Independent engine review and actual SDK/S3/browser qualification passed; the
+fixture upgrade preserved every preexisting metadata and migration row. Final
+readback preserved all seven prior SES job statuses and canonical hashes, with
+zero new sends. This checkpoint changes no migrations, stored bytes,
+existing Email/thread IDs or live provider job outcomes.

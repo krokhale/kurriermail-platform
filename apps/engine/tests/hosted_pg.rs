@@ -522,6 +522,134 @@ async fn guarded_import_checks_state_after_object_io_and_commits_batch_atomicall
         }
         assert_eq!(kernel.object_slots.available_permits(), 4);
     }
+    let fixture_email = first["created"]["one"]["id"].as_str().unwrap().to_string();
+    gate.armed.store(true, Ordering::SeqCst);
+    gate.put_armed.store(false, Ordering::SeqCst);
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    // Metadata-only reads must never enter the object gate.
+    let metadata = tokio::time::timeout(
+        std::time::Duration::from_secs(2),
+        kernel.mail_get(
+            &actor,
+            "Email",
+            json!({"accountId":account,"ids":[fixture_email],"properties":["id","subject"]}),
+        ),
+    )
+    .await??;
+    assert_eq!(metadata["list"].as_array().unwrap().len(), 1);
+    assert!(
+        tokio::time::timeout(
+            std::time::Duration::from_millis(10),
+            gate.entered.notified()
+        )
+        .await
+        .is_err()
+    );
+    for revoke in [true, false] {
+        while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+            .await
+            .is_ok()
+        {}
+        *gate.released.lock().unwrap() = false;
+        let release = Release(gate.clone());
+        let (owned, owner, eid) = (kernel.clone(), actor.clone(), fixture_email.clone());
+        let part =
+            tokio::spawn(
+                async move { owned.download(&owner, account, &format!("p_{eid}_1")).await },
+            );
+        let (owned, owner, eid) = (kernel.clone(), actor.clone(), fixture_email.clone());
+        let view = tokio::spawn(async move {
+            owned
+                .mail_get(
+                    &owner,
+                    "Email",
+                    json!({"accountId":account,"ids":[eid],"properties":["id","bodyStructure"]}),
+                )
+                .await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+        if revoke {
+            tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                put(
+                    &kernel,
+                    &management,
+                    &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                    json!({"read":false,"modify":false,"sendAsAddressIds":[]}),
+                ),
+            )
+            .await??;
+        } else {
+            tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                kernel.email_set(
+                    &actor,
+                    json!({"accountId":account,"destroy":[fixture_email]}),
+                ),
+            )
+            .await??;
+        }
+        drop(release);
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_secs(5), part)
+                .await??
+                .is_err_and(|e| e.code == "notFound")
+        );
+        let result = tokio::time::timeout(std::time::Duration::from_secs(5), view).await??;
+        if revoke {
+            assert!(result.is_err_and(|e| e.code == "notFound"));
+            put(
+                &kernel,
+                &management,
+                &format!("/v1/tenants/{tenant}/accounts/{account}/grants/{principal}"),
+                json!({"read":true,"modify":true,"sendAsAddressIds":[]}),
+            )
+            .await?;
+        } else {
+            let result = result?;
+            assert!(result["list"].as_array().unwrap().is_empty());
+            assert_eq!(result["notFound"], json!([fixture_email]));
+        }
+    }
+    gate.armed.store(false, Ordering::SeqCst);
+    let next=kernel.mail_import(&actor,json!({"accountId":account,"emails":{"again":{"blobId":upload["blobId"],"mailboxIds":{inbox.to_string():true}}}})).await?;
+    let eid = next["created"]["again"]["id"].as_str().unwrap().to_string();
+    while tokio::time::timeout(std::time::Duration::from_millis(1), gate.entered.notified())
+        .await
+        .is_ok()
+    {}
+    *gate.released.lock().unwrap() = false;
+    let release = Release(gate.clone());
+    gate.armed.store(true, Ordering::SeqCst);
+    let (owned, owner) = (kernel.clone(), actor.clone());
+    let cancelled = tokio::spawn(async move {
+        owned
+            .mail_get(
+                &owner,
+                "Email",
+                json!({"accountId":account,"ids":[eid],"properties":["bodyStructure"]}),
+            )
+            .await
+    });
+    tokio::time::timeout(std::time::Duration::from_secs(3), gate.entered.notified()).await?;
+    cancelled.abort();
+    assert!(cancelled.await.unwrap_err().is_cancelled());
+    assert_eq!(
+        kernel.object_slots.available_permits(),
+        3,
+        "cancelled MIME inspection retains its blocking-read capacity"
+    );
+    drop(release);
+    for _ in 0..100 {
+        if kernel.object_slots.available_permits() == 4 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(kernel.object_slots.available_permits(), 4);
     kernel.pool.close().await;
     Ok(())
 }

@@ -74,3 +74,7 @@ The [isolated SES development transport](ses-dev-contract.md) adds immutable
 provider binding, committed send claims, uncertain outcomes, partial inbound
 routing and durable recipient feedback. Its fault/arrival probes and real-send
 qualification are separate; no general domain hosting or production claim follows.
+
+The [MIME/part-download preview](mime-parts-contract.md) implements bounded
+structure projection and authorized decoded part bytes. Its [engine evidence](evidence-mime-2026-12-19.json)
+records independent review plus actual SDK/S3/browser qualification, separately from the provider checkpoint.
