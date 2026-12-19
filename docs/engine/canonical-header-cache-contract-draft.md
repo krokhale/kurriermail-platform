@@ -1,7 +1,7 @@
 # Canonical header-cache v2 — contract draft
 
 **For joint agreement, not implementation approval.** Based on reviewed main
-`12b8214`. The [proposal](canonical-header-cache-proposal.md) and issue5 discussion
+`1c3df699`. The [proposal](canonical-header-cache-proposal.md) and issue5 discussion
 precede this draft. No migration9, runtime change, existing-account reconstruction
 or deployment is selected by this document. The existing schema8 fixture stays put.
 
@@ -159,8 +159,9 @@ not invent their change records or regroup threads.
 
 ## Optional local reply context
 
-Proposed vendor draft input:
-`kurrierReplyContext: {parentEmailId}` or null. Fresh explicit context is supported
+Proposed vendor draft input is the per-created-Email property
+`Email/set.create[creationId].kurrierReplyContext: {parentEmailId}` or null, not a
+top-level set argument. Fresh explicit context is supported
 only for a canonical2 parent, so the PG-only prepared view and validated ancestry
 agree. prepareReply returns context null for legacy0/1; it adds no hidden raw I/O.
 A direct new explicit0/1 context returns invalidReplyContext. Reconstruction0/1→2
@@ -168,8 +169,14 @@ makes context available on the next preparation.
 Omission on a new draft means none; omission on replacement may inherit its verified stored
 context. Explicit null clears it for the new replacement; ordinary headers may still
 group naturally, so clearing context is not a forced-fork command. prepareReply may return
-the parent input alongside existing fields. Preview feature `replyParentContext`
-gates this extension. No signed context token or client-supplied thread ID.
+the parent input alongside existing fields under the nullable result property
+`kurrierReplyContext`. Older-engine responses may omit it. Preview feature
+`replyParentContext` gates this extension. Any explicit draft property, including
+null, requires that feature and the preview capability in `using`, even if standard
+Mail is advertised later. Omission keeps existing client inheritance and digest
+semantics and does not require the new feature. SDK public inputs may call the
+field `replyContext` and map it to this exact wire spelling. No signed context
+token or client-supplied thread ID.
 
 Add explicit Email/get projection `kurrierReplyContext`, returning only
 `{parentEmailId}` or null, bound to the requested Email ID. Return nonnull only for
