@@ -185,7 +185,8 @@ test("actual SDK update/destroy boundary preserves partial items, references, by
       originals = new Map(before.list.map((row) => [row.id, row]));
     assert.equal(before.list.length, 4);
     for (const row of before.list) assert.equal(digest(await bytes(row.blobId)), digest(mime));
-    const missing = randomUUID();
+    const missing = randomUUID(),
+      missingDestroy = randomUUID();
     const mixed = await set({
       ifInState: before.state,
       update: {
@@ -194,7 +195,7 @@ test("actual SDK update/destroy boundary preserves partial items, references, by
         [c.id]: { "keywords/bad~2": true },
         [missing]: { subject: "Not writable" },
       },
-      destroy: [missing, missing],
+      destroy: [missingDestroy, missingDestroy],
     });
     assert.deepEqual(mixed.updated, { [a.id]: null });
     assert.deepEqual(mixed.notUpdated, {
@@ -203,7 +204,7 @@ test("actual SDK update/destroy boundary preserves partial items, references, by
       [missing]: { type: "notFound" },
     });
     assert.equal(mixed.destroyed, null);
-    assert.deepEqual(mixed.notDestroyed, { [missing]: { type: "notFound" } });
+    assert.deepEqual(mixed.notDestroyed, { [missingDestroy]: { type: "notFound" } });
     const afterMixed = await snapshot(),
       rows = new Map(afterMixed.list.map((row) => [row.id, row]));
     assert.deepEqual(rows.get(a.id)?.keywords, { Kept: true, $seen: true, "raw/compat": true });
