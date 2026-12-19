@@ -246,7 +246,8 @@ are Text, Addresses, GroupedAddresses, MessageIds, Date and URLs. The SDK emits
 explicit `header:Name:asForm[:all]` properties and preserves name/key casing.
 Returned `fields` retain the requested form and occurrence mode alongside the
 validated value. All-occurrence array forms stay nested; null failures remain in
-place. Exact repeated keys produce one DTO field in first-request order, while
+place. Date values preserve leap-second strings and offsets without normalization.
+Exact repeated keys produce one DTO field in first-request order, while
 case variants remain distinct. Duplicate selector inputs still count toward the
 100-property wire limit, including the required id/blobId and optional headers.
 The SDK's existing 4MiB JSON response limit still applies; chunk large projections

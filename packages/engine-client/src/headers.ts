@@ -22,6 +22,14 @@ const text = z.string().max(65536);
 const address = z.object({ name: text.nullable(), email: text });
 const addresses = z.array(address).max(65536);
 const groups = z.array(z.object({ name: text.nullable(), addresses })).max(65536);
+const ordinaryDate = z.iso.datetime({ offset: true });
+const date = text.refine((value) => {
+  if (ordinaryDate.safeParse(value).success) return true;
+  // RFC3339 permits second 60. Substitute only for Zod's calendar/offset
+  // validation; the returned string retains the exact leap second and offset.
+  const leap = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:)60((?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))$/.exec(value);
+  return leap !== null && ordinaryDate.safeParse(`${leap[1]}59${leap[2]}`).success;
+});
 
 // One bounded header block may contain far more addresses than MIME's 512 parts.
 // Bound structure before schema traversal without decoding/normalizing any value.
@@ -60,7 +68,7 @@ const headerField = z.discriminatedUnion("form", [
   field("Addresses", addresses),
   field("GroupedAddresses", groups),
   field("MessageIds", z.array(text).min(1).max(65536).nullable()),
-  field("Date", z.iso.datetime({ offset: true }).nullable()),
+  field("Date", date.nullable()),
   field("URLs", z.array(text).max(65536).nullable()),
 ]);
 const projection = z.object({

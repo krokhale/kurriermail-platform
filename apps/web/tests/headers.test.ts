@@ -87,6 +87,7 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
         "X-Empty:",
         "X-Placement: prefix=?UTF-8?Q?caf=C3=A9?=suffix",
         "X-Bad-Date: not a date",
+        "X-Leap-Date: Sat, 31 Dec 2016 23:59:60 +0000",
         "X-Bad-URLs: not a URI",
         "List-Unsubscribe: <https://example.invalid/leave>, <mailto:leave@example.invalid>",
         "X-Node: outer",
@@ -146,6 +147,8 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
       { name: "References", form: "MessageIds", all: true },
       { name: "Date", form: "Date" },
       { name: "X-Bad-Date", form: "Date", all: true },
+      { name: "X-Leap-Date", form: "Date" },
+      { name: "X-Leap-Date", form: "Date", all: true },
       { name: "List-Unsubscribe", form: "URLs" },
       { name: "X-Bad-URLs", form: "URLs" },
       { name: "X-Placement", form: "Text" },
@@ -189,6 +192,8 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
       assert.equal(typeof date, "string");
       assert.equal(Date.parse(date as string), Date.parse("2023-12-18T07:04:56Z"));
       assert.deepEqual(value(projection, "X-Bad-Date", "Date", true), [null]);
+      assert.equal(value(projection, "X-Leap-Date", "Date"), "2016-12-31T23:59:60Z");
+      assert.deepEqual(value(projection, "X-Leap-Date", "Date", true), ["2016-12-31T23:59:60Z"]);
       assert.deepEqual(value(projection, "List-Unsubscribe", "URLs"), [
         "https://example.invalid/leave",
         "mailto:leave@example.invalid",

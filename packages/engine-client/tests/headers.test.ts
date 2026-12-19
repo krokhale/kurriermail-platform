@@ -243,6 +243,54 @@ test("header parse retains the complete ordered outcome partition and source bin
   assert.equal((await empty.parseMessageHeaders(actor, session, accountId, [], [])).parsed, null);
 });
 
+test("header Date preserves leap-second strings in scalar and all-occurrence Get/Parse projections", async () => {
+  const selectors: HeaderSelector[] = [
+    { name: "Date", form: "Date" },
+    { name: "Date", form: "Date", all: true },
+  ];
+  for (const date of [
+    "2016-12-31T23:59:60Z",
+    "2016-12-31T15:59:60-08:00",
+    "2017-01-01T05:29:60.5+05:30",
+  ]) {
+    const fields = { "header:Date:asDate": date, "header:Date:asDate:all": [date, null] };
+    const api = createHeaderClient(
+      async (_who, _session, calls) =>
+        calls[0]?.[0] === "Email/get"
+          ? result("Email/get", response(fields))
+          : result("Email/parse", parsed(fields)),
+      failure,
+    );
+    const get = await api.getMessageHeaders(actor, session, accountId, [emailId], selectors);
+    const parse = await api.parseMessageHeaders(actor, session, accountId, [blobId], selectors);
+    for (const projection of [get.list[0], parse.parsed?.[blobId]])
+      assert.deepEqual(
+        projection?.fields.map((field) => field.value),
+        [date, [date, null]],
+      );
+  }
+  for (const date of [
+    "2016-12-31T23:59:61Z",
+    "2016-13-31T23:59:60Z",
+    "2016-12-32T23:59:60Z",
+    "2016-12-31T24:59:60Z",
+    "2016-12-31T23:59:60+24:00",
+  ]) {
+    const api = createHeaderClient(
+      async () =>
+        result(
+          "Email/get",
+          response({ "header:Date:asDate": date, "header:Date:asDate:all": [date] }),
+        ),
+      failure,
+    );
+    await assert.rejects(
+      api.getMessageHeaders(actor, session, accountId, [emailId], selectors),
+      invalidResponse,
+    );
+  }
+});
+
 test("header schemas reject inconsistent values and response identity without repairing content", async () => {
   const selectors: HeaderSelector[] = [{ name: "References", form: "MessageIds", all: true }];
   const property = "header:References:asMessageIds:all";
