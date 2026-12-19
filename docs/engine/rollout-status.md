@@ -26,8 +26,8 @@ does not rewrite old rows; explicit one-account compaction has its own bounded
 operator command and qualification. Selected body/MIME reads derive from the
 canonical blob. The synthetic TOAST/transfer benchmark distinguishes compressed
 values, allocated relation size and SQL payload; it is not storage-scale evidence.
-Streaming (objects still buffer up to16MiB), representative capacity, canonical
-convenience-cache normalization and operational rollout remain separate gates.
+Streaming (objects still buffer up to16MiB), representative capacity, broader
+convenience-cache reconciliation and operational rollout remain separate gates.
 
 An internal hosted pilot needs one coherent configured runtime: paid workspace
 provisioning, explicit account assignments, verified users, actual receive/read/
@@ -93,9 +93,10 @@ journey pass. The evidence retains two earlier integration failures and their
 reviewed corrections. Every fixture upgrade preserves current metadata/migration
 rows, including failed test records; final readback preserves all seven prior SES
 job statuses, canonical hashes and the original browser thread with zero sends.
-No frontend or native-client qualification is added. Legacy convenience-cache
-versioning/reconstruction, query/state reconciliation, full-body semantics and
-other standard Mail gates remain separate work.
+No frontend or native-client qualification is added. That selector checkpoint did
+not rewrite convenience caches. The separately qualified versioned repair below
+still leaves general reconciliation, full-body semantics and other standard Mail
+gates open.
 
 The body-cache policy has independent source/PG/CLI review and an actual SDK/S3
 before/after qualification. The additive isolated-development upgrade preserved
@@ -103,3 +104,23 @@ all preexisting rows/history; only two newly prepared test account scopes were
 compacted. Fresh writers leave no eligible rows, and a no-send readback preserves
 all seven prior provider proofs. Existing product accounts/production compaction
 and capacity rollout remain unselected; see the owning evidence.
+
+## Canonical convenience-cache and local reply context
+
+[Schema9 and bounded reconstruction](canonical-header-cache-maintenance.md) now
+have author Rust/HTTP/verified-TLS/PG/S3 checks, independent engine review and a
+phased actual SDK/S3 journey. The preserving development upgrade left every old
+column and migration checksum unchanged at startup; only two newly prepared
+synthetic accounts were then reconstructed. Canonical field and Date-order repairs
+publish atomic Email changes while preserving raw bytes, IDs, existing thread keys
+and frozen replay results. Equal views stamp without false changes. Local parent
+context is optional and current-grant checked; it adds no remote namespace bridge.
+
+Final inactive previews found no legacy rows or writer regrowth in those scopes.
+Separate read-only verification retained all seven provider hashes, thread IDs and
+outcomes with zero new sends. [Revisioned evidence](evidence-canonical-header-cache-2026-12-19.json)
+retains the transfer-budget finding/correction and exact ownership of reused and
+independent checks. This selects no broader account reconstruction, production
+deployment, external-client/native-PG parity or standard Mail advertisement.
+Frozen facts add measured metadata overhead; no database-shrink or scale claim is
+made. Ordinary Get/default/error work remains proposed separately.

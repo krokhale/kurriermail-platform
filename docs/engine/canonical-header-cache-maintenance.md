@@ -1,9 +1,11 @@
 # Scoped canonical header reconstruction
 
 This command implements the [agreed v2 contract](canonical-header-cache-contract-draft.md).
-The first checkpoint remains a preview pending its recorded checks and independent
-review. It does not establish standard Mail, native PostgreSQL protocol or external
-mail-client conformance. No startup backfill is performed.
+The scoped development checkpoint has passed author checks, independent review
+and phased SDK/S3 qualification; see the
+[revisioned evidence](evidence-canonical-header-cache-2026-12-19.json). It does not
+establish standard Mail, native PostgreSQL protocol or external mail-client
+conformance. No startup backfill is performed.
 
 ## Configuration and preview
 
@@ -100,3 +102,23 @@ shows incremental metadata overhead, including high/worst-case hash lists. Neith
 that measurement nor selected logical-cache changes imply disk shrink or scale
 readiness. Missing source recovery, broader account backfill and canonical-codec
 format upgrades require separately selected work.
+
+## Selected development qualification
+
+The preserving schema8-to9 upgrade compared every preexisting public-table column
+and migration1..8 checksum; only migration9 and the six default0/null columns were
+added. Startup performed no reconstruction. The application-owned three-phase
+SDK/S3 journey passed prepare on schema8, mixed reads/new writes before repair,
+and verify after the explicitly selected scopes. Only two new synthetic accounts
+were reconstructed: source11 commits/10 observable updates over11 calls, target3
+commits/3 updates over2 calls. The equal-view stamp was event-free. Both completed
+with remaining0 and no error or uncertain commit.
+
+After verification disabled that test tenant, read-only previews found source16
+and target4 canonical2 rows, no legacy0/1 rows, active fences and remaining0.
+There was no further apply. A separate read-only comparison preserved all seven
+earlier provider records, canonical hashes, thread IDs and outcomes, with zero new
+sends. Existing product accounts, other runtimes and frontends were not repaired.
+These checks qualify the bounded development operation, not general backfill or
+capacity. The evidence retains the original transfer-budget defect, its focused
+correction, reused checks and independent source attribution.

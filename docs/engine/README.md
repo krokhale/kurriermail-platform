@@ -112,7 +112,9 @@ versioned read conveniences from stable thread/provider/job facts. The
 schema9, new canonical writes, frozen facts, Date tuples and optional local reply
 context. Its historical draft filename preserves existing links. The
 [operator runbook](canonical-header-cache-maintenance.md) describes bounded
-root-header reconstruction and honest partial progress. Author/independent checks,
-a coordinated preserving development upgrade and selected synthetic SDK scopes
-are qualification gates; no historical-account backfill, production migration or
-standard-Mail/external-client claim follows from this implementation.
+root-header reconstruction and honest partial progress. The [revisioned evidence](evidence-canonical-header-cache-2026-12-19.json)
+records passing author/independent checks, the preserving development upgrade,
+phased SDK/S3 qualification and no-send preservation of all seven provider proofs.
+Only two new synthetic account scopes were reconstructed. Historical-account
+backfill, production migration and standard-Mail/external-client qualification
+remain unselected.
