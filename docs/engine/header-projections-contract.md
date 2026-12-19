@@ -3,11 +3,12 @@
 Agreed next read-only slice for [issue5](https://github.com/krokhale/kurriermail-platform/issues/5),
 after the qualified [Email/parse preview](email-parse-contract.md). Engine and
 application leads agreed this syntax, limits and cache boundary before code.
-The engine implementation passes author checks recorded in the
-[header evidence](evidence-headers-2026-12-19.json). Independent review and real
-SDK/S3 runs identified compatibility defects retained in that evidence. Both
-fixture upgrades preserved existing records. The latest address-group correction,
-its focused recheck and final runtime qualification remain in progress.
+Author checks, independent review and actual SDK/S3 qualification pass, recorded
+in the [header evidence](evidence-headers-2026-12-19.json). That evidence retains
+the compatibility defects found and corrected during review and integration.
+All fixture upgrades preserved existing records; the final readback preserved
+all seven prior SES jobs, canonical hashes and the original browser thread,
+with zero new sends.
 
 ## Selected properties
 

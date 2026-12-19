@@ -93,14 +93,16 @@
     "During the focused correction, compilation found a missing argument at the unchanged Date helper call; corrected. Clippy requested a char-array pattern; corrected before final passing checks.",
     "Independent review additionally found RFC2231 language-tagged encoded words looked up the language as part of the charset. Corrected only the charset/language boundary and covered Text/address/Get/Parse with unchanged raw bytes. Intermediate93-case HTTP/TLS runs passed before this final correction; final94-case runs include it.",
     "Actual SDK/S3 at60bf and independent no-language/language probe found initial Q payload escape mistaken for closing token. Shared bounded terminator search now begins after both charset/encoding separators. Own pre-fix regression retained; Text/address/group and Get/Parse/raw-byte regressions added.",
-    "Second actual SDK/S3 at744 exposed the established address parser treating the delimiter following a group as part of the next bare mailbox. A lexical post-group delimiter/CFWS adapter corrects the input boundary without trimming parsed addresses. Plain/encoded/multiple/empty groups, nested CFWS and quoted/domain-literal punctuation are covered; original failure retained."
+    "Second actual SDK/S3 at744 exposed the established address parser treating the delimiter following a group as part of the next bare mailbox. A lexical post-group delimiter/CFWS adapter corrects the input boundary without trimming parsed addresses. Plain/encoded/multiple/empty groups, nested CFWS and quoted/domain-literal punctuation are covered; original failure retained.",
+    "The final seven-job helper first encountered a local wrong-CWD receipt-file startup error before API reads. The correct-directory run passed and compared records exactly with the prior parse-qualified receipt; no sends or old-job replays."
   ],
   "qualification": {
-    "independentEngineReview": "744 framing correction passed; focused group-boundary correction review pending",
-    "actualSdkS3": "first60bf framing failure and second744 group boundary failure retained; corrected rerun pending",
+    "independentEngineReview": "passed at2c0c; all five confirmed findings resolved",
+    "actualSdkS3": "passed unchanged strengthened077 journey4.221515s at2c0c",
     "activeFixtureChanged": true,
     "newSesSends": 0,
-    "uiChanged": false
+    "uiChanged": false,
+    "sevenPriorJobReadback": "passed all7 canonical hashes/statuses and original browser thread; records exactly equal prior parse-qualified receipt"
   },
   "limits": [
     "Vendor preview only; legacy convenience cache remains first/legacy while explicit selectors use canonical last/RFC forms",
@@ -123,7 +125,7 @@
     "findings": "Three confirmed compatibility findings: obsolete MessageId CFWS, defined Resent-Reply-To forms and RFC2231 language suffix. Corrected with focused unit and HTTP regressions; independent correction recheck pending.",
     "additionalReview": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421196762"
   },
-  "evidenceReuse": "The unchanged grant/source/cancellation kernel uses author extendedPG0.84s and independent2PG4.51s at9bf. Pure codec corrections are reviewed per revision; final Rust64 and completeHTTP/TLS96 rerun. Final group-boundary recheck and actual SDK/S3 rerun remain pending.",
+  "evidenceReuse": "Unchanged grant/source/cancellation kernel reuses author extendedPG0.84s and independent2PG4.51s at9bf. Final author Rust64/HTTP96/verifiedTLS96, independently reviewed codec corrections and unchanged actual SDK/S3 plus seven-job readback all pass. Source/dependency/schema/kernel boundaries remain explicit.",
   "independentCorrectionReview": {
     "sourceCommit": "60bf90ab850bafadb6cd4549a8a9bc8194927454",
     "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421234578",
@@ -168,5 +170,53 @@
     "finding": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421302576",
     "newSesSends": 0,
     "attribution": "Engine lead checked the second complete-table upgrade receipt; application lead ran unchanged actual SDK/S3 and independent plain-group probe."
-  }
+  },
+  "independentFinalReview": {
+    "sourceCommit": "2c0c8a546b0fc68deb12a98feda852636d45bdd5",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421335732",
+    "rustPassed": 64,
+    "rustSeconds": 2.25,
+    "headerHttpPassed": 11,
+    "headerHttpSeconds": 6.89,
+    "originalGroupProbeSeconds": 1.907,
+    "priorQProbeSeconds": 1.042,
+    "noUnresolvedConfirmedFinding": true,
+    "allFiveFindingsResolved": true,
+    "attribution": "Application-lead independent clean checkout/source/build and original unchanged probes; baseline92HTTP/2PG reused only for unchanged kernel paths; author96TLS is separate."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "2c0c8a546b0fc68deb12a98feda852636d45bdd5",
+    "sdkRuntimeSource": "83c96a555ed30da6d3c62cfc178d3656cd57ff8d",
+    "sdkTestSource": "077f25e2344465b05fd4d582ebd28b44fa15294e",
+    "applicationRuntimeAggregate": "7174e801506e2fbfa52f8fc7e9004d6dd03fb959",
+    "sdkIndependentReview": "https://github.com/krokhale/kurriermail-platform/pull/18#pullrequestreview-6421144594",
+    "independentReviewUrl": "https://github.com/krokhale/kurriermail-platform/pull/19#pullrequestreview-6421335732",
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 4.221515,
+    "sdkS3TotalSeconds": 4.47588,
+    "nodeVersion": "24.22.2",
+    "upgradePreexistingMetadataAndMigrationRowsEqual": true,
+    "preservedTables": 32,
+    "preservedFailedTestRows": true,
+    "liveHeaderCapabilityVerified": true,
+    "sevenPriorJobHashesPreserved": true,
+    "recordsEqualPreviousParseQualification": true,
+    "originalBrowserThreadPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSesSends": 0,
+    "uiChanged": false,
+    "attribution": "Application lead ran actual SDK/S3 and the seven-job read-only verifier. Engine lead read back independent exact-head reviews and complete-table upgrade receipts. SDK runtime review is independent; owner engine imports are attributed to application-lead engine reviews, not self-review.",
+    "applicationEvidenceHead": "2184ef93826f9d4d82cc2ddc816e8fc8c258b780",
+    "applicationEvidenceSha256": "abcb828c31504cc22e0eb6a991769c58339dbdd4309c8364a0f77318ade7f4c1",
+    "sdkAggregateReview": "https://github.com/krokhale/kurriermail-platform/pull/18#pullrequestreview-6421381064"
+  },
+  "reviewThreadsResolved": 5
 }
