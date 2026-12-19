@@ -51,7 +51,10 @@ test("header reads request only explicit root fields and retain exact selector s
     { name: "x-test", form: "Text", all: true },
     { name: "X-Missing", form: "Raw" },
   ];
-  const headers = [{ name: "X-Test", value: " first\r\n\tcontinued" }];
+  const headers = [
+    { name: "X-Test", value: " first\r\n\tcontinued" },
+    { name: "X-Test", value: " second" },
+  ];
   const before = JSON.stringify(selectors);
   const api = createHeaderClient(async (who, current, calls) => {
     assert.equal(who, actor);
@@ -78,7 +81,7 @@ test("header reads request only explicit root fields and retain exact selector s
       ...response({
         headers,
         "header:X-Test:asRaw": " second",
-        "header:x-test:asText:all": ["first continued", "second"],
+        "header:x-test:asText:all": ["first\tcontinued", "second"],
         "header:X-Missing:asRaw": null,
         subject: "UNREQUESTED",
       }),
@@ -110,7 +113,7 @@ test("header reads request only explicit root fields and retain exact selector s
         name: "x-test",
         form: "Text",
         all: true,
-        value: ["first continued", "second"],
+        value: ["first\tcontinued", "second"],
       },
       {
         property: "header:X-Missing:asRaw",

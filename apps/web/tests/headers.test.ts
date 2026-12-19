@@ -164,7 +164,7 @@ test("canonical SDK headers preserve form, occurrence, MIME scope and current so
         " first\r\n\tcontinued",
         " second",
       ]);
-      assert.deepEqual(value(projection, "x-repeat", "Text", true), ["first continued", "second"]);
+      assert.deepEqual(value(projection, "x-repeat", "Text", true), ["first\tcontinued", "second"]);
       assert.equal(value(projection, "X-Empty"), "");
       assert.equal(value(projection, "X-Absent"), null);
       assert.deepEqual(value(projection, "X-Absent", "Raw", true), []);
