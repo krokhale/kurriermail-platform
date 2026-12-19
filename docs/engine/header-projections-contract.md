@@ -4,10 +4,10 @@ Agreed next read-only slice for [issue5](https://github.com/krokhale/kurriermail
 after the qualified [Email/parse preview](email-parse-contract.md). Engine and
 application leads agreed this syntax, limits and cache boundary before code.
 The engine implementation passes author checks recorded in the
-[header evidence](evidence-headers-2026-12-19.json). Independent review corrected
-three compatibility defects. The first record-preserving fixture upgrade passed;
-actual SDK/S3 found an additional encoded-word framing defect. Its correction,
-focused recheck and final runtime qualification remain in progress.
+[header evidence](evidence-headers-2026-12-19.json). Independent review and real
+SDK/S3 runs identified compatibility defects retained in that evidence. Both
+fixture upgrades preserved existing records. The latest address-group correction,
+its focused recheck and final runtime qualification remain in progress.
 
 ## Selected properties
 

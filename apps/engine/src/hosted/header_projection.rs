@@ -371,6 +371,40 @@ fn clean_name(value: &str) -> String {
         .nfc()
         .collect()
 }
+/// Mailparse returns to Initial after a group and expects the next mailbox,
+/// rather than consuming its separating comma. Remove only that lexical CFWS/
+/// delimiter boundary, never punctuation from an already parsed addr-spec.
+fn group_tail(value: &str, mut at: usize) -> usize {
+    let bytes = value.as_bytes();
+    while let Some(&byte) = bytes.get(at) {
+        if matches!(byte, b' ' | b'\t' | b'\r' | b'\n' | b',') {
+            at += 1;
+        } else if byte == b'(' {
+            let start = at;
+            let mut depth = 1usize;
+            let mut escaped = false;
+            at += 1;
+            while depth > 0 {
+                let Some(&byte) = bytes.get(at) else {
+                    return start; // Retain malformed input for best-effort parsing.
+                };
+                if escaped {
+                    escaped = false;
+                } else if byte == b'\\' {
+                    escaped = true;
+                } else if byte == b'(' {
+                    depth += 1;
+                } else if byte == b')' {
+                    depth -= 1;
+                }
+                at += 1;
+            }
+        } else {
+            break;
+        }
+    }
+    at
+}
 /// Mailparse's address tokenizer decodes words inside quoted strings too. Shield
 /// those literals (and addr-spec tokens) before using its established grammar.
 /// NUL cannot collide: it has already been removed from canonical Raw values.
@@ -380,6 +414,7 @@ fn address_input(value: &str) -> (String, Vec<String>) {
     let mut quoted = false;
     let mut escaped = false;
     let mut angle = false;
+    let mut literal = false;
     let mut comments = 0usize;
     let mut at = 0;
     let mut last_encoded = false;
@@ -390,6 +425,7 @@ fn address_input(value: &str) -> (String, Vec<String>) {
             let boundary = |ch: u8| ch.is_ascii_whitespace() || b"(),:;<>".contains(&ch);
             let decoded = (!quoted
                 && !angle
+                && !literal
                 && (at == 0 || boundary(value.as_bytes()[at - 1]))
                 && (end == value.len() || boundary(value.as_bytes()[end])))
             .then(|| encoded_word(&value[at..end]))
@@ -415,6 +451,7 @@ fn address_input(value: &str) -> (String, Vec<String>) {
             continue;
         }
         let ch = value[at..].chars().next().expect("in bounds");
+        let group_end = !quoted && !angle && !literal && comments == 0 && !escaped && ch == ';';
         result.push(ch);
         at += ch.len_utf8();
         if !ch.is_ascii_whitespace() {
@@ -429,16 +466,27 @@ fn address_input(value: &str) -> (String, Vec<String>) {
                 ')' => comments -= 1,
                 _ => {}
             }
+        } else if literal {
+            if ch == '\\' {
+                escaped = true;
+            } else if ch == ']' {
+                literal = false;
+            }
         } else if ch == '\\' {
             escaped = true;
         } else if ch == '"' {
             quoted = !quoted;
+        } else if !quoted && ch == '[' {
+            literal = true;
         } else if !quoted && ch == '<' {
             angle = true;
         } else if !quoted && ch == '>' {
             angle = false;
         } else if !quoted && !angle && ch == '(' {
             comments = 1;
+        }
+        if group_end {
+            at = group_tail(value, at);
         }
     }
     (result, literals)
@@ -983,5 +1031,24 @@ mod tests {
                 "Álïce"
             );
         }
+    }
+    #[test]
+    fn group_separator_does_not_become_the_following_mailbox() {
+        for group in ["Team", "=?UTF-8?Q?=C3=89quipe?="] {
+            let value = format!(
+                "{group}: \"Bob, B\" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid"
+            );
+            assert_eq!(addresses(&value, false)[2]["email"], "lone@example.invalid");
+            assert_eq!(
+                addresses(&value, true)[1]["addresses"][0]["email"],
+                "lone@example.invalid"
+            );
+        }
+        let value = "A: a@example.invalid; (outer(nested)) , B: b@example.invalid;, Tail <\"comma,name\"@example.invalid>, <left@[a;,b]>";
+        let flat = addresses(value, false);
+        assert_eq!(flat[0]["email"], "a@example.invalid");
+        assert_eq!(flat[1]["email"], "b@example.invalid");
+        assert_eq!(flat[2]["email"], "\"comma,name\"@example.invalid");
+        assert_eq!(flat[3]["email"], "left@[a;,b]");
     }
 }

@@ -31,6 +31,7 @@ class HeaderCases:
         value=self.header_get(tokens[1],a['id'],[message['id']],properties)[1]['list'][0]
         self.assertEqual(value['header:From:asAddresses:all'],[[{'name':'Hélo','email':'one@example.invalid'}],[{'name':'Second','email':'two@example.invalid'}]])
         self.assertEqual(len(value['header:To:asGroupedAddresses']),3);self.assertEqual(value['header:To:asGroupedAddresses'][1]['name'],'Friends');self.assertEqual(len(value['header:To:asAddresses']),4)
+        self.assertEqual(value['header:To:asAddresses'][3]['email'],'d@example.invalid')
         self.assertEqual(value['header:Bcc:asGroupedAddresses'],[{'name':'Undisclosed','addresses':[]}])
         self.assertEqual(value['header:References:asMessageIds:all'],[['one@example.invalid','two@[127.0.0.1]'],None]);self.assertEqual(value['header:Date:asDate:all'],['1997-11-21T09:55:06-06:00',None])
         self.assertEqual(value['header:List-Unsubscribe:asURLs:all'],[['mailto:list@example.invalid','https://example.invalid/a(b)'],None])
@@ -124,4 +125,16 @@ class HeaderCases:
             self.assertEqual(value['header:Subject:asText'],'Álïce')
             self.assertEqual(value['header:From:asAddresses'],[{'name':'Álïce','email':'alice@example.invalid'}])
             self.assertEqual(value['header:To:asGroupedAddresses'],[{'name':'Álïce','addresses':[{'name':None,'email':'alice@example.invalid'}]}])
+        self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
+    def test_96_group_boundary_preserves_following_mailboxes_and_literals(self):
+        raw=b'Subject: Group boundary\r\nTo: Team: "Bob, B" <bob@example.invalid>, carol@example.invalid;, lone@example.invalid\r\nCc: =?UTF-8?Q?=C3=89quipe?=: b@example.invalid; (nested(c)) , Empty:;, Tail <"comma,name"@example.invalid>, <left@[a;,b]>\r\n\r\nBody'
+        _,_,a,tokens,_,message=self.mime_fixture(raw);upload=self.parse_upload(tokens[0],a['id'],raw)
+        properties=['header:To:asAddresses','header:To:asGroupedAddresses','header:Cc:asAddresses','header:Cc:asGroupedAddresses']
+        get=self.header_get(tokens[0],a['id'],[message['id']],properties)[1]['list'][0]
+        parsed=self.parse_call(tokens[0],a['id'],[upload],properties=properties)[1]['parsed'][upload]
+        for value in [get,parsed]:
+            self.assertEqual([a['email'] for a in value['header:To:asAddresses']],['bob@example.invalid','carol@example.invalid','lone@example.invalid'])
+            self.assertEqual(value['header:To:asGroupedAddresses'][1]['addresses'][0]['email'],'lone@example.invalid')
+            self.assertEqual([a['email'] for a in value['header:Cc:asAddresses']],['b@example.invalid','"comma,name"@example.invalid','left@[a;,b]'])
+            self.assertEqual([g['name'] for g in value['header:Cc:asGroupedAddresses']],['Équipe','Empty',None])
         self.assertEqual(self.raw_download(tokens[0],a['id'],message['blobId']),(200,raw))
