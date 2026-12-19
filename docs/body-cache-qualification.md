@@ -47,6 +47,7 @@ No apply against any preexisting tenant is selected by this journey.
 
 Each apply receipt must report the exact policy/application/tenant/account,
 positive `rowsCompactedThisCall` equal to that account's seeded message count,
+finite JSONB-value byte totals with a smaller after value,
 `eligibleRowsRemaining: 0` and `outcome: "complete"`. This prevents an unchanged
 service or unapplied migration from being mistaken for successful compaction.
 The operator checks the CLI's scope, fence, bounds and error behavior separately;
@@ -57,8 +58,8 @@ a forged local receipt is not database evidence.
 Run the same committed test with `KURRIER_CACHE_TEST_PHASE=verify` and the same
 private receipt path. It validates the finite operator receipts and compares the
 entire SDK snapshot, including IDs/states and byte hashes, against the original.
-It also verifies cached mutation replay, creates and reads a replacement draft
-under the new policy, checks current access denial and deactivates only the new
+It also verifies cached mutation replay, creates and reads a replacement draft,
+imports and copies fresh mail under the new policy, checks current access denial and deactivates only the new
 synthetic tenant on success. A failed verification leaves its fixture/receipts
 available for diagnosis; it does not silently repeat compaction or sending.
 

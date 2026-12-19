@@ -452,6 +452,8 @@ test("SDK reads and immutable intents survive scoped body-cache omission", async
             accountId: z.uuid(),
           }),
           rowsCompactedThisCall: z.number().int().positive(),
+          jsonbValueBytesBefore: z.number().int().positive(),
+          jsonbValueBytesAfter: z.number().int().nonnegative(),
           eligibleRowsRemaining: z.literal(0),
           outcome: z.literal("complete"),
         })
@@ -459,6 +461,7 @@ test("SDK reads and immutable intents survive scoped body-cache omission", async
       assert.equal(result.scope.tenantId, receipt.tenant);
       assert.equal(result.scope.accountId, account.id);
       assert.equal(result.rowsCompactedThisCall, account.ids.length);
+      assert(result.jsonbValueBytesAfter < result.jsonbValueBytesBefore);
     }
     assert.deepEqual(
       await snapshot(engine, receipt.actor, session, [receipt.source, receipt.target]),
@@ -500,6 +503,39 @@ test("SDK reads and immutable intents survive scoped body-cache omission", async
         value.value.includes("Replacement after omission. Café."),
       ),
     );
+    const freshBody = "Imported after omission. Café.";
+    const upload = await engine.mail.upload(
+      receipt.actor,
+      session,
+      receipt.source.id,
+      Buffer.from(
+        `Subject: New compact metadata\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${freshBody}`,
+      ),
+    );
+    const imported = await engine.mail.importMessages(receipt.actor, session, receipt.source.id, {
+      fresh: { blobId: upload.blobId, mailboxIds: { [receipt.source.inbox]: true } },
+    });
+    const fresh = imported.created?.fresh;
+    assert(fresh);
+    const copied = await engine.mail.copyMessages(receipt.actor, session, {
+      fromAccountId: receipt.source.id,
+      accountId: receipt.target.id,
+      mutationId: randomUUID(),
+      create: { fresh: { id: fresh.id, mailboxIds: { [receipt.target.inbox]: true } } },
+    });
+    const copiedId = copied.copy.created?.fresh?.id;
+    assert(copiedId);
+    for (const [account, id] of [
+      [receipt.source.id, fresh.id],
+      [receipt.target.id, copiedId],
+    ] as const) {
+      const result = await engine.mail.getMessages(receipt.actor, session, account, [id], {
+        fetchAllBodyValues: true,
+      });
+      assert(
+        Object.values(result.list[0]?.bodyValues ?? {}).some((value) => value.value === freshBody),
+      );
+    }
     await engine.management.access.replace(
       receipt.tenant,
       receipt.source.id,
