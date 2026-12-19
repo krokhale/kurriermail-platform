@@ -176,4 +176,14 @@ exercised; no new dark-theme run is claimed. Default viewport was restored. An
 anonymous broker request returned 403 with no bytes. All seven prior SES submissions
 retained their canonical hashes/statuses after this update, without resending.
 See [MIME evidence](../../docs/evidence/mime-integration.json). Captured screenshots
-remain outside Git and still need PR publication; the application PR remains draft.
+remain outside Git and still need PR publication. The maintainer subsequently
+deferred UI work/publication for the platform phase, and the qualified stack was
+merged through [PR20](https://github.com/krokhale/kurriermail-platform/pull/20).
+
+## Body-cache compatibility
+
+The [phased SDK qualification](../../docs/body-cache-qualification.md) freezes
+synthetic message reads and byte hashes before an engine storage-policy upgrade,
+then compares them after operator-scoped metadata compaction. It adds no product
+or SDK maintenance endpoint and never submits mail. Matching engine implementation,
+independent review and the actual after-compaction phase remain pending.
