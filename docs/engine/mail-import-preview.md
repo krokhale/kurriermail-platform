@@ -134,9 +134,27 @@ reference behavior. Final source additionally moved all metadata clones under
 the blocking lease and preserved creation-key write order before re-verification.
 Failed and intermediate logs remain distinct; overlapping counts are not summed.
 
-At this implementation checkpoint, independent exact-source engine acceptance,
-coordinated record-preserving development handoff, the reviewed SDK's new-tenant
-S3 journey and separate seven-provider-record zero-send proof are pending.
-Current 1560 and both fixtures/frontends remain unchanged. Existing-tenant
-maintenance, production rollout, external-client authentication, full Mail,
-native PostgreSQL protocol adapters and UI remain separate inventory items.
+Independent engine review at 89f77c0 passed its own 85 Rust tests (12 ignored),
+122 HTTP cases in 120.524 s, explicit gated import PostgreSQL journey in 1.01 s,
+Clippy with warnings denied, formatting and build. Verified TLS remains separate
+author evidence. No confirmed blocker was found.
+
+The coordinated owned development restart from 1560 to the exact reviewed binary
+preserved every row and all 247 columns across 32 tables, all nine migration
+records, four runtime configurations and the tenant binding. Health and exact
+process command were read back. The original engine and both frontends remain
+unchanged; no new schema, apply, store or grant change occurred during restart.
+
+The unchanged reviewed SDK qualifier then passed its first actual S3 run in
+5.740820042 s (process 6.155625 s). It asserted Session limits before data, used
+only a fresh synthetic tenant and disabled that tenant in finally. A separate
+read-only verifier retained all seven prior provider records, canonical hashes,
+thread IDs and statuses (five delivered, two deliveryIssue), with zero sends.
+These executions are attributed to the SDK owner, not the engine reviewer.
+
+[Final evidence](evidence-mail-import-2026-12-19.json) records exact revisions,
+reviews, immutable SDK evidence and protected receipt hashes. Final documentation
+source-equivalence review and original engine-first normal-main integration are
+PR workflow gates. Existing-tenant maintenance, production rollout, external-client
+authentication, full Mail, native PostgreSQL protocol adapters and UI remain
+separate inventory items.

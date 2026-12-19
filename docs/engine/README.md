@@ -156,6 +156,8 @@ changes no service, schema, runtime source or existing data.
 
 The [Email/import preview](mail-import-preview.md) implements that bounded
 request/item boundary, source fencing, timestamp policy and same-journal commit
-semantics. Independent source review and actual SDK qualification remain pending
-at its implementation checkpoint; no new storage/schema or running-service
-change is implied.
+semantics. Independent engine review, the preserving development restart, actual
+SDK/S3 qualification and the separate seven-provider-record zero-send proof pass.
+[Final evidence](evidence-mail-import-2026-12-19.json) separates author/reviewer
+checks and immutable source/receipt hashes. No new storage or schema was added;
+production rollout and full standard Mail remain separate.

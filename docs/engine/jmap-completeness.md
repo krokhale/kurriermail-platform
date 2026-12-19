@@ -14,8 +14,10 @@ silently successful placeholder.
 The [Email/import boundary preview](mail-import-preview.md) is a later bounded
 delta: individually validatable items, private upload/source fences, shared
 admission/work budgets, lossless selected dates and complete outcomes over the
-existing writer. Independent engine review and actual SDK qualification remain
-pending; other source origins, quotas, import replay and full Mail stay separate.
+existing writer. Independent engine review and actual no-send SDK/S3 qualification
+pass, with all existing rows/migration records and seven provider proofs preserved.
+[Evidence](evidence-mail-import-2026-12-19.json) records the exact scope; other
+source origins, quotas, import replay and full Mail stay separate.
 
 The [changes boundary preview](mail-changes-preview.md) refines the existing
 Mailbox/Email/Thread journal reader: strict arguments, current Read before cursor
