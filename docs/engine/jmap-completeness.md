@@ -138,3 +138,15 @@ subject namespace differences remain possible for both historical and future raw
 inputs. Ordinary Get/default/argument/error completion is the next proposed bounded
 read slice; full-body/search/MIME creation, external-client authentication and all
 remaining standard capability gates stay open.
+
+## Existing Get boundary checkpoint
+
+The [bounded Get implementation](get-preview.md) follows the separately frozen
+five-method argument/default/ID-partition contract. Email/Thread gain bounded all
+reads; complete unique outcomes and finite count errors are consistent with the
+explicit Identity total-cap and MIME preview exceptions. Existing projections,
+cache formats, states, source bytes and grants remain authoritative. Author checks
+cover the read boundaries and blocked all-read state/current-source cases;
+independent review and matching actual SDK/S3 qualification remain pending.
+This closes the selected read-envelope gap only, not standard Mail/submission,
+unbounded body semantics or external/native client qualification.

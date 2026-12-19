@@ -545,9 +545,10 @@ impl Kernel {
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         struct Get {
             account_id: Uuid,
-            ids: Option<Vec<Uuid>>,
+            ids: Option<Vec<String>>,
             properties: Option<Vec<String>>,
         }
+        super::get::validate(&args, &[])?;
         let args: Get = models::input(&args)?;
         let allowed = [
             "id",
@@ -559,11 +560,10 @@ impl Kernel {
             "htmlSignature",
             "mayDelete",
         ];
-        if args.ids.as_ref().is_some_and(|v| v.len() > 100)
-            || args
-                .properties
-                .as_ref()
-                .is_some_and(|p| p.iter().any(|s| !allowed.contains(&s.as_str())))
+        if args
+            .properties
+            .as_ref()
+            .is_some_and(|p| p.iter().any(|s| !allowed.contains(&s.as_str())))
         {
             return Err(ApiError::invalid());
         }
@@ -579,15 +579,17 @@ impl Kernel {
         }
         let mut list = Vec::new();
         let mut all = Vec::new();
-        let mut found = Vec::new();
         for row in rows {
             let id: Uuid = row.get("id");
             let mut value = json!({"id":id,"name":row.get::<String,_>("display_name"),"email":row.get::<String,_>("email"),"replyTo":[],"bcc":[],"textSignature":"","htmlSignature":"","mayDelete":false});
             all.push(value.clone());
-            if args.ids.as_ref().is_some_and(|v| !v.contains(&id)) {
+            if args
+                .ids
+                .as_ref()
+                .is_some_and(|v| !v.contains(&id.to_string()))
+            {
                 continue;
             }
-            found.push(id);
             if let Some(properties) = &args.properties {
                 value
                     .as_object_mut()
@@ -600,12 +602,7 @@ impl Kernel {
             "{:x}",
             Sha256::digest(serde_json::to_vec(&all).map_err(|_| ApiError::unavailable())?)
         );
-        let not_found = args
-            .ids
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|id| !found.contains(id))
-            .collect::<Vec<_>>();
+        let (list, not_found) = super::get::partition(list, args.ids.as_deref());
         tx.commit().await?;
         Ok(json!({"accountId":args.account_id,"state":state,"list":list,"notFound":not_found}))
     }

@@ -122,5 +122,6 @@ remain unselected.
 The [agreed Get read contract](get-read-contract-proposal.md) selects strict
 per-method arguments, complete unique ID results, bounded all reads and finite
 count errors over the existing model. Its historical filename is retained. The
-exact frozen commit must be recorded before runtime work; existing MIME and
-Identity preview exceptions remain. This documentation checkpoint changes no code.
+exact frozen commit was [recorded before implementation](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7863754961);
+existing MIME and Identity preview exceptions remain. [Implementation behavior](get-preview.md)
+records the bounded preview and its independent-review/SDK qualification gates.

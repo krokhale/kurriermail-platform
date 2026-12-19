@@ -136,9 +136,10 @@ impl Kernel {
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         struct Get {
             account_id: Uuid,
-            ids: Option<Vec<Uuid>>,
+            ids: Option<Vec<String>>,
             properties: Option<Vec<String>>,
         }
+        super::get::validate(&args, &[])?;
         let args: Get = models::input(&args)?;
         let fields = [
             "id",
@@ -153,28 +154,21 @@ impl Kernel {
             "mdnBlobIds",
             "kurrierDelivery",
         ];
-        if args.ids.as_ref().is_some_and(|v| v.len() > 100)
-            || args
-                .properties
-                .as_ref()
-                .is_some_and(|v| v.iter().any(|s| !fields.contains(&s.as_str())))
+        if args
+            .properties
+            .as_ref()
+            .is_some_and(|v| v.iter().any(|s| !fields.contains(&s.as_str())))
         {
             return Err(ApiError::invalid());
         }
         let mut tx = self.pool.begin().await?;
         self.lock_account(&mut tx, actor, args.account_id, false)
             .await?;
-        let rows=sqlx::query("SELECT * FROM engine_submissions WHERE account_id=$1 AND ($2::uuid[] IS NULL OR id=ANY($2)) ORDER BY created_at DESC,id LIMIT 101").bind(args.account_id).bind(&args.ids).fetch_all(&mut *tx).await?;
+        let ids = args.ids.as_deref().map(super::get::native_ids);
+        let rows=sqlx::query("SELECT * FROM engine_submissions WHERE account_id=$1 AND ($2::uuid[] IS NULL OR id=ANY($2)) ORDER BY created_at DESC,id LIMIT 101").bind(args.account_id).bind(&ids).fetch_all(&mut *tx).await?;
         if rows.len() > 100 {
-            return Err(ApiError {
-                status: 400,
-                code: "tooManyObjects",
-            });
+            return Err(super::get::count_error());
         }
-        let found = rows
-            .iter()
-            .map(|r| r.get::<Uuid, _>("id"))
-            .collect::<BTreeSet<_>>();
         let mut list = rows.iter().map(job).collect::<Vec<_>>();
         if let Some(fields) = args.properties {
             for value in &mut list {
@@ -184,12 +178,7 @@ impl Kernel {
                     .retain(|k, _| k == "id" || fields.contains(k));
             }
         }
-        let not_found = args
-            .ids
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|id| !found.contains(id))
-            .collect::<Vec<_>>();
+        let (list, not_found) = super::get::partition(list, args.ids.as_deref());
         let n = current(&mut tx, args.account_id, "EmailSubmission").await?;
         tx.commit().await?;
         Ok(

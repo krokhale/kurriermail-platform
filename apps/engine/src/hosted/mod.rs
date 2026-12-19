@@ -11,6 +11,7 @@ pub mod dav;
 mod dav_content;
 pub mod error;
 pub mod events;
+mod get;
 pub mod http;
 pub mod jmap;
 pub mod mail;
