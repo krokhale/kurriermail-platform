@@ -200,3 +200,12 @@ tails, frozen input and historical receipt behavior. Independent source review,
 and seven provider proofs remain unchanged; [evidence](evidence/copy-date-integration.json)
 separates scoped checks from reused broad coverage. Linked PR reports record final
 readiness and merge outcomes.
+
+## Email query boundary
+
+The [query SDK boundary](mail-query-sdk.md) gives existing queryMessages and all
+three mailbox-page queries one result authority. It binds canonical unique IDs,
+opaque states, safe windows/limits/totals and complete Get partitions while keeping
+query ordering, legitimate missing selections and independent states. Owning130
+SDK fixtures/types pass; matching engine qualification and actual SDK/S3 remain
+pending. No new search, storage, schema or query-history feature is selected.

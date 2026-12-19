@@ -15,12 +15,14 @@ import {
   read,
 } from "./method";
 import { bodyStructure, partBlobId, structureProperties } from "./mime";
+import { bindEmailQueryResult, createQueryClient } from "./queries";
 import { replyContext, supportsReplyContext } from "./reply-context";
 import { type Actor, JMAP_MAIL, JMAP_PREVIEW, type JmapSession } from "./types";
 
 export type { MailboxChanges, MailChanges } from "./changes";
 export type { Mailbox } from "./mailboxes";
 export type { EmailBodyPart } from "./mime";
+export type { MessageFilter, MessageQuery } from "./queries";
 
 const id = z.uuid();
 const state = z.string().max(2048);
@@ -75,112 +77,6 @@ const summary = emailSchema.omit({
 });
 const summaryProperties = Object.keys(summary.shape);
 export type EmailSummary = z.infer<typeof summary>;
-const query = z.object({
-  accountId: id,
-  queryState: state,
-  canCalculateChanges: z.boolean(),
-  position: z.number().int().nonnegative(),
-  ids: z.array(id),
-  total: z.number().int().nonnegative().optional(),
-  limit: z.number().int().nonnegative().optional(),
-});
-const queryText = z
-  .string()
-  .refine((value) => Buffer.byteLength(value, "utf8") <= 1024 && !value.includes("\0"));
-const filterCondition = z
-  .object({
-    inMailbox: id.optional(),
-    inMailboxOtherThan: z.array(id).max(100).optional(),
-    before: z.iso.datetime({ offset: true }).optional(),
-    after: z.iso.datetime({ offset: true }).optional(),
-    minSize: z.number().int().nonnegative().optional(),
-    maxSize: z.number().int().nonnegative().optional(),
-    hasAttachment: z.boolean().optional(),
-    hasKeyword: queryText.optional(),
-    notKeyword: queryText.optional(),
-    allInThreadHaveKeyword: queryText.optional(),
-    someInThreadHaveKeyword: queryText.optional(),
-    noneInThreadHaveKeyword: queryText.optional(),
-    subject: queryText.optional(),
-    from: queryText.optional(),
-    to: queryText.optional(),
-    cc: queryText.optional(),
-    bcc: queryText.optional(),
-  })
-  .strict();
-const filterOperator = z
-  .object({
-    operator: z.enum(["AND", "OR", "NOT"]),
-    get conditions(): z.ZodArray<z.ZodUnion<[typeof filterCondition, typeof filterOperator]>> {
-      return z.array(z.union([filterCondition, filterOperator]));
-    },
-  })
-  .strict();
-const filter = z
-  .unknown()
-  .refine((value) => {
-    const pending = [{ value, depth: 1 }];
-    let budget = 64;
-    while (pending.length) {
-      const item = pending.pop()!;
-      if (
-        item.depth > 8 ||
-        budget-- <= 0 ||
-        !item.value ||
-        typeof item.value !== "object" ||
-        Array.isArray(item.value)
-      )
-        return false;
-      if ("operator" in item.value) {
-        if (!("conditions" in item.value) || !Array.isArray(item.value.conditions)) return false;
-        if (item.value.conditions.length > budget) return false;
-        for (const child of item.value.conditions)
-          pending.push({ value: child, depth: item.depth + 1 });
-      } else {
-        budget -= Object.keys(item.value).length;
-        if (budget < 0) return false;
-      }
-    }
-    return true;
-  }, "Query filter exceeds supported complexity")
-  .pipe(z.union([filterCondition, filterOperator]));
-const queryInput = z
-  .object({
-    filter: filter.optional(),
-    sort: z
-      .array(
-        z
-          .object({
-            property: z.enum([
-              "receivedAt",
-              "size",
-              "sentAt",
-              "hasKeyword",
-              "allInThreadHaveKeyword",
-              "someInThreadHaveKeyword",
-            ]),
-            isAscending: z.boolean().optional(),
-            keyword: queryText.optional(),
-            collation: z.string().max(1024).optional(),
-          })
-          .strict()
-          .refine(
-            (sort) =>
-              !["hasKeyword", "allInThreadHaveKeyword", "someInThreadHaveKeyword"].includes(
-                sort.property,
-              ) || sort.keyword !== undefined,
-          ),
-      )
-      .max(4)
-      .optional(),
-    position: z.number().int().optional(),
-    anchor: id.optional(),
-    anchorOffset: z.number().int().optional(),
-    limit: z.number().int().nonnegative().nullable().optional(),
-    calculateTotal: z.boolean().optional(),
-    collapseThreads: z.boolean().optional(),
-  })
-  .strict();
 const itemError = z.object({ type: z.string() });
 const setResult = z.object({
   accountId: id,
@@ -192,8 +88,6 @@ const setResult = z.object({
   notDestroyed: z.record(z.string(), itemError).nullable().optional(),
 });
 export type Email = z.infer<typeof emailSchema>;
-export type MessageQuery = z.output<typeof queryInput>;
-export type MessageFilter = z.output<typeof filter>;
 export type MessagePatch = z.input<typeof messagePatch>;
 const thread = z.object({ id, emailIds: z.array(id) });
 export type Thread = z.infer<typeof thread>;
@@ -225,6 +119,7 @@ export function createMailClient(call: Call, failure: Failure) {
   return {
     ...createChangesClient(call, failure),
     ...createImportClient(call, failure),
+    ...createQueryClient(call, failure),
     // First-page mailbox view: seven standard method calls in one request.
     // Thread predicates aggregate ALL live members rather than the latest Email.
     // Like ordinary JMAP batches, this is ordered reads, not an atomic snapshot.
@@ -235,8 +130,8 @@ export function createMailClient(call: Call, failure: Failure) {
       mailboxId: string,
       limit = 50,
     ) => {
-      const accountIdValue = account(accountId),
-        mailboxIdValue = id.parse(mailboxId);
+      const accountIdValue = canonicalUuid.parse(accountId),
+        mailboxIdValue = canonicalUuid.parse(mailboxId);
       const pageLimit = z.number().int().min(0).max(100).parse(limit);
       const base = {
         accountId: accountIdValue,
@@ -312,16 +207,34 @@ export function createMailClient(call: Call, failure: Failure) {
         name: string,
         callId: string,
       ) => resultAccount(parse(schema, methodResult(result, name, callId, failure)), accountId);
-      const selected = item(query, "Email/query", "query");
-      const emails = item(
-        z.object({ accountId: id, state, list: z.array(summary), notFound: z.array(z.string()) }),
-        "Email/get",
-        "emails",
+      const selected = bindEmailQueryResult(
+        methodResult(result, "Email/query", "query", failure),
+        accountIdValue,
+        base,
+        failure,
       );
-      const threads = item(
-        z.object({ accountId: id, state, list: z.array(thread), notFound: z.array(id) }),
-        "Thread/get",
-        "threads",
+      const emails = bindGetResult(
+        item(
+          z.object({ accountId: id, state, list: z.array(summary), notFound: z.array(z.string()) }),
+          "Email/get",
+          "emails",
+        ),
+        accountIdValue,
+        selected.ids,
+        failure,
+      );
+      const selectedThreads = [...new Set(emails.list.map((email) => email.threadId))];
+      if (selectedThreads.some((value) => !canonicalUuid.safeParse(value).success))
+        throw failure("invalidResponse");
+      const threads = bindGetResult(
+        item(
+          z.object({ accountId: id, state, list: z.array(thread), notFound: z.array(id) }),
+          "Thread/get",
+          "threads",
+        ),
+        accountIdValue,
+        selectedThreads,
+        failure,
       );
       const statusSchema = z.object({
         accountId: id,
@@ -329,10 +242,36 @@ export function createMailClient(call: Call, failure: Failure) {
         list: z.array(z.object({ id, threadId: id })),
         notFound: z.array(z.string()),
       });
-      const unreadQuery = item(query, "Email/query", "unreadQuery"),
-        starredQuery = item(query, "Email/query", "starredQuery");
-      const unread = item(statusSchema, "Email/get", "unread"),
-        starred = item(statusSchema, "Email/get", "starred");
+      const unreadQuery = bindEmailQueryResult(
+          methodResult(result, "Email/query", "unreadQuery", failure),
+          accountIdValue,
+          base,
+          failure,
+        ),
+        starredQuery = bindEmailQueryResult(
+          methodResult(result, "Email/query", "starredQuery", failure),
+          accountIdValue,
+          base,
+          failure,
+        );
+      const unread = bindGetResult(
+          item(statusSchema, "Email/get", "unread"),
+          accountIdValue,
+          unreadQuery.ids,
+          failure,
+        ),
+        starred = bindGetResult(
+          item(statusSchema, "Email/get", "starred"),
+          accountIdValue,
+          starredQuery.ids,
+          failure,
+        );
+      if (
+        [...unread.list, ...starred.list].some(
+          (email) => !canonicalUuid.safeParse(email.threadId).success,
+        )
+      )
+        throw failure("invalidResponse");
       const unreadIds = new Set(unread.list.map((email) => email.threadId)),
         starredIds = new Set(starred.list.map((email) => email.threadId));
       const byId = new Map(emails.list.map((email) => [email.id, email]));
@@ -418,22 +357,6 @@ export function createMailClient(call: Call, failure: Failure) {
         failure,
       );
     },
-    queryMessages: async (
-      actor: Actor,
-      session: JmapSession,
-      accountId: string,
-      input: MessageQuery = {},
-    ) =>
-      resultAccount(
-        parse(
-          query,
-          await method(actor, session, "Email/query", {
-            accountId: account(accountId),
-            ...queryInput.parse(input),
-          }),
-        ),
-        accountId,
-      ),
     getMessageSummaries: async (
       actor: Actor,
       session: JmapSession,

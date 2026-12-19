@@ -40,6 +40,12 @@ must be paged/chunked by callers. MIME reads also have a 16MiB aggregate raw-byt
 budget per call; use metadata summaries for lists and chunk full MIME reads. Separate query/get requests do not promise one
 snapshot: messages can disappear between them.
 
+Email queries and the seven-call mailbox page share one native result binder,
+including complete query-to-Get partitions, ordered unique IDs and separate states.
+The SDK keeps its default50 explicit while raw omitted/null query limits align at
+the server cap. See [query binding and qualification](../../docs/mail-query-sdk.md)
+for native limits, missing selections and the remaining integration gates.
+
 Updates take an explicit Email state and surface method or item rejection rather
 than treating HTTP200 as success. Imports return successful and failed items with
 their creation keys; failed items do not discard successful imports. Error details
