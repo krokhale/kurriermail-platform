@@ -366,6 +366,16 @@ impl Kernel {
             }) else {
                 return Ok(Err(invalid_field("receivedAt")));
             };
+            // Chrono retains only nanoseconds. Reject finer original digits
+            // before parsing can silently discard them; exact zero tails stay.
+            if text.split_once('.').is_some_and(|(_, tail)| {
+                tail.bytes()
+                    .take_while(u8::is_ascii_digit)
+                    .skip(6)
+                    .any(|b| b != b'0')
+            }) {
+                return Ok(Err(invalid_field("receivedAt")));
+            }
             let Ok(date) = DateTime::parse_from_rfc3339(text) else {
                 return Ok(Err(invalid_field("receivedAt")));
             };

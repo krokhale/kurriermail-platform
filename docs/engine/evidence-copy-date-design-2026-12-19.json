@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-19",
+  "phase": "Design-only confirmed original-fraction Copy reproduction; expected-red test before runtime changes",
+  "baseMain": "a248bb3b946f806b3f92c0539d8d5efa8a4ddb0f",
+  "engineRuntimeEquivalentTo": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+  "binarySha256": "4d19c0adfdc7c620e406c5403a3bdee2e45271e48ecdc301d4ca746fe3d1ac0e",
+  "probe": {
+    "scope": "Own disposable PostgreSQL database and isolated HTTP processes; no shared fixture, AWS, sends or existing grants",
+    "testCount": 1,
+    "seconds": 1.245,
+    "expectedRejectionAssertion": "failed as expected; both precision-losing items were accepted",
+    "observed": [
+      {
+        "inputSuffix": ".1234560001Z",
+        "storedSuffix": ".123456Z",
+        "current": "created",
+        "selectedFreshResult": "invalidProperties:receivedAt"
+      },
+      {
+        "inputSuffix": ".0000010001Z",
+        "storedSuffix": ".000001Z",
+        "current": "created",
+        "selectedFreshResult": "invalidProperties:receivedAt"
+      },
+      {
+        "inputSuffix": ".1234560000Z",
+        "storedSuffix": ".123456Z",
+        "current": "created",
+        "selectedFreshResult": "created"
+      },
+      {
+        "inputSuffix": ".123456Z",
+        "storedSuffix": ".123456Z",
+        "current": "created",
+        "selectedFreshResult": "created"
+      }
+    ],
+    "resourcesCleaned": true
+  },
+  "retainedSetupFailure": {
+    "testsRun": 0,
+    "seconds": 0.554,
+    "reason": "Private probe selected system OpenSSL lacking the used Ed25519 support; corrected driver to established Homebrew OpenSSL, separate log retained",
+    "productSourceChanged": false
+  },
+  "sourceSha256": {
+    "apps/engine/src/hosted/copy.rs": "4175f83a1548a3fbb5f336531db609fbbafd7a77d13c6466e228883e4ec625c5",
+    "apps/engine/src/hosted/imports.rs": "d8399ecdad2552be30b0f037ced46d20543973de8e4bf5ba293783e64699613d",
+    "apps/engine/tests/hosted.py": "6a13c487c591d03fb8133ce2f9dd0fda90c07256bbb041e30fdbd695b2fd9caa",
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9",
+    "rust-toolchain.toml": "7b16a1848c7f6d33fa6f19eb638f590069b46300c8e247c59802b858b4c48cf9"
+  },
+  "privateLogSha256": {
+    "copy-original-fraction-before.log": "afc6f51c5993679d19f261b2fda003ef6f240f1b372bb9587ecd3985cbabf8f4",
+    "copy-original-fraction-reproduced.log": "4b9a65753d19f2be68860cdefa6954dc597e1bdc50eb920730bc6f8f99556cae"
+  },
+  "proposal": "copy-date-precision-proposal.md",
+  "runtimeEditsAtCheckpoint": 0,
+  "sharedServiceRestart": false,
+  "newSends": 0
+}

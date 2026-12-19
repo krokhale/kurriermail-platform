@@ -161,3 +161,14 @@ SDK/S3 qualification and the separate seven-provider-record zero-send proof pass
 [Final evidence](evidence-mail-import-2026-12-19.json) separates author/reviewer
 checks and immutable source/receipt hashes. No new storage or schema was added;
 production rollout and full standard Mail remain separate.
+
+The selected [copy timestamp precision contract](copy-date-precision-proposal.md)
+records a disposable reproduction of original fractional digits lost before the
+existing Copy microsecond check. [Agreement preceded code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990);
+the [implementation checkpoint](copy-contract.md#original-fraction-correction-checkpoint)
+records affected HTTP/TLS, existing PostgreSQL and actual old-receipt replay
+checks. Independent engine review, actual no-send SDK/S3 qualification and the
+separate seven-provider-record readback pass. [Final evidence](evidence-copy-date-precision-2026-12-19.json)
+records the preserving restart to 2170534, scoped versus reused checks and exact
+source/receipt hashes. Import/global Date policies and historical data remain
+unchanged; no production rollout follows.

@@ -11,6 +11,14 @@ its argument/property/error semantics and behavior tests completed before a
 standard capability can be advertised. “Absent” means not dispatched, not a
 silently successful placeholder.
 
+The [Copy original-fraction correction](copy-contract.md#original-fraction-correction-checkpoint)
+repairs fresh timestamp admission without changing the operation, two-phase
+replay, Import/global Date or schema. Independent source review, affected scoped
+checks and actual no-send SDK/S3 qualification pass; all existing rows and seven
+provider records remain preserved. [Evidence](evidence-copy-date-precision-2026-12-19.json)
+distinguishes scoped checks from the reused broad baseline. No standard Mail
+completion is implied.
+
 The [Email/import boundary preview](mail-import-preview.md) is a later bounded
 delta: individually validatable items, private upload/source fences, shared
 admission/work budgets, lossless selected dates and complete outcomes over the

@@ -24,6 +24,11 @@ PostgreSQL microsecond granularity. Unsupported finer precision/leap seconds and
 zero fractional forms reject as invalidProperties. Reads preserve nonzero stored
 fractional precision instead of rounding it down to seconds. Missing
 keywords/date preserve source values, while an empty keywords map clears flags.
+The [original-fraction correction](copy-date-precision-proposal.md) inspects every
+original digit before Chrono parsing: digits after six must all be zero, including
+those beyond nanosecond precision. Nonzero exact fractions with extra zero tails
+remain valid within the existing 40-byte bound. Import's different offset and
+zero-fraction policy is unchanged.
 Source-folder IDs are never inferred as target folders. Record/account IDs use
 the returned canonical UUID spelling; noncanonical aliases do not identify records.
 
@@ -167,3 +172,56 @@ cases,50 ordinary Rust tests and four explicitly executed copy PostgreSQL probes
 The subsequent denied-replay amendment has five explicit PG probes, focused
 HTTP/TLS checks, independent recheck and a final actual SDK/S3 journey. Seven
 prior SES job hashes/outcomes remain preserved with zero new sends.
+
+## Original-fraction correction checkpoint
+
+The narrow follow-up was [recorded before code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7867544990)
+at frozen a8e9dd3, after the import pair merged. Only a local ten-line Copy guard
+changes runtime behavior; one hosted regression covers it. No shared Date abstraction,
+Import/global decoder, request digest, replay order or persistence changes.
+
+Author checks pass: 85 ordinary Rust tests in 2.21 s (12 ignored), all-target
+Clippy with warnings denied, formatting/build, seven affected HTTP cases in
+5.382 s and the same seven over verified TLS in 5.573 s. Five existing explicit
+copy PostgreSQL probes pass in 1.48 s. These are affected-case checks, not a new
+full 123-case suite claim; the unchanged paths retain the prior 89f evidence.
+
+The retained pre-fix probe now passes its unchanged assertions against the
+candidate in 1.051 s. New case 123 covers six exact values, 14 invalid values,
+the 40/41-byte boundary, positions 7/9/10/19, partial and all-failed outcomes,
+exact raw bytes/microseconds, same-key replay and a changed-string digest conflict.
+
+A separate disposable old-to-new process probe passes in 1.461 s. It actually
+writes completed and crash-pending receipts with a formerly accepted lossy string
+using the old binary, then restarts its test process on the candidate. Completed
+replay remains identical; pending cleanup resumes without re-copying, fresh UUIDs
+reject the bad date, changed input conflicts, and old stored timestamps/raw bytes
+remain unchanged. This does not rewrite historical data or authorize shared
+fixture cleanup. The earlier unsupported-OpenSSL setup ran zero tests and remains
+separate from the confirmed pre-fix failure and passing candidate checks.
+
+Independent exact217 review passes its own 85 Rust tests (12 ignored), seven
+affected HTTP cases in 5.766 s, five explicit copy PostgreSQL probes in 3.15 s,
+Clippy with warnings denied, formatting/build and source audit. Author TLS and
+the actual old-binary receipt restart remain separate evidence; neither role
+claims a new full 123-case run.
+
+The coordinated owned development restart from 89f to the exact reviewed binary
+preserved every row and all 247 columns across 32 tables, nine migration records,
+four runtime configurations and the tenant binding. Exact process/health and the
+original engine health were checked; both frontends remain untouched. No new
+migration, apply, store, grant or send occurred during restart.
+
+The unchanged reviewed SDK/S3 qualifier passed its first actual run in
+3.845934459 s (process 4.209545167 s), retaining original copy/move/cleanup/replay
+and current-rights oracles plus new raw/typed precision, partial/all-failed,
+40-byte boundary, exact bytes and source-state checks. Only its fresh synthetic
+tenant was disabled in finally. A separate read-only verifier retained all seven
+prior provider records/hashes/thread IDs/statuses (five delivered, two
+deliveryIssue), with zero sends. Actual execution is attributed to the SDK owner.
+
+[Final evidence](evidence-copy-date-precision-2026-12-19.json) records exact source,
+reviews, immutable SDK evidence and protected receipt hashes. Final docs/source-
+equivalence review and original engine-first normal-main SDK integration remain
+PR workflow gates. No historical timestamp repair, existing-tenant maintenance,
+full Mail, UI or production claim follows.
