@@ -185,5 +185,8 @@ occurred. Existing standard Mail/external-client limitations remain.
 The [import SDK boundary](mail-import-sdk.md) binds complete per-key outcomes,
 keeps valid partial results and rejects precision-losing input dates without
 rewriting strings. It reuses the existing method/capability path and has no replay
-token or automatic retry. Owning SDK checks pass; matching engine review and
-actual synthetic SDK/S3 qualification are pending before readiness.
+token or automatic retry. The matching engine review,114 SDK fixtures and actual
+no-send SDK/S3 journey pass. The preserving restart retained all existing records
+and all7 provider proofs; [public evidence](evidence/mail-import-integration.json)
+records exact revisions and separately attributed checks. Final PR integration
+remains pending.

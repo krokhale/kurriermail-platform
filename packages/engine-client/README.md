@@ -400,5 +400,5 @@ separates author, independent peer and engine checks.
 `mail.importMessages` keeps its signature and returns complete created/notCreated
 outcomes with independent logical IDs. It validates the native typed inputs and
 exact date precision without rewriting caller strings or resending a write.
-See [the import SDK contract and pending qualification](../../docs/mail-import-sdk.md)
+See [the import SDK contract and qualification](../../docs/mail-import-sdk.md)
 for partial results, private blobs, aliases, limits and uncertainty.

@@ -1,0 +1,110 @@
+{
+  "scope": "Existing Email/import and typed importMessages partial-result/source/date contract over one kernel and transport",
+  "revisions": {
+    "baseMain": "86cafc7a93e4018b72ec8c374e8e3d9238058f2f",
+    "sdkRuntime": "946667e7e8e11dca9fc7459932634978d818c0ec",
+    "actualJourney": "0cab739fcbad68615c6edf5c03131638fc3b9e3b",
+    "engineRuntime": "89f77c0d030975dbda9c6089a3477e49ff789ee4",
+    "contract": "7e8d20881e6bb6e0135056dacf469c4be84eb7d8"
+  },
+  "pullRequest": "https://github.com/krokhale/kurriermail-platform/pull/34",
+  "enginePullRequest": "https://github.com/krokhale/kurriermail-platform/pull/35",
+  "agreement": "https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7866465435",
+  "reviews": {
+    "sdkRuntime": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423416671",
+    "qualifierSource": "https://github.com/krokhale/kurriermail-platform/pull/34#pullrequestreview-6423469220",
+    "independentEngine": "https://github.com/krokhale/kurriermail-platform/pull/35#pullrequestreview-6423646577"
+  },
+  "checks": [
+    {
+      "owner": "SDK author",
+      "check": "Owning fixtures/types",
+      "result": "114 SDK pass849.34825ms; SDK/application types, Biome/whitespace/local links pass; two inherited unchanged non-null warnings"
+    },
+    {
+      "owner": "Assigned SDK peer",
+      "check": "Independent SDK and complete qualifier source",
+      "result": "114 SDK pass1046.555334ms/types; exact946 runtime and full464-line0cab qualifier reviewed, no confirmed finding; no reviewer live calls"
+    },
+    {
+      "owner": "Independent engine reviewer",
+      "check": "Exact89f source and disposable tests",
+      "result": "85Rust2.98s/12 library probes ignored;122HTTP120.524s; explicit importPG1test1.01s; all-target deniedClippy8.44s/fmt/build/diff pass"
+    },
+    {
+      "owner": "Engine author",
+      "check": "Own baseline/verified TLS",
+      "result": "85Rust2.29s/12 ignored;122HTTP111.225s and122verifiedTLS119.098s; extended gated importPG1.06s; Clippy6.43s/fmt/build14.10s. Separate attribution, overlapping focus runs not summed"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Actual unchanged0cab SDK/S3",
+      "result": "Pass5740.820042ms/process6155.625ms at89f; first actual run passed; only new synthetic tenant finally inactive, no submits or maintenance"
+    },
+    {
+      "owner": "SDK author",
+      "check": "Prior-provider read-only proof",
+      "result": "All7 records/statuses/canonical hashes/thread IDs equal previous proof;2 account-bound batches plus single wrappers,5delivered2deliveryIssue,0new sends"
+    }
+  ],
+  "behavior": [
+    "One owning imports.rs replaces eager whole-map path; malformed neighbors and unresolved/colliding item mailbox references fail only their item, complete created/notCreated key partition and null empty maps",
+    "Only current actor/account-private canonical upload handles; independent handle checks despite shared hashes, one load per hash, current Modify/state/folder/source/hash/size/clock-expiry rechecks, owned cancellation lease",
+    "Outer transaction with item savepoints; unexpected DB/audit/UID/integrity failure rolls back the batch; fresh logical Email IDs preserve exact source bytes and independent mutable metadata",
+    "Registered distinct-hash16MiB admission and cumulative64MiB processing/clone budget; no new remaining-byte storage interface, corrupt size aborts immediately before further loads or writes",
+    "Explicit original date strings retain compatible offsets/zero tails and reject nonzero submicroseconds even after nanosecond digits; UTC years0000..9999 and binary PG storage exactness",
+    "Omitted receivedAt chooses first usable Received in physical order with folding/comments, otherwise one final transaction timestamp; untrusted metadata, not identity or routing",
+    "One imports.ts composes into existing factory/signature and reuses shared Id/state/partition validators without another transport or feature gate; opaque blob IDs, canonical logical IDs, finite safe errors and opaque guard aliases",
+    "No mutation UUID, automatic retry/upload/split or exactly-once claim; commit-response loss remains uncertain"
+  ],
+  "actualScenarios": [
+    "Discovery flags/numeric limits before folders/uploads in a new UUID tenant,2accounts/2principals and no Send-as grants",
+    "Mixed12-item partial request, malformed/unknown/foreign/private same-hash/keyword/date/folder errors retain valid neighbors; EAI source and raw hashes unchanged",
+    "Topmost valid folded/commented Received beats later trace/Date; offset pre-epoch microsecond, original long fractions, year0000 and one fallback timestamp preserved",
+    "Empty/all-failed state stability, stale guard rejection, native alias guard distinct from canonical oldState,255-character creation key and independent repeated-source Emails",
+    "In-batch Mailbox creation references, item-local collision/missing reference, literal keyword and no blob reference expansion; scalar result-reference reply preparation",
+    "Malformed quoted-printable import retains raw/header recovery while strict body get fails;101-item request too large leaves snapshots unchanged",
+    "Current Modify downgrade/revocation with cached Session returns explicit errors; complete owner/peer/raw/thread/mailbox baselines retained after ACL changes; finally disables only own tenant"
+  ],
+  "preservation": {
+    "tables": 32,
+    "preexistingColumns": 247,
+    "migrationRecords": 9,
+    "schemaBefore": 9,
+    "schemaAfter": 9,
+    "newMigrations": 0,
+    "applyCalls": 0,
+    "allPreexistingRowsAndHistoryEqual": true,
+    "configurationsUnchanged": 4,
+    "receiptSha256": "4d6c1a5c2e418e46006417987ed3d01f6f71393846a9551b64fe7f2326e93ed0",
+    "priorSevenProofSha256": "4091fb160546627e8bd63a8f14ad915c0ad3a4d1d1e4871b72064e80be1ff76e",
+    "priorSevenRecords": 7,
+    "newSends": 0,
+    "old21994AndFrontendsUntouched": true
+  },
+  "retainedFailures": [
+    "Engine author compile/lint fixes and first focused test-only wildcard result-reference assertion retained separately; final assertion uses the supported scalar path, no runtime behavior weakened",
+    "SDK new mock union needed an explicit JSON-record annotation; qualifier membership true literal and unused import corrected before execution, no runtime assertion relaxed",
+    "No failed actual import journey; raw storage/legacy lexical exceptions remain explicit"
+  ],
+  "sourceHashes": {
+    "packages/engine-client/src/imports.ts": "944c8640a3d19fc31ba7285c3b2aa26ca7f7af8e952bdd07624606cd55941cd7",
+    "packages/engine-client/src/mail.ts": "95d483171a50ecf48df32a91b5571bd84b12b05a219d046c6d8ba4697c5bcd7a",
+    "packages/engine-client/src/method.ts": "48e75594894f792ca3c06e8267695d85d6fd44ef01104893c86e613dd7cf9cda",
+    "packages/engine-client/src/messages.ts": "928daf761295daee33529be17d292a03a5166dcde7a0112c9e043eb778b8b674",
+    "packages/engine-client/src/changes.ts": "664c9df12e5705d652177fddde904ccaf4c7702cb241479bd029a4ad23fdd466",
+    "packages/engine-client/src/index.ts": "4ef930f7877bfc0d6fce2b00f76b917ca054f4a663630aed2050b2a7f443a07a",
+    "packages/engine-client/tests/imports.test.ts": "008fe82946c89b3f0ed0a586421e434f00acb2cd7cca180a3bbb03c6c318a055",
+    "packages/engine-client/tests/mail.test.ts": "56795483cb1832af9a0153e847e64c76154b20ed3d232900003c9e18c04cbd89",
+    "apps/web/tests/mail-import.test.ts": "8020efb7cd8a65bdba1899f42c0df7c7674526ccb1667fb7bcc4b886b1b73a11",
+    "package.json": "fc9b061f818dbfd376da7cc47a318bd9d6702238b59ee3e158cb7f5d15c7a039",
+    "packages/engine-client/package.json": "17940cd9243646b090e75cce7b1ce170ddc445e168e6a5c239a9552669fb2b52"
+  },
+  "limits": [
+    "Preview private u_ sources only; no standard Mail/other-origin import/external-client/native PostgreSQL/UI/production qualification",
+    "Existing per-object storage bound, not a new hard remaining-byte transport guarantee; work units are not heap or throughput measurements",
+    "Copy/global Date paths unchanged; offset/zero-fraction/native lexical extensions and skipped unrepresentable Received remain explicit preview exceptions",
+    "No live schema, store, provider, infrastructure or existing-tenant grant change; synthetic permissions only; no sends/maintenance",
+    "Final engine documentation/source-equivalence review and engine-first normal main integration remain workflow gates"
+  ]
+}

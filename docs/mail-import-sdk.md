@@ -8,9 +8,10 @@ There is no second transport, store, registry, feature gate or operator endpoint
 
 The [frozen engine contract](https://github.com/krokhale/kurriermail-platform/blob/7e8d20881e6bb6e0135056dacf469c4be84eb7d8/docs/engine/email-import-contract-proposal.md)
 was [recorded before code](https://github.com/krokhale/kurriermail-platform/issues/5#issuecomment-7866465435).
-The engine's matching implementation and actual SDK/S3 qualification are pending;
-this checkpoint qualifies the owning SDK fixtures and types only. The running
-engine remains the previously qualified changes runtime.
+The matching engine89f implementation is independently reviewed. Its preserving
+dev upgrade and actual SDK/S3 journey pass; final PR integration remains pending.
+[Public evidence](evidence/mail-import-integration.json) separates author and
+independent checks, exact source revisions and preservation receipts.
 
 ## Typed input
 
@@ -59,7 +60,7 @@ no JavaScript millisecond conversion decides microsecond exactness or rewrites
 the sent value. Raw native chrono whitespace/component extensions remain outside
 the existing typed ISO subset. No other SDK or engine Date parser changes.
 
-The matching engine will derive an omitted timestamp from the first valid,
+The matching engine derives an omitted timestamp from the first valid,
 storage-representable Received trace in physical header order, or one final
 transaction timestamp. These fields are untrusted metadata, not routing or identity.
 Offset/zero-fraction compatibility and skipped unrepresentable trace dates are
@@ -98,17 +99,20 @@ failure/partial-result oracle under the stricter typed preflight. A first type
 check on the new fixture union needed an explicit JSON-record annotation; it did
 not change runtime behavior. Two inherited non-null warnings remain unchanged.
 
-Independent exact-head review, matching checked engine implementation, preserving
-local handoff, a fresh synthetic no-send SDK/S3 journey and separate prior-seven
-provider readback remain gates. No UI, existing grants, maintenance, schema,
-provider, infrastructure, standard Mail/external-client or production claim follows.
+Independent exact-head reviews passed on the SDK runtime, complete qualifier and
+matching engine89f. The unchanged464-line `pnpm test:mail-import` journey passed
+in5740.820042ms (process6155.625ms) against actual S3. It checked the Session limits
+before data, mixed item failures/private same-hash sources, EAI/exact bytes,
+Received/default/precise dates, duplicates and alias guards, creation/result
+references, malformed-body recovery, count/no-op/state stability and current
+permissions. Its fresh synthetic tenant was disabled in finally. No sends or
+maintenance occurred. A prior qualifier type error needed a true literal in its
+shared membership fixture; unused import removed before execution.
 
-The committed `pnpm test:mail-import` journey is prepared, type-checked and
-unexecuted until the reviewed engine handoff. It creates only a fresh synthetic
-tenant, checks new numeric limits before folder/upload data, and exercises mixed
-per-item failures/private same-hash sources, EAI/exact bytes, Received/default and
-precise dates, independent duplicates, alias guards, creation/result references,
-malformed-body recovery, count/no-op/state stability and current permissions.
-Finally disables only its own tenant; no sends or maintenance. A first qualifier
-type check found a widened Boolean membership in its shared fixture, corrected
-with a true literal; unused test import removed. No production code changed.
+The single preserving restart retained all32tables/247preexisting columns and all
+nine migration records, four configurations and provider binding. A separate
+read-only proof retained all7 prior SES records/statuses/canonical hashes/threads
+(5delivered,2deliveryIssue) across two bound batches and individual wrappers, with
+zero new sends. No UI, existing-tenant grants, schema, provider, infrastructure,
+standard Mail/external-client or production claim follows. Final backend evidence
+and engine-first normal main integration remain PR workflow gates.
