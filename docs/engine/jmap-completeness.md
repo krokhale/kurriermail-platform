@@ -81,7 +81,7 @@ dispatched with an explicit cannotCalculateChanges/full-resync response. It is n
 a body-search index or a query-history implementation. Full RFC completion is now
 decoupled from the selected SES/S3 vertical slice; the remaining matrix stays open.
 
-## MIME candidate delta
+## MIME preview delta
 
 The [MIME preview](mime-parts-contract.md) implements bodyStructure/bodyProperties,
 scoped part blob IDs, decoded leaf downloads, charset/encoding flags and LF body
@@ -89,4 +89,6 @@ values while preserving exact downloaded octets. All existing Emails derive the
 view from canonical bytes on demand; metadata-only summaries remain PG reads.
 This closes the selected structure/part gap, not all header forms, RFC body
 decomposition, MIME creation, streaming or standard Mail capability gates.
-Independent SDK/S3/browser qualification is recorded separately from engine tests.
+Independent review and actual SDK/S3/browser qualification are recorded with
+[exact revisions and evidence attribution](evidence-mime-2026-12-19.json); these do
+not qualify native PostgreSQL protocol adapters or production hosting.

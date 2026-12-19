@@ -66,11 +66,10 @@
     "apps/engine/tests/hosted_pg.rs": "18c6abc225fa11e6a2fb72e24a6813d35d9875799fd9078302d2228fac434118"
   },
   "limits": [
-    "Independent engine review pending",
-    "Actual SDK/S3 and browser download qualification pending",
-    "Live provider fixture remains pinned2c with all7 accepted jobs untouched",
-    "No new SES sends or migration",
-    "Not full standard JMAP/MIME decomposition, streaming, native PG protocol parity or production qualification"
+    "Full standard JMAP/MIME decomposition/header forms/MIME creation remain open",
+    "No streaming/native PostgreSQL protocol parity or production capacity/recovery qualification",
+    "Application visual evidence publication remains on PR12",
+    "No migration, new SES send, merge or production deployment"
   ],
   "environmentNotes": [
     "First focused final network run could not access local Docker in sandbox; rerun with authorized local network completed.",
@@ -95,5 +94,57 @@
     "clippyWarningsDenied": true,
     "scope": "Malformed QP binary/text denial with exact raw recovery, valid empty and CRLF soft breaks; previous grant/race/provider paths unchanged and evidence reused.",
     "initialRegression": "Strict library alone accepted a terminal equals sign as empty bytes; explicit guard added before final passing run."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "fea48f2ec764bfdf7cbbbe453f56a687fd8b1621",
+    "independentReview": "https://github.com/krokhale/kurriermail-platform/pull/13#pullrequestreview-6419860956",
+    "independentRustPassed": 50,
+    "independentHttpPassed": 72,
+    "independentHttpSeconds": 59.985,
+    "unresolvedReviewThreads": 0,
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 4.194,
+    "applicationSource": "4cfcb68d33d059bc98ed0369e2a13cf46b4af49a",
+    "applicationReview": "https://github.com/krokhale/kurriermail-platform/pull/12#pullrequestreview-6419807224",
+    "sdkScenarios": [
+      "Exact canonical import/raw bytes and ordered headers",
+      "Unicode names/CID/language/location and decoded binary/empty parts",
+      "Opaque message/global; LF body values versus exact CRLF part bytes",
+      "Malformed-body authorized summary and raw recovery",
+      "Distinct identical logical deliveries",
+      "Wrong account/shared Read/revocation/deleted stale part"
+    ],
+    "browserPassed": true,
+    "browserScenarios": [
+      "Actual authenticated app-broker downloads: binary4 bytes, UTF-8 text31 bytes with exact CRLF, empty0 bytes; expected hashes equal",
+      "Unicode filenames preserved in actual Downloads",
+      "390px layout no horizontal overflow",
+      "Keyboard Enter downloads same binary",
+      "Back/list and unreadable-message fallback navigation",
+      "Anonymous broker denial403/zero bytes/no-store"
+    ],
+    "browserLimits": [
+      "Light theme only in this phase",
+      "Download-phase console errors0; initial transient restart error cleared on hard reload",
+      "Screenshots captured outside Git; publication remains application PR12 gate"
+    ],
+    "preexistingMetadataAndMigrationRowsEqualAcrossUpgrade": true,
+    "sevenPriorJobHashesPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSesSends": 0,
+    "evidenceAttribution": "Independent source/test and actual SDK/S3/browser/readback results are reported by the assigned application lead. Engine author independently verifies its own tests, published exact-head review, upgrade preservation receipt and health; no self-independent or native-client claim.",
+    "applicationEvidenceSha256": {
+      "mime-browser-verification.json": "01d222adf34c8884bdcfed7f68f0872da12a4b80a3cc657f44db6d103b1bffef",
+      "provider-final-mime-readback.json": "c9414ff0d81bb86386f1e25946d515ad39d0ff9c0e28587d2522e6a97300ca72",
+      "mime-broker-denial.json": "3df644289ede85f18ec9df91eec91892e945cab27f9f68057aba5b422e747145"
+    }
   }
 }
