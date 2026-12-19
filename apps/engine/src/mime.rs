@@ -7,6 +7,24 @@ const MAX_MIME_PARTS: usize = 512;
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_HEADER_LINES: usize = 1024;
 const MAX_SHAPE_WORK: usize = 64 * 1024 * 1024;
+#[derive(Debug)]
+pub(crate) struct WorkLimit;
+impl std::fmt::Display for WorkLimit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("MIME work limit")
+    }
+}
+impl std::error::Error for WorkLimit {}
+pub(crate) struct WorkBudget(usize);
+impl WorkBudget {
+    pub(crate) fn new() -> Self {
+        Self(MAX_SHAPE_WORK)
+    }
+    pub(crate) fn charge(&mut self, bytes: usize) -> Result<()> {
+        self.0 = self.0.checked_sub(bytes).ok_or(WorkLimit)?;
+        Ok(())
+    }
+}
 fn headers_bounded(raw: &[u8]) -> Result<()> {
     let headers = split(raw).0;
     ensure!(
@@ -38,11 +56,12 @@ fn before_boundary(raw: &[u8], start: usize, end: usize) -> usize {
 }
 /// Iterative preflight must precede mailparse's recursive allocation. Delimiter
 /// traversal intentionally includes its 0.16.1 line-prefix matching semantics.
-fn shape_bounded(raw: &[u8]) -> Result<()> {
+fn shape_bounded(raw: &[u8], budget: &mut WorkBudget, follow_messages: bool) -> Result<()> {
     let mut pending = vec![(raw, 0usize, false)];
     let mut parts = 0usize;
     let mut work = 0usize;
     while let Some((part, depth, digest)) = pending.pop() {
+        budget.charge(part.len())?;
         parts += 1;
         work = work
             .checked_add(part.len())
@@ -63,7 +82,7 @@ fn shape_bounded(raw: &[u8]) -> Result<()> {
                 .into()
             }),
         );
-        if content_type.mimetype == "message/rfc822" && body_start < part.len() {
+        if follow_messages && content_type.mimetype == "message/rfc822" && body_start < part.len() {
             pending.push((&part[body_start..], depth + 1, false));
         } else if content_type.mimetype.starts_with("multipart/") {
             let Some(boundary) = content_type.params.get("boundary") else {
@@ -102,7 +121,17 @@ fn shape_bounded(raw: &[u8]) -> Result<()> {
     Ok(())
 }
 pub fn parse(raw: &[u8]) -> Result<ParsedMail<'_>> {
-    shape_bounded(raw)?;
+    // Preserve published/native section preflight semantics.
+    shape_bounded(raw, &mut WorkBudget::new(), true)?;
+    Ok(mailparse::parse_mail(raw)?)
+}
+pub(crate) fn parse_multipart_tree(raw: &[u8]) -> Result<ParsedMail<'_>> {
+    parse_budgeted(raw, &mut WorkBudget::new())
+}
+pub(crate) fn parse_budgeted<'a>(raw: &'a [u8], budget: &mut WorkBudget) -> Result<ParsedMail<'a>> {
+    // mailparse recursively allocates multipart children only. Attached messages
+    // stay opaque until an explicit derived boundary, with one shared budget.
+    shape_bounded(raw, budget, false)?;
     Ok(mailparse::parse_mail(raw)?)
 }
 pub fn parse_headers_only(raw: &[u8]) -> Result<ParsedMail<'_>> {

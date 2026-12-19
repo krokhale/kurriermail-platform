@@ -26,6 +26,7 @@ pub const METHODS: &[&str] = &[
     "Email/prepareReply",
     "Email/import",
     "Email/copy",
+    "Email/parse",
     "Email/set",
     "Mailbox/set",
     "Identity/get",
@@ -96,8 +97,13 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
                 + count("updated")
                 + count("destroyed")
                 + count("list")
-                + count("ids");
-            let rejected = count("notCreated") + count("notUpdated") + count("notDestroyed");
+                + count("ids")
+                + count("parsed");
+            let rejected = count("notCreated")
+                + count("notUpdated")
+                + count("notDestroyed")
+                + count("notParsable")
+                + count("notFound");
             let outcome = if rejected > 0 && accepted == 0 {
                 "rejected"
             } else {
@@ -131,7 +137,7 @@ impl Kernel {
             .provider
             .as_ref()
             .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
-        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
@@ -253,6 +259,7 @@ impl Kernel {
             let result = match method.as_str() {
                 "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
                 "Email/get" => self.mail_get(&actor, "Email", args).await,
+                "Email/parse" => self.email_parse(&actor, args).await,
                 "Thread/get" => self.thread_get(&actor, args).await,
                 "Email/prepareReply" => self.prepare_reply(&actor, args).await,
                 "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
