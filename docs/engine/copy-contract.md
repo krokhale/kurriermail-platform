@@ -200,7 +200,28 @@ remain unchanged. This does not rewrite historical data or authorize shared
 fixture cleanup. The earlier unsupported-OpenSSL setup ran zero tests and remains
 separate from the confirmed pre-fix failure and passing candidate checks.
 
-Independent exact-source engine acceptance, actual reviewed SDK/S3 qualification
-and a separately coordinated preserving development handoff remain pending at
-this checkpoint. The shared runtime stays at 89f; no new send, maintenance or
-existing-tenant grant change occurred.
+Independent exact217 review passes its own 85 Rust tests (12 ignored), seven
+affected HTTP cases in 5.766 s, five explicit copy PostgreSQL probes in 3.15 s,
+Clippy with warnings denied, formatting/build and source audit. Author TLS and
+the actual old-binary receipt restart remain separate evidence; neither role
+claims a new full 123-case run.
+
+The coordinated owned development restart from 89f to the exact reviewed binary
+preserved every row and all 247 columns across 32 tables, nine migration records,
+four runtime configurations and the tenant binding. Exact process/health and the
+original engine health were checked; both frontends remain untouched. No new
+migration, apply, store, grant or send occurred during restart.
+
+The unchanged reviewed SDK/S3 qualifier passed its first actual run in
+3.845934459 s (process 4.209545167 s), retaining original copy/move/cleanup/replay
+and current-rights oracles plus new raw/typed precision, partial/all-failed,
+40-byte boundary, exact bytes and source-state checks. Only its fresh synthetic
+tenant was disabled in finally. A separate read-only verifier retained all seven
+prior provider records/hashes/thread IDs/statuses (five delivered, two
+deliveryIssue), with zero sends. Actual execution is attributed to the SDK owner.
+
+[Final evidence](evidence-copy-date-precision-2026-12-19.json) records exact source,
+reviews, immutable SDK evidence and protected receipt hashes. Final docs/source-
+equivalence review and original engine-first normal-main SDK integration remain
+PR workflow gates. No historical timestamp repair, existing-tenant maintenance,
+full Mail, UI or production claim follows.
