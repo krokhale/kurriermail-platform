@@ -46,7 +46,7 @@ fn invalid_email() -> ApiError {
     }
 }
 fn header_addresses(raw: &[u8], sender: &str) -> ApiResult<Vec<String>> {
-    let mail = crate::mime::parse(raw).map_err(|_| invalid_email())?;
+    let mail = crate::mime::parse_multipart_tree(raw).map_err(|_| invalid_email())?;
     if mail.headers.get_all_values("From").len() != 1
         || mail.headers.get_all_values("Date").len() != 1
         || mail.headers.get_all_values("Message-ID").len() != 1
@@ -128,7 +128,7 @@ fn without_bcc(raw: &[u8]) -> ApiResult<Vec<u8>> {
 }
 fn job(row: &PgRow) -> Value {
     let status: String = row.get("status");
-    json!({"id":row.get::<Uuid,_>("id"),"emailId":row.get::<Uuid,_>("email_id"),"threadId":row.get::<Uuid,_>("thread_id"),"identityId":row.get::<Uuid,_>("identity_id"),"envelope":row.get::<Value,_>("envelope"),"sendAt":row.get::<chrono::DateTime<chrono::Utc>,_>("created_at").to_rfc3339_opts(chrono::SecondsFormat::Secs,true),"undoStatus":if status=="queued"{"pending"}else{"final"},"deliveryStatus":null,"dsnBlobIds":[],"mdnBlobIds":[],"kurrierDelivery":{"transport":"internal","status":status,"errorCode":row.get::<Option<String>,_>("error_code")}})
+    json!({"id":row.get::<Uuid,_>("id"),"emailId":row.get::<Uuid,_>("email_id"),"threadId":row.get::<Uuid,_>("thread_id"),"identityId":row.get::<Uuid,_>("identity_id"),"envelope":row.get::<Value,_>("envelope"),"sendAt":row.get::<chrono::DateTime<chrono::Utc>,_>("created_at").to_rfc3339_opts(chrono::SecondsFormat::Secs,true),"undoStatus":if status=="queued"{"pending"}else{"final"},"deliveryStatus":null,"dsnBlobIds":[],"mdnBlobIds":[],"kurrierDelivery":super::provider::delivery(row)})
 }
 impl Kernel {
     pub(super) async fn submission_get(&self, actor: &Actor, args: Value) -> ApiResult<Value> {
@@ -234,7 +234,7 @@ impl Kernel {
         }
         if error.code == "invalidRecipients" {
             rejected["description"] =
-                json!("Only active addresses in this workspace can receive internal mail");
+                json!("Recipient is not permitted by the configured transport");
         }
         tx.commit().await?;
         Ok(
@@ -262,6 +262,18 @@ impl Kernel {
         let sender = self
             .send_identity(&mut tx, actor, request.account_id, item.identity_id)
             .await?;
+        let provider_id = self.submission_provider(&mut tx, actor.tenant).await?;
+        if provider_id.is_some()
+            && self
+                .provider
+                .as_ref()
+                .is_none_or(|p| !p.adapter.config.sender_allowed(&sender))
+        {
+            return Err(ApiError {
+                status: 403,
+                code: "forbiddenFrom",
+            });
+        }
         let source = sqlx::query(
             "SELECT blob_hash,thread_id FROM engine_emails WHERE id=$1 AND account_id=$2",
         )
@@ -370,8 +382,24 @@ impl Kernel {
         if actual != source_hash {
             return Err(ApiError::conflict());
         }
+        if self.submission_provider(&mut tx, actor.tenant).await? != provider_id {
+            return Err(ApiError::conflict());
+        }
         let mut routes = Vec::new();
         for recipient in &recipients {
+            if provider_id.is_some() {
+                if self
+                    .provider
+                    .as_ref()
+                    .is_none_or(|p| !p.adapter.config.recipient_allowed(recipient))
+                {
+                    return Err(ApiError {
+                        status: 400,
+                        code: "invalidRecipients",
+                    });
+                }
+                continue;
+            }
             let row=sqlx::query("SELECT d.id,d.account_id FROM engine_addresses d JOIN engine_accounts a ON a.id=d.account_id WHERE d.email=$1 AND d.tenant_id=$2 AND d.active AND a.active").bind(recipient).bind(actor.tenant).fetch_optional(&mut *tx).await?.ok_or(ApiError{status:400,code:"invalidRecipients"})?;
             routes.push((
                 recipient.clone(),
@@ -380,7 +408,12 @@ impl Kernel {
             ));
         }
         let id = Uuid::new_v4();
-        sqlx::query("INSERT INTO engine_submissions(id,account_id,tenant_id,principal_id,identity_id,email_id,thread_id,source_hash,delivery_hash,envelope) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)").bind(id).bind(request.account_id).bind(actor.tenant).bind(actor.principal).bind(item.identity_id).bind(item.email_id).bind(thread).bind(source_hash).bind(delivery_hash).bind(envelope).execute(&mut *tx).await?;
+        let recipient_results = if provider_id.is_some() {
+            super::provider::empty_results(recipients.into_iter())
+        } else {
+            json!({})
+        };
+        sqlx::query("INSERT INTO engine_submissions(id,account_id,tenant_id,principal_id,identity_id,email_id,thread_id,source_hash,delivery_hash,envelope,transport,provider_instance_id,recipient_results) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)").bind(id).bind(request.account_id).bind(actor.tenant).bind(actor.principal).bind(item.identity_id).bind(item.email_id).bind(thread).bind(source_hash).bind(delivery_hash).bind(envelope).bind(if provider_id.is_some(){"ses"}else{"internal"}).bind(provider_id).bind(recipient_results).execute(&mut *tx).await?;
         for (recipient, address, account) in routes {
             sqlx::query("INSERT INTO engine_submission_recipients(submission_id,tenant_id,account_id,address_id,email) VALUES($1,$2,$3,$4,$5)").bind(id).bind(actor.tenant).bind(account).bind(address).bind(recipient).execute(&mut *tx).await?;
         }
@@ -404,7 +437,11 @@ impl Kernel {
         self.record_mail_audit(&mut tx, actor, "submission.accept", id)
             .await?;
         let after = current(&mut tx, request.account_id, "EmailSubmission").await?;
-        let result = json!({"submission":{"accountId":request.account_id,"oldState":state(request.account_id,"EmailSubmission",old),"newState":state(request.account_id,"EmailSubmission",after),"created":{creation:{"id":id,"undoStatus":"pending","kurrierDelivery":{"transport":"internal","status":"queued","errorCode":null}}},"notCreated":{},"updated":{},"notUpdated":{},"destroyed":[],"notDestroyed":{}},"implicitEmail":implicit});
+        let accepted = sqlx::query("SELECT * FROM engine_submissions WHERE id=$1")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+        let result = json!({"submission":{"accountId":request.account_id,"oldState":state(request.account_id,"EmailSubmission",old),"newState":state(request.account_id,"EmailSubmission",after),"created":{creation:{"id":id,"undoStatus":"pending","kurrierDelivery":super::provider::delivery(&accepted)}},"notCreated":{},"updated":{},"notUpdated":{},"destroyed":[],"notDestroyed":{}},"implicitEmail":implicit});
         self.finish_mail(&mut tx, actor, &intent, &result).await?;
         tx.commit().await?;
         Ok(result)
@@ -522,7 +559,7 @@ impl Kernel {
                 target,
                 NewEmail {
                     id: email_id,
-                    thread: Uuid::new_v4(),
+                    thread: None,
                     hash: candidate.get("delivery_hash"),
                     size,
                     parsed: parsed.clone(),
@@ -539,7 +576,7 @@ impl Kernel {
         Ok(true)
     }
     pub async fn dispatch_internal_one(&self) -> ApiResult<bool> {
-        let candidate=sqlx::query("SELECT s.*,p.auth_subject FROM engine_submissions s JOIN engine_tenants t ON t.id=s.tenant_id JOIN engine_principals p ON p.id=s.principal_id WHERE t.application=$1 AND s.status='queued' AND s.next_attempt_at<=now() ORDER BY s.next_attempt_at,s.id LIMIT 1").bind(&self.application).fetch_optional(&self.pool).await?;
+        let candidate=sqlx::query("SELECT s.*,p.auth_subject FROM engine_submissions s JOIN engine_tenants t ON t.id=s.tenant_id JOIN engine_principals p ON p.id=s.principal_id WHERE t.application=$1 AND s.transport='internal' AND s.status='queued' AND s.next_attempt_at<=now() ORDER BY s.next_attempt_at,s.id LIMIT 1").bind(&self.application).fetch_optional(&self.pool).await?;
         let Some(candidate) = candidate else {
             return Ok(false);
         };

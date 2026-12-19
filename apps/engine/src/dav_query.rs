@@ -32,7 +32,7 @@ fn unescape(s: &str) -> String {
     }
     result
 }
-fn fold(s: &str, collation: &str) -> String {
+pub(crate) fn fold(s: &str, collation: &str) -> String {
     if collation == "i;octet" {
         s.into()
     } else if collation == "i;ascii-casemap" {

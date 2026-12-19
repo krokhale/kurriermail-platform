@@ -13,8 +13,8 @@ other flows or authorize receiver provisioning, forwarding or deployment.
 
 Read the [pinned Beta Lab guide](https://github.com/krokhale/betalab-platform/blob/logging-v0.2.0/docs/logging.md#operation-observation-node)
 and inspect the owning package's actual dependency pin/public exports before
-using an API. No SDK is installed by the bootstrap. Logging and UI releases are
-independent. Generic SDK gaps belong upstream rather than in local timing,
+using an API. The Node host facade currently pins logging-v0.2.0. Logging and UI
+releases are independent. Generic SDK gaps belong upstream rather than in local timing,
 context or transport copies. Rust integration remains an engine-lead decision;
 the Node operation observer is not a Rust API.
 

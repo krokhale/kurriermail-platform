@@ -1,24 +1,43 @@
 # Kurriermail
 
-Fresh monorepo for the paid hosted Kurriermail product. The old `kurrier-hosted`
-application is a reference for features and UI; this repository starts clean.
+Fresh paid hosted mail monorepo. The old Kurrier product guides features and UI;
+BCDF supplies engineering conventions. This repository uses Next.js, shadcn,
+Mantine and released Beta Lab UI/logging packages, with independent Auth and a
+server-only TypeScript engine SDK.
 
-This bootstrap contains engineering guidelines, repository skills and a pnpm
-workspace definition. No application, Auth service, SDK, Rust engine, worker,
-database, cloud resource or logging transport has been installed or configured.
+- [Engineering instructions](AGENTS.md)
+- [Architecture and capability status](docs/architecture.md)
+- [Local development](docs/local-development.md)
+- [Application implementation and verification](apps/web/README.md)
+- [Independent Auth](apps/auth/README.md)
+- [Engine SDK](packages/engine-client/README.md)
+- [JMAP and SDK completion](docs/jmap-sdk-completion.md)
+- [UI conventions](docs/ui.md), [logging](docs/logging.md), [provenance](docs/conventions-origin.md)
 
-- [Engineering instructions and workflows](AGENTS.md)
-- [Architecture direction and deferred decisions](docs/architecture.md)
-- [Operational logging conventions](docs/logging.md)
-- [UI conventions](docs/ui.md)
-- [Conventions provenance](docs/conventions-origin.md)
+Node `24.22.2`, pnpm `12.30.1`; exact dependency versions are in the manifests and
+lockfile. pnpm owns TypeScript workspaces and Cargo independently owns Rust.
+The engine foundation is developed on its own branch and independently deployed.
 
-JavaScript/TypeScript tooling follows the BCDF baseline: Node `24.22.2` and pnpm
-`12.16.1`. There are no application commands or tests yet; owning apps/packages
-will declare real commands when introduced. Cargo/toolchain/crate layout is
-deferred to the engine lead discussion. An independent TypeScript Auth service
-will be reused through a separately selected import.
+The local application supports verified sign-up/sign-in, workspaces, members and
+invitations, explicit mailbox access assignments, real engine-backed mail reading,
+read/star state, moving messages to Trash and authenticated update hints. The engine
+also supports immutable drafts and durable delivery within one workspace, with a
+plain-text compose flow and separate acceptance/delivery status.
+The mail API is explicitly a capability-discovered preview. The
+[isolated provider integration](docs/provider-transition.md) has real SES
+sending/receiving and private S3 storage qualified with synthetic development
+addresses. MIME/attachment reads and the server SDK's cross-account copy have
+separate [MIME](docs/evidence/mime-integration.json) and
+[copy](docs/evidence/copy-integration.json) evidence. Read-only nested-message
+[parsing](docs/evidence/parse-integration.json) retains private source access without
+creating mailbox records. Explicit canonical
+[headers](docs/evidence/header-integration.json) are qualified through the server SDK
+without changing stored mail or the legacy summary cache. General domain onboarding,
+production billing, full standard JMAP and hosted native-client PostgreSQL parity
+remain unfinished; the bounded dev integration does not qualify production hosting.
+Contacts and Calendar use real engine-owned vCard/iCalendar collections, explicit
+grants, conditional editors, durable changes, a month grid and phone agenda.
+Native hosted CalDAV/CardDAV and scheduling are not implied by this preview.
 
-No remote is configured by this setup. GitHub planning and App publication apply
-after repository access is established. Next devtools configuration is provided
-for a trusted Codex project once Node/pnpm and the web application are available.
+No customer migration, production deployment or main-branch merge is performed by
+this development slice. All local users/messages are synthetic and isolated.

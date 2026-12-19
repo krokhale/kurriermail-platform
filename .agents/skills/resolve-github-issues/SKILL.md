@@ -6,9 +6,9 @@ description: Implement maintainer-selected Kurriermail issues through checks, a 
 # Resolve GitHub issues
 
 Use [root workflow](../../../AGENTS.md#direct-codex-workflow), applicable app
-instructions and the selected issue's scope. No GitHub remote/access is configured
-by bootstrap; use approved chat scope for authorized local setup rather than
-inventing publication or issue state.
+instructions and the selected issue's scope. The authorized remote is
+`krokhale/kurriermail-platform`; use the configured `betalab-worker` App and inspect
+actual issue/PR state rather than inventing publication or completion.
 
 Read latest issue comments, acceptance, decisions, dependencies and existing PRs.
 Verify paths and behavior against current source. Resolve material product,

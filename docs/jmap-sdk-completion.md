@@ -1,0 +1,107 @@
+# JMAP and SDK completion
+
+Track this phase in [issue5](https://github.com/krokhale/kurriermail-platform/issues/5).
+The existing hosted foundation remains a local development preview. The engine
+lead owns the [RFC coverage matrix](engine/jmap-completeness.md) on the stacked
+engine branch; its rows determine remaining work, not an SDK method count.
+
+The first application checkpoint centralizes typed mailbox/message reads, query,
+durable changes, import and guarded message updates in `@kurrier/engine`. Web
+server actions authenticate the product session and pass the resulting actor;
+the SDK signs delegated requests and the engine checks current permissions.
+Compose and seeded mail use the same SDK. No application mail tables are added.
+
+Mail and Submission capabilities are separate. The SDK selects capabilities per
+method, allowing standard and preview methods to coexist without claiming that
+standard Mail enables sending. Single-method helpers accept the first response
+for their call ID because submission may append an implicit Email/set response.
+They preserve safe method/item errors and never automatically retry writes.
+
+The real SDK journey covers immutable draft replacement/replay, current Send-as,
+internal queued-to-delivered processing, Bcc stripping, external-recipient rejection,
+independent duplicate imports, guarded flag/membership changes, unchanged raw bytes,
+Email/Mailbox changes and denial after grant revocation using an existing Session.
+SDK fixtures additionally cover capability separation, partial import results,
+expired-cursor/full-resync errors, malformed responses and private diagnostics.
+
+The conversation checkpoint implements the engine's reference-based
+[thread/reply contract](engine/thread-reply-contract.md) through typed SDK methods.
+Mail lists collapse conversations after the engine's filter/sort; the reading pane
+links individual messages in chronological order, preserving existing URLs. It
+shows at most100 recent conversation members plus the selected older member.
+Reply and Reply all use explicit routes and engine-prepared recipients/ancestry.
+Bcc is never copied. Reply headers are frozen with the draft intent and preserved
+when a saved draft is reloaded or replaced. Only explicit header fields are forwarded
+by the action; no arbitrary submitted object is spread into an authorized request.
+
+Real SDK coverage includes reverse arrival, collapsed queries, Thread changes,
+Reply-To/self-exclusion/deduplication, MIME ancestry, stable Message-ID through
+replacement/replay, local delivery and separate account thread IDs. Independent
+engine checks built exact eab5599 and passed51 HTTP/PG cases plus an old-v8 upgrade
+probe preserving existing mail/IDs/raw bytes. Other engine checks retain author
+attribution in its evidence files.
+
+Desktop and390px phone browser checks used synthetic Bob/Support with the already
+approved Send-as grant. Two imported messages appear as one conversation; parent
+and child navigation works. A direct reply was saved, reloaded, revised and delivered.
+Reply all preserved the expected Cc and omitted Bcc. An external Cc was rejected
+without leaving the draft; removing it, replacing the draft and sending succeeded.
+Queued-to-delivered status and a four-message conversation were observed. Subsequent
+SDK readback verified correct parent/reference chains, absent replaced drafts, both
+terminal deliveries and exactly one recipient copy of each reply. Next diagnostics
+reported zero compilation, configuration or session errors. Screenshots are retained
+outside Git; PR publication/render verification remains an explicit draft gate.
+
+The query checkpoint adds bounded header/boolean/thread predicates, anchors and
+signed positions. Result-reference batches and request-level createdIds are exposed
+without discarding partial or implicit responses. Independent exact-source engine
+checks passed54 cases at dfbf2d8,61 at9c3b1da and67 atae3dd3a. The app's first-page
+SDK view batches seven reads into one request and uses whole-thread unread/starred
+predicates; an older member's flags cannot disappear behind a seen/unstarred newest
+representative. Real SDK coverage verifies both mixed-member and cleared flags,
+plus reverse folder creation dependencies through returned creation bindings.
+
+The assigned91c02ac review caught that aggregate-cue issue; the fix uses actual
+engine query semantics and accessible read/star labels. The actual browser showed
+the older root's unread/star state on the collapsed Sent row while the newest member
+remained seen/unstarred, and canonical SDK readback confirmed the state. Query/read
+batches are not claimed to be atomic snapshots or measured scale benchmarks.
+
+Architecture steering keeps the SDK as Kurrier's stable product contract. Existing
+JMAP calls stay where they fit; focused native operations may be added for concrete
+workflow/streaming needs, always over the same engine/kernel/permissions. Completing
+every external-client RFC detail does not gate the isolated SES/S3 product slice.
+The remaining compatibility scope stays explicit in the coverage matrix.
+SES/S3 now has its own [qualified isolated development journey](provider-transition.md)
+under [issue6](https://github.com/krokhale/kurriermail-platform/issues/6). Native
+PostgreSQL protocol parity, full conformance and production deployment remain open.
+Commits/PRs remain unmerged.
+
+The [MIME checkpoint](evidence/mime-integration.json) adds bounded structure reads
+and exact decoded attachment downloads with real SDK/S3/browser qualification.
+The [copy checkpoint](evidence/copy-integration.json) adds typed cross-account copy,
+separate guarded cleanup and exact stable-intent replay. A denied cleanup retains
+committed target IDs; a grant-denied exact pending replay by an active actor privately
+terminates cleanup without returning mail metadata. Copies reuse immutable bytes,
+and source/target access remains engine-owned. No copy UI or external-client
+authentication qualification is implied. The engine coverage matrix continues to
+track the remaining standard methods, header/MIME creation semantics and search.
+
+The [Email/parse checkpoint](evidence/parse-integration.json) adds read-only
+interpretation of raw, private-upload and nested message blobs, with null mailbox
+identity and origin-bound derived parts. Independent engine review and the actual
+SDK/S3 journey cover privacy, current access, exact downloads and no mailbox-state
+changes from parsing. The hosted parser also accepts large opaque encoded EML
+attachments consistently through import, ordinary reads and canonical part
+downloads. Existing native recursive guard semantics remain unchanged.
+
+The [canonical header checkpoint](evidence/header-integration.json) implements
+seven parsed forms and ordered Raw fields across Get, Parse and each MIME node.
+The server SDK exposes explicit tagged root projections, preserving exact keys,
+last/all/null semantics and leap dates without a TypeScript decoder or fake Email.
+Independent review and real SDK/S3 qualification caught and fixed valid Message-ID
+CFWS, known resent-field validation, MIME language tags, leading Q escapes and
+group boundaries; the original failures remain attributed. Current source access,
+unchanged cache/state/bytes and all seven prior SES outcomes are verified with no
+new sends. Convenience-cache version/rebuild/query/state semantics, full bodies,
+MIME creation/search and the remaining standard Mail gates stay in the matrix.

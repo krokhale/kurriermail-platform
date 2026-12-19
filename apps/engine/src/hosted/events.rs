@@ -28,9 +28,13 @@ struct Options {
     ping: u64,
 }
 fn options(query: Option<&str>) -> ApiResult<Options> {
-    let mut types = ["Email".to_string(), "Mailbox".to_string()]
-        .into_iter()
-        .collect();
+    let mut types = [
+        "Email".to_string(),
+        "Mailbox".to_string(),
+        "Thread".to_string(),
+    ]
+    .into_iter()
+    .collect();
     let mut close_after_state = false;
     let mut ping = 30;
     let mut seen = BTreeSet::new();
@@ -47,7 +51,7 @@ fn options(query: Option<&str>) -> ApiResult<Options> {
                         .collect::<BTreeSet<_>>();
                     if selected
                         .iter()
-                        .any(|s| !matches!(s.as_str(), "Email" | "Mailbox"))
+                        .any(|s| !matches!(s.as_str(), "Email" | "Mailbox" | "Thread"))
                     {
                         return Err(ApiError::invalid());
                     }
@@ -112,7 +116,7 @@ impl Kernel {
                 row.get::<i64, _>("account_version"),
                 row.get::<i64, _>("grant_version")
             ]));
-            let states=sqlx::query("SELECT object_type,max(state) AS state FROM engine_changes WHERE account_id=$1 AND object_type IN ('Email','Mailbox') GROUP BY object_type").bind(account).fetch_all(&mut *tx).await?;
+            let states=sqlx::query("SELECT object_type,max(state) AS state FROM engine_changes WHERE account_id=$1 AND object_type IN ('Email','Mailbox','Thread') GROUP BY object_type").bind(account).fetch_all(&mut *tx).await?;
             let mut map = Map::new();
             for kind in types {
                 let at = states

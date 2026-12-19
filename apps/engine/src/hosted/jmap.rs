@@ -18,8 +18,15 @@ pub const METHODS: &[&str] = &[
     "Mailbox/changes",
     "Email/get",
     "Email/query",
+    "Email/queryChanges",
+    "Mailbox/queryChanges",
     "Email/changes",
+    "Thread/get",
+    "Thread/changes",
+    "Email/prepareReply",
     "Email/import",
+    "Email/copy",
+    "Email/parse",
     "Email/set",
     "Mailbox/set",
     "Identity/get",
@@ -27,7 +34,7 @@ pub const METHODS: &[&str] = &[
     "EmailSubmission/set",
 ];
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 struct Request {
     using: Vec<String>,
     method_calls: Vec<(String, Value, String)>,
@@ -36,11 +43,16 @@ struct Request {
 fn method_error(code: &str) -> &'static str {
     match code {
         "notFound" => "accountNotFound",
+        "fromAccountNotFound" => "fromAccountNotFound",
         "forbidden" => "forbidden",
         "cannotCalculateChanges" => "cannotCalculateChanges",
+        "unsupportedFilter" => "unsupportedFilter",
+        "unsupportedSort" => "unsupportedSort",
+        "anchorNotFound" => "anchorNotFound",
         "stateMismatch" => "stateMismatch",
         "idempotencyConflict" => "idempotencyConflict",
         "invalidEmail" => "invalidEmail",
+        "invalidData" => "invalidData",
         "invalidRecipients" => "invalidRecipients",
         "noRecipients" => "noRecipients",
         "tooManyRecipients" => "tooManyRecipients",
@@ -56,7 +68,21 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
     let duration_ms = started.elapsed().as_millis() as u64;
     match result {
         Ok(value) => {
-            let value = if method == "EmailSubmission/set" {
+            let cleanup_outcome = if method == "Email/copy" {
+                match value["implicit"]["arguments"]["type"].as_str() {
+                    Some("accountNotFound") => "accountNotFound",
+                    Some("forbidden") => "forbidden",
+                    Some("stateMismatch") => "stateMismatch",
+                    Some(_) => "serverFail",
+                    None if value["implicit"].is_null() => "notRequested",
+                    None => "processed",
+                }
+            } else {
+                "notApplicable"
+            };
+            let value = if method == "Email/copy" {
+                &value["copy"]
+            } else if method == "EmailSubmission/set" {
                 &value["submission"]
             } else {
                 value
@@ -71,14 +97,19 @@ fn observe_method(method: &str, started: Instant, result: &ApiResult<Value>) {
                 + count("updated")
                 + count("destroyed")
                 + count("list")
-                + count("ids");
-            let rejected = count("notCreated") + count("notUpdated") + count("notDestroyed");
+                + count("ids")
+                + count("parsed");
+            let rejected = count("notCreated")
+                + count("notUpdated")
+                + count("notDestroyed")
+                + count("notParsable")
+                + count("notFound");
             let outcome = if rejected > 0 && accepted == 0 {
                 "rejected"
             } else {
                 "succeeded"
             };
-            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome,code="processed",accepted_count=accepted,rejected_count=rejected,duration_ms,diagnostic=%diagnostic);
+            tracing::info!(event="engine.jmap.method.completed",operation=method,outcome,code="processed",accepted_count=accepted,rejected_count=rejected,cleanup_outcome,duration_ms,diagnostic=%diagnostic);
         }
         Err(error) if error.status < 500 => {
             tracing::info!(event="engine.jmap.method.completed",operation=method,outcome="rejected",code=method_error(error.code),duration_ms,diagnostic=%diagnostic)
@@ -102,11 +133,21 @@ impl Kernel {
             }
             accounts.insert(id,json!({"name":row.get::<String,_>("display_name"),"isPersonal":false,"isReadOnly":!row.get::<bool,_>("can_modify"),"accountCapabilities":{PREVIEW:{"maySend":row.get::<bool,_>("can_send")}}}));
         }
+        let external = self
+            .provider
+            .as_ref()
+            .is_some_and(|p| p.adapter.config.tenant_id == actor.tenant);
+        let capabilities = json!({CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"maxMimeBytesPerGet":16777216,"maxParseSourceBytes":16777216,"maxParseMessageBytes":16777216,"maxParseWorkBytes":67108864,"maxHeaderWorkBytes":67108864,"maxParseMessageBoundaries":8,"features":{"mailRead":true,"mailWrite":true,"crossAccountCopy":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":true,"prepareReply":true,"resultReferences":true,"creationReferences":true,"advancedQuery":true,"headerSearch":true,"mimeStructure":true,"emailParse":true,"headerProjections":true,"attachmentDownload":true,"submission":true,"drafts":true,"internalSubmission":!external,"externalSubmission":external,"events":true}}});
         let state = format!(
             "{:x}",
             Sha256::digest(
-                serde_json::to_vec(&json!([actor.tenant, actor.principal, accounts]))
-                    .map_err(|_| ApiError::unavailable())?
+                serde_json::to_vec(&json!([
+                    actor.tenant,
+                    actor.principal,
+                    accounts,
+                    capabilities
+                ]))
+                .map_err(|_| ApiError::unavailable())?
             )
         );
         let mut primary = Map::new();
@@ -114,7 +155,7 @@ impl Kernel {
             primary.insert(PREVIEW.to_string(), json!(first));
         }
         Ok(
-            json!({"capabilities":{CORE:{"maxSizeUpload":16777216,"maxConcurrentUpload":4,"maxSizeRequest":65536,"maxConcurrentRequests":8,"maxCallsInRequest":16,"maxObjectsInGet":100,"maxObjectsInSet":100,"collationAlgorithms":["i;unicode-casemap"]},PREVIEW:{"supportedMethods":METHODS,"features":{"mailRead":true,"mailWrite":true,"upload":true,"download":true,"import":true,"durableChanges":true,"textSearch":false,"threadGrouping":false,"attachmentDownload":false,"submission":true,"drafts":true,"internalSubmission":true,"externalSubmission":false,"events":true}}},"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
+            json!({"capabilities":capabilities,"accounts":accounts,"primaryAccounts":primary,"username":actor.subject,"apiUrl":format!("{origin}/jmap"),"downloadUrl":format!("{origin}/jmap/download/{{accountId}}/{{blobId}}/{{name}}?type={{type}}"),"uploadUrl":format!("{origin}/jmap/upload/{{accountId}}"),"eventSourceUrl":format!("{origin}/jmap/events?types={{types}}&closeafter={{closeafter}}&ping={{ping}}"),"state":state}),
         )
     }
     pub async fn jmap(&self, verified: &Verified, origin: &str, body: Value) -> ApiResult<Value> {
@@ -122,19 +163,57 @@ impl Kernel {
         if request.using.is_empty()
             || request.using.iter().any(|s| s != CORE && s != PREVIEW)
             || request.method_calls.len() > 16
-            || request.created_ids.is_some_and(|m| !m.is_empty())
+            || request.created_ids.as_ref().is_some_and(|m| {
+                m.len() > 1600
+                    || m.iter().any(|(key, value)| {
+                        !super::creation_ids::valid_id(key)
+                            || value
+                                .as_str()
+                                .is_none_or(|s| !super::creation_ids::valid_id(s))
+                    })
+            })
         {
             return Err(ApiError::invalid());
         }
         let mut responses = Vec::new();
+        let return_created = request.created_ids.is_some();
+        let mut created = request.created_ids.unwrap_or_default();
         for (method, args, id) in request.method_calls {
             if id.len() > 128 || !args.is_object() {
                 responses.push(json!(["error",{"type":"invalidArguments"},id]));
                 continue;
             }
             self.actor(verified).await?;
+            let mut args = match super::references::arguments(args, &responses) {
+                Ok(args) => args,
+                Err(code) => {
+                    responses.push(json!(["error",{"type":code},id]));
+                    continue;
+                }
+            };
+            if matches!(
+                method.as_str(),
+                "Mailbox/set" | "Email/set" | "Email/import" | "Email/copy" | "EmailSubmission/set"
+            ) && ["create", "emails"].iter().any(|field| {
+                args.get(*field)
+                    .and_then(Value::as_object)
+                    .is_some_and(|items| {
+                        items.keys().any(|key| !super::creation_ids::valid_id(key))
+                    })
+            }) {
+                responses.push(json!(["error",{ "type":"invalidArguments" },id]));
+                continue;
+            }
+            if super::creation_ids::arguments(&method, &mut args, &created).is_err() {
+                responses.push(json!(["error",{"type":"invalidArguments"},id]));
+                continue;
+            }
             if method == "Core/echo" {
-                responses.push(json!([method, args, id]));
+                responses.push(Value::Array(vec![
+                    Value::String(method),
+                    args,
+                    Value::String(id),
+                ]));
                 continue;
             }
             if !request.using.iter().any(|s| s == PREVIEW) || !METHODS.contains(&method.as_str()) {
@@ -143,11 +222,33 @@ impl Kernel {
             }
             let actor = self.actor(verified).await?;
             let started = Instant::now();
+            if method == "Email/copy" {
+                let result = self.email_copy(&actor, args).await;
+                observe_method(&method, started, &result);
+                match result {
+                    Ok(value) => {
+                        super::creation_ids::collect(&value["copy"], &mut created);
+                        responses.push(json!([method, value["copy"], id]));
+                        if !value["implicit"].is_null() {
+                            responses.push(json!([
+                                value["implicit"]["name"],
+                                value["implicit"]["arguments"],
+                                id
+                            ]));
+                        }
+                    }
+                    Err(error) => {
+                        responses.push(json!(["error",{"type":method_error(error.code)},id]))
+                    }
+                }
+                continue;
+            }
             if method == "EmailSubmission/set" {
                 let result = self.submission_set(&actor, args).await;
                 observe_method(&method, started, &result);
                 match result {
                     Ok(value) => {
+                        super::creation_ids::collect(&value["submission"], &mut created);
                         responses.push(json!([method, value["submission"], id]));
                         if !value["implicitEmail"].is_null() {
                             responses.push(json!(["Email/set", value["implicitEmail"], id]));
@@ -162,24 +263,45 @@ impl Kernel {
             let result = match method.as_str() {
                 "Mailbox/get" => self.mail_get(&actor, "Mailbox", args).await,
                 "Email/get" => self.mail_get(&actor, "Email", args).await,
+                "Email/parse" => self.email_parse(&actor, args).await,
+                "Thread/get" => self.thread_get(&actor, args).await,
+                "Email/prepareReply" => self.prepare_reply(&actor, args).await,
                 "Mailbox/query" => self.mail_query(&actor, "Mailbox", args).await,
                 "Email/query" => self.mail_query(&actor, "Email", args).await,
+                "Email/queryChanges" | "Mailbox/queryChanges" => {
+                    self.query_changes(&actor, args).await
+                }
                 "Mailbox/changes" => self.mail_changes(&actor, "Mailbox", args).await,
                 "Email/changes" => self.mail_changes(&actor, "Email", args).await,
+                "Thread/changes" => self.mail_changes(&actor, "Thread", args).await,
                 "Email/import" => self.mail_import(&actor, args).await,
                 "Email/set" => self.email_set(&actor, args).await,
-                "Mailbox/set" => self.mailbox_set(&actor, args).await,
+                "Mailbox/set" => self.mailbox_set(&actor, args, &created).await,
                 "Identity/get" => self.identity_get(&actor, args).await,
                 "EmailSubmission/get" => self.submission_get(&actor, args).await,
                 _ => unreachable!(),
             };
             observe_method(&method, started, &result);
             match result {
-                Ok(value) => responses.push(json!([method, value, id])),
+                Ok(value) => {
+                    super::creation_ids::collect(&value, &mut created);
+                    responses.push(Value::Array(vec![
+                        Value::String(method),
+                        value,
+                        Value::String(id),
+                    ]));
+                }
                 Err(error) => responses.push(json!(["error",{"type":method_error(error.code)},id])),
             }
         }
         let state = self.session(verified, origin).await?["state"].clone();
-        Ok(json!({"methodResponses":responses,"sessionState":state}))
+        let mut result = Value::Object(Map::from_iter([
+            ("methodResponses".into(), Value::Array(responses)),
+            ("sessionState".into(), state),
+        ]));
+        if return_created {
+            result["createdIds"] = Value::Object(created);
+        }
+        Ok(result)
     }
 }

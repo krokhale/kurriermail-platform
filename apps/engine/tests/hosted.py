@@ -2,13 +2,18 @@
 import argparse,base64,concurrent.futures,hashlib,http.client,json,os,pathlib,secrets,shutil,socket,ssl,subprocess,tempfile,time,unittest,uuid
 from urllib.parse import urlsplit,urlunsplit
 from hosted_submission import SubmissionCases
+from hosted_threads import ThreadCases
+from hosted_mime import MimeCases
+from hosted_copy import CopyCases
+from hosted_parse import ParseCases
+from hosted_headers import HeaderCases
 CONFIG=None
 
 def b64(data):return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 def port():
     with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
 
-class Hosted(SubmissionCases,unittest.TestCase):
+class Hosted(HeaderCases,ParseCases,CopyCases,MimeCases,ThreadCases,SubmissionCases,unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory(prefix='kurriermail-engine-http-');cls.root=pathlib.Path(cls.temp.name);cls.processes=[];cls.logs=[];cls.keys={};cls.secrets_used=[];cls.database_created=False;cls.addClassCleanup(cls.cleanup);cls.database='engine_test_'+uuid.uuid4().hex
@@ -152,7 +157,7 @@ class Hosted(SubmissionCases,unittest.TestCase):
             changes=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':cursor,'maxChanges':1})[1];seen+=changes['created'];cursor=changes['newState'];self.assertEqual(changes['hasMoreChanges'],n<2)
         self.assertEqual(set(seen),set(expected));self.assertEqual(len(seen),3)
         invalid=self.jmap(token,'Email/changes',{'accountId':a['id'],'sinceState':'invalid'});self.assertEqual(invalid[1]['type'],'cannotCalculateChanges')
-        unsupported=self.jmap(token,'Email/query',{'accountId':a['id'],'filter':{'text':'unsupported'}});self.assertEqual(unsupported[1]['type'],'invalidArguments')
+        unsupported=self.jmap(token,'Email/query',{'accountId':a['id'],'filter':{'text':'unsupported'}});self.assertEqual(unsupported[1]['type'],'unsupportedFilter')
     def test_11_restart_and_storage_fence_preserve_mail(self):
         _,_,a,token,raw,_,inbox,upload=self.mail_fixture();created=self.jmap(token,'Email/import',{'accountId':a['id'],'emails':{'one':{'blobId':upload['blobId'],'mailboxIds':{inbox:True}}}})[1]['created']['one'];before=self.jmap(token,'Email/get',{'accountId':a['id'],'ids':[created['id']]})[1]
         process=self.processes[0];process.kill();process.wait(timeout=10);log=(self.root/'server-a-restart.log').open('wb');self.logs.append(log);process=subprocess.Popen([CONFIG.binary,'serve-hosted'],env=self.environments[0],stdin=subprocess.DEVNULL,stdout=log,stderr=log);self.processes[0]=process;deadline=time.monotonic()+10
@@ -346,7 +351,7 @@ class Hosted(SubmissionCases,unittest.TestCase):
         for log in cls.logs:log.close()
         privacy_ok=True
         for path in cls.root.glob('server-*.log'):
-            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker'])
+            text=path.read_text();privacy_ok &= all(secret not in text for secret in cls.secrets_used) and all(marker not in text for marker in ['Synthetic laptop','support-','Synthetic compose','Café Sender','Compose body café','synthetic_submission_fault_marker','synthetic_dispatch_fault_marker','synthetic_draft_fault_marker','synthetic_creation_fault_marker','Synthetic thread body','Synthetic MIME attachment','résumé.bin','Attached text','Bounded MIME batch','Synthetic copy without decode','Headerless copy body','copy@example.invalid','Synthetic parsed café','Synthetic parse envelope','tiny.bin','Inner café','Legacy header first','Header fixture body','Body remains strict','Header budget','Inner header message'])
         try:
             if cls.database_created:subprocess.run([CONFIG.docker,'exec',CONFIG.container,'dropdb','-U','engine_dev',cls.database],check=True,capture_output=True)
         finally:cls.temp.cleanup()

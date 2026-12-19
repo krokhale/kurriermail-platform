@@ -27,3 +27,5 @@ secrets/
 *.key
 
 # Commit dependency lockfiles once their workspaces are initialized.
+
+.next-production/

@@ -6,8 +6,8 @@ description: Verify Kurriermail changes with relevant TypeScript or Rust checks,
 # Verify changes
 
 Follow [root policy](../../../AGENTS.md#verification-and-reporting) and affected
-app/package instructions. Select checks from changed behavior and risk. This
-bootstrap has no applications or tests; do not invent commands or passing results.
+app/package instructions. Select checks from changed behavior and risk. The repository contains independently built web/Auth and Rust engine applications.
+Inspect their actual manifests and owning tests; do not invent commands or passing results.
 
 ## Select checks
 
@@ -62,7 +62,8 @@ Exercise relevant phone widths, themes, keyboard/focus, navigation, forms and
 loading/empty/error states in the actual browser. Use the available harness or
 scoped manual checks and state coverage limits. Check supported locale keys,
 value shapes and interpolation with [maintain-localization](../maintain-localization/SKILL.md).
-No locale set or native/mobile app is assumed by this setup.
+The web initially supports English; independent Auth retains its imported locale
+inventory. No native/mobile application is assumed.
 
 A browser check does not prove external mail-client compatibility. Record exact
 client versions and exercised flows when that is required. Update feature docs

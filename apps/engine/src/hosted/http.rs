@@ -48,6 +48,56 @@ fn response(status: u16, value: Value) -> Response<Body> {
     }
     response
 }
+fn download_headers(name: &str, query: Option<&str>, derived: &str) -> ApiResult<(String, String)> {
+    let name = percent_encoding::percent_decode_str(name)
+        .decode_utf8()
+        .map_err(|_| ApiError::invalid())?;
+    if name.is_empty()
+        || name.len() > 255
+        || name
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\'))
+        || matches!(name.as_ref(), "." | "..")
+    {
+        return Err(ApiError::invalid());
+    }
+    let mut kind = derived.to_string();
+    let mut seen = false;
+    for (key, value) in url::form_urlencoded::parse(query.unwrap_or_default().as_bytes()) {
+        if key != "type" || seen {
+            return Err(ApiError::invalid());
+        }
+        seen = true;
+        kind = value.into_owned();
+    }
+    let token = |v: &str| {
+        !v.is_empty()
+            && v.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
+    };
+    if kind.len() > 255
+        || kind
+            .split_once('/')
+            .is_none_or(|(a, b)| !token(a) || !token(b))
+    {
+        return Err(ApiError::invalid());
+    }
+    let fallback = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || " ._-".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect::<String>();
+    let encoded = percent_encoding::utf8_percent_encode(&name, percent_encoding::NON_ALPHANUMERIC);
+    Ok((
+        kind,
+        format!("attachment; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"),
+    ))
+}
 impl Service {
     async fn dispatch(&self, request: Request<Incoming>) -> ApiResult<Response<Body>> {
         if request.uri().path().len() > 2048
@@ -135,7 +185,12 @@ impl Service {
             }
             if request.method() == hyper::Method::GET && parts.len() == 5 && parts[1] == "download"
             {
-                let (bytes, content_type) = self.kernel.download(&actor, account, parts[3]).await?;
+                // Validate caller-controlled response metadata before remote I/O.
+                download_headers(parts[4], request.uri().query(), "application/octet-stream")?;
+                let (bytes, derived) = self.kernel.download(&actor, account, parts[3]).await?;
+                let (content_type, disposition) =
+                    download_headers(parts[4], request.uri().query(), &derived)?;
+                let size = bytes.len();
                 let mut result = Response::new(Full::new(Bytes::from(bytes)).boxed_unsync());
                 result.headers_mut().insert(
                     header::CONTENT_TYPE,
@@ -144,7 +199,12 @@ impl Service {
                 );
                 result.headers_mut().insert(
                     header::CONTENT_DISPOSITION,
-                    header::HeaderValue::from_static("attachment"),
+                    header::HeaderValue::from_str(&disposition).map_err(|_| ApiError::invalid())?,
+                );
+                result.headers_mut().insert(
+                    header::CONTENT_LENGTH,
+                    header::HeaderValue::from_str(&size.to_string())
+                        .map_err(|_| ApiError::invalid())?,
                 );
                 result.headers_mut().insert(
                     header::CACHE_CONTROL,
@@ -339,5 +399,38 @@ impl Service {
                 Ok::<_,Infallible>(result)
             }
         })).await;
+    }
+}
+
+#[cfg(test)]
+mod download_tests {
+    use super::*;
+    #[test]
+    fn filename_type_variables_are_validated_and_never_execute_content() {
+        let (kind, disposition) = download_headers(
+            "r%C3%A9sum%C3%A9.pdf",
+            Some("type=application%2Fpdf"),
+            "application/octet-stream",
+        )
+        .unwrap();
+        assert_eq!(kind, "application/pdf");
+        assert!(disposition.starts_with("attachment; filename="));
+        assert!(disposition.contains("filename*=UTF-8''r%C3%A9sum%C3%A9%2Epdf"));
+        for name in [
+            "..",
+            "x%0d%0aInjected",
+            "folder%2Ffile",
+            "C%3A%5Cfile",
+            "%FF",
+        ] {
+            assert!(download_headers(name, None, "text/plain").is_err());
+        }
+        for query in [
+            "type=text%2Fplain%0d%0aInjected",
+            "type=text%2Fplain&type=image%2Fpng",
+            "other=x",
+        ] {
+            assert!(download_headers("safe.txt", Some(query), "text/plain").is_err());
+        }
     }
 }

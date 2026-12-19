@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-19",
+  "parentCommit": "13e83bc",
+  "providerBase": "2c57898b6f78a74dc660012c52d5a225ab48608b",
+  "scope": "Bounded MIME structure and authenticated decoded part download; no schema, canonical byte or ID rewrite.",
+  "validation": {
+    "rustPassed": 48,
+    "rustSeconds": 2.19,
+    "ordinaryIgnored": {
+      "provider": 4,
+      "awsStorage": 1,
+      "postgres": 2
+    },
+    "httpPassed": 71,
+    "httpSeconds": 60.761,
+    "verifiedTlsPassed": 71,
+    "verifiedTlsSeconds": 60.525,
+    "explicitPostgresPassed": 2,
+    "explicitPostgresSeconds": 3.53,
+    "finalFocusedHttpPassed": 4,
+    "finalFocusedHttpSeconds": 10.947,
+    "finalFocusedTlsPassed": 4,
+    "finalFocusedTlsSeconds": 11.366,
+    "clippyWarningsDenied": true,
+    "formatAndDiffPassed": true
+  },
+  "evidenceReuse": "The full71HTTP/71TLS and2PG runs preceded the final CRLF normalization and capability limit placement. Final48Rust,Clippy,build and4HTTP/4TLS MIME cases check those final changes, including exact CRLF part octets and boolean feature-map shape. Unchanged concurrency/authorization paths reuse full-suite/PG evidence.",
+  "scenarios": [
+    "recursive projection/defaults/field ordering",
+    "metadata-only batch skips object I/O",
+    "binary/charset/Unicode filename/CID/language/location/ordered headers",
+    "unknown encoding/charset and malformed text flags",
+    "body values LF vs exact downloaded CRLF",
+    "empty vs invalid known encoding; raw source recoverable",
+    "opaque attached message",
+    "shared Read/current grant/wrong account/deletion",
+    "revocation/deletion completes during gated object read",
+    "cancelled blocking work retains capacity",
+    "bounded batch/depth/path and duplicate IDs",
+    "restart and exact original raw bytes"
+  ],
+  "logSha256": {
+    "mime-http-final.log": "f297b800c7d47ebc8e421eac4fedbebb2ac3e93aba58304fb1d045d1f8bddf6d",
+    "mime-tls-final.log": "94e862383c03ba178777b62e6cbb56c42c6e6c9a5fe621aa37eb48613480e4d3",
+    "mime-postgres-race-probes.log": "0f8508c4de1f6c58c5fabf09b156af5f44538a2b2a47a184bc1a392e49ddbe49",
+    "mime-http-normalized.log": "6071e7ab2b55c759747255ea9a674420a4e303adf20c61f6cdee06b65fa6351b",
+    "mime-tls-normalized.log": "1c6896639f3e06a590b51576f84615637571b6dd96571d2d0852e1c43afdf715",
+    "mime-clippy-normalized.log": "45e63f1c58d3922228b87586a7dcbd414e22ba7daddf6bf5957d4bdc75d27d7e",
+    "mime-build-final-normalized.log": "73596b79c23573c30ea3176cec2df235cf5a72cea804331b01f4aa027afa4a13",
+    "mime-qp-rust-final.log": "02a59f6ff8458f655110b2ed905c8dd5686955bebc45f396b15943ec0b83e1f0",
+    "mime-http-qp-final.log": "f89f60acd943c6d9e3fbd03cca2320fd2c119c81f3fc42717ceb0e749cd89085",
+    "mime-tls-qp-final.log": "7467f81683a97457cff2d0517da5f482ad83e2729cb56d3ab5c43a5c5e59bda7",
+    "mime-clippy-qp.log": "195f87b62852e32cacbeb0c9a7559499701286c0cd99da6f9796a2b1edc47990",
+    "mime-build-qp-final.log": "299f16a2c523be18fef769975d2df00e0505521db047540feea3a74b94666887",
+    "mime-qp-rust.log": "586824940f9d5d42642d70881ae7293a02a39fbbe0a6fcc307a5438f365dce72"
+  },
+  "sourceSha256": {
+    "Cargo.lock": "41109da8375a148766c89da03089119b912d4b7bf7ea3a95970e3793e6783bb9",
+    "apps/engine/Cargo.toml": "6dffc8f7b66d5e65aee5108082bb62cd49394adbed0fab193f63142049405afe",
+    "apps/engine/src/hosted/mime_parts.rs": "f9c4094f45d044af02fc5773d2064e2a0b36f0eb2b59d951fd9c686c0d5391d5",
+    "apps/engine/src/hosted/content.rs": "da170cc5a4b8a1bea08a051f5db56ad683ede634094c02a9dcab8a6c755235ef",
+    "apps/engine/src/hosted/mail.rs": "507d7f7b25256ca5b3667c2d16f7061ce6aedafa0d0dc7826afb9f3784207e2a",
+    "apps/engine/src/hosted/http.rs": "fa9c4921c4bec1201dab578c52f8cdd1fd8edea9cc7a5c2062ecd4aae6a8eeca",
+    "apps/engine/src/hosted/jmap.rs": "87df0d8e1dc373343e9b40b96ac1997acd2c8bd77b9c9371453e0cf5c957fcb7",
+    "apps/engine/tests/hosted_mime.py": "48ca02b4997366090aa43929e98ef2da8c8fe0dab61f412c6cf688146af8529d",
+    "apps/engine/tests/hosted_pg.rs": "18c6abc225fa11e6a2fb72e24a6813d35d9875799fd9078302d2228fac434118"
+  },
+  "limits": [
+    "Full standard JMAP/MIME decomposition/header forms/MIME creation remain open",
+    "No streaming/native PostgreSQL protocol parity or production capacity/recovery qualification",
+    "Application visual evidence publication remains on PR12",
+    "No migration, new SES send, merge or production deployment"
+  ],
+  "environmentNotes": [
+    "First focused final network run could not access local Docker in sandbox; rerun with authorized local network completed.",
+    "Earlier header-case assertion and structured-language comment test failures were corrected before passing checks."
+  ],
+  "testOnlyFollowup": {
+    "productionUnchangedFrom": "f140e1b77880db8dc6f8c9488102b49fc88f11b5",
+    "focusedRustPassed": 1,
+    "scenario": "Nested related/alternative paths, plain+HTML values and inline CID exact binary bytes; no URI fetching.",
+    "logSha256": "822525a24684813a5405363e5525ef9450077b300e5c9785b0a8dd78d1e78a2e"
+  },
+  "quotedPrintableCorrection": {
+    "finding": "Independent f140 review reproduced malformed hex being robustly decoded instead of invalidData.",
+    "review": "https://github.com/krokhale/kurriermail-platform/pull/13#pullrequestreview-6419766262",
+    "implementation": "Existing quoted_printable0.5.2 Strict API, plus a terminal lone-equals truncation guard for an uncovered strict-mode edge; no dependency version changes.",
+    "rustPassed": 50,
+    "rustSeconds": 2.18,
+    "focusedHttpPassed": 5,
+    "focusedHttpSeconds": 11.772,
+    "focusedTlsPassed": 5,
+    "focusedTlsSeconds": 12.197,
+    "clippyWarningsDenied": true,
+    "scope": "Malformed QP binary/text denial with exact raw recovery, valid empty and CRLF soft breaks; previous grant/race/provider paths unchanged and evidence reused.",
+    "initialRegression": "Strict library alone accepted a terminal equals sign as empty bytes; explicit guard added before final passing run."
+  },
+  "runtimeQualification": {
+    "sourceCommit": "fea48f2ec764bfdf7cbbbe453f56a687fd8b1621",
+    "independentReview": "https://github.com/krokhale/kurriermail-platform/pull/13#pullrequestreview-6419860956",
+    "independentRustPassed": 50,
+    "independentHttpPassed": 72,
+    "independentHttpSeconds": 59.985,
+    "unresolvedReviewThreads": 0,
+    "sdkS3Passed": true,
+    "sdkS3Seconds": 4.194,
+    "applicationSource": "4cfcb68d33d059bc98ed0369e2a13cf46b4af49a",
+    "applicationReview": "https://github.com/krokhale/kurriermail-platform/pull/12#pullrequestreview-6419807224",
+    "sdkScenarios": [
+      "Exact canonical import/raw bytes and ordered headers",
+      "Unicode names/CID/language/location and decoded binary/empty parts",
+      "Opaque message/global; LF body values versus exact CRLF part bytes",
+      "Malformed-body authorized summary and raw recovery",
+      "Distinct identical logical deliveries",
+      "Wrong account/shared Read/revocation/deleted stale part"
+    ],
+    "browserPassed": true,
+    "browserScenarios": [
+      "Actual authenticated app-broker downloads: binary4 bytes, UTF-8 text31 bytes with exact CRLF, empty0 bytes; expected hashes equal",
+      "Unicode filenames preserved in actual Downloads",
+      "390px layout no horizontal overflow",
+      "Keyboard Enter downloads same binary",
+      "Back/list and unreadable-message fallback navigation",
+      "Anonymous broker denial403/zero bytes/no-store"
+    ],
+    "browserLimits": [
+      "Light theme only in this phase",
+      "Download-phase console errors0; initial transient restart error cleared on hard reload",
+      "Screenshots captured outside Git; publication remains application PR12 gate"
+    ],
+    "preexistingMetadataAndMigrationRowsEqualAcrossUpgrade": true,
+    "sevenPriorJobHashesPreserved": true,
+    "priorJobStatuses": [
+      "delivered",
+      "delivered",
+      "deliveryIssue",
+      "deliveryIssue",
+      "delivered",
+      "delivered",
+      "delivered"
+    ],
+    "newSesSends": 0,
+    "evidenceAttribution": "Independent source/test and actual SDK/S3/browser/readback results are reported by the assigned application lead. Engine author independently verifies its own tests, published exact-head review, upgrade preservation receipt and health; no self-independent or native-client claim.",
+    "applicationEvidenceSha256": {
+      "mime-browser-verification.json": "01d222adf34c8884bdcfed7f68f0872da12a4b80a3cc657f44db6d103b1bffef",
+      "provider-final-mime-readback.json": "c9414ff0d81bb86386f1e25946d515ad39d0ff9c0e28587d2522e6a97300ca72",
+      "mime-broker-denial.json": "3df644289ede85f18ec9df91eec91892e945cab27f9f68057aba5b422e747145"
+    }
+  }
+}
